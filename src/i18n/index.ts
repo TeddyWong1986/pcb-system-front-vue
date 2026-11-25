@@ -1,6 +1,8 @@
 import { createI18n } from 'vue-i18n'
-import en from './en'
-import zhCN from './zh-CN'
+// T00: messages composed from per-module files under locales/{en,zh-CN}/.
+// Later tasks add more module files (menu, dashboard, ...) and spread them here.
+import enCommon from './locales/en/common'
+import zhCNCommon from './locales/zh-CN/common'
 
 export const SUPPORTED_LOCALES = [
   { value: 'en', label: 'English' },
@@ -19,8 +21,12 @@ const i18n = createI18n({
   missingWarn: false,
   fallbackWarn: false,
   messages: {
-    en,
-    'zh-CN': zhCN
+    en: {
+      ...enCommon
+    },
+    'zh-CN': {
+      ...zhCNCommon
+    }
   }
 })
 

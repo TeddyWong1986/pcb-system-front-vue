@@ -6,7 +6,8 @@ export interface CsvColumn<T> {
   value?: (row: T) => string | number | null | undefined
 }
 
-function escapeCell(value: string | number | null | undefined): string {
+// Accepts unknown: column fallback reads row[key] as unknown (T01 reworks this file).
+function escapeCell(value: unknown): string {
   if (value === null || value === undefined) return ''
   const s = String(value)
   if (/[",\n\r]/.test(s)) {

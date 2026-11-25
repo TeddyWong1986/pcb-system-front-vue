@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -24,5 +24,10 @@ export default defineConfig({
         }
       }
     }
+  },
+  // T00: unit-test runner. E2E (Playwright) is added in T20.
+  test: {
+    environment: 'happy-dom',
+    include: ['tests/unit/**/*.spec.ts']
   }
 })

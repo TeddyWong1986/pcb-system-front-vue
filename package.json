@@ -9,7 +9,9 @@
     "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
     "build:only": "vite build",
     "preview": "vite preview",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
@@ -25,8 +27,12 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.1",
+    "@vitest/coverage-v8": "^3.2.7",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
     "typescript": "~5.8.2",
     "vite": "^5.4.14",
+    "vitest": "^3.2.7",
     "vue-tsc": "^2.2.8"
   }
 }
