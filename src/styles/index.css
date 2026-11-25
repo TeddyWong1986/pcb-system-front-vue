@@ -1,0 +1,254 @@
+/* ============================================================
+   PCB Lead Intelligence System — Global Design Tokens & Base
+   ============================================================ */
+
+:root {
+  /* Brand palette */
+  --pcb-primary: #2563eb;
+  --pcb-primary-hover: #1d4ed8;
+  --pcb-navy: #172554;
+  --pcb-sidebar-bg: #111827;
+  --pcb-sidebar-hover: #1f2937;
+  --pcb-bg: #f5f7fb;
+  --pcb-card-bg: #ffffff;
+  --pcb-border: #e5e7eb;
+  --pcb-text: #111827;
+  --pcb-text-secondary: #6b7280;
+  --pcb-success: #16a34a;
+  --pcb-warning: #f59e0b;
+  --pcb-danger: #dc2626;
+  --pcb-info: #3b82f6;
+
+  /* Grade colors */
+  --pcb-grade-a: #16a34a;
+  --pcb-grade-b: #2563eb;
+  --pcb-grade-c: #f59e0b;
+  --pcb-grade-d: #6b7280;
+
+  /* Geometry */
+  --pcb-radius: 8px;
+  --pcb-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --pcb-shadow-lg: 0 4px 12px rgba(16, 24, 40, 0.1);
+  --pcb-header-height: 56px;
+  --pcb-sidebar-width: 240px;
+  --pcb-sidebar-collapsed-width: 64px;
+
+  /* Element Plus token overrides */
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #6692f1;
+  --el-color-primary-light-5: #92b1f5;
+  --el-color-primary-light-7: #bed0f9;
+  --el-color-primary-light-8: #d3e0fb;
+  --el-color-primary-light-9: #e9effd;
+  --el-color-primary-dark-2: #1e4fbc;
+  --el-color-success: #16a34a;
+  --el-color-success-light-3: #5cbf80;
+  --el-color-success-light-5: #8bd1a5;
+  --el-color-success-light-7: #b9e3c9;
+  --el-color-success-light-8: #ceecdb;
+  --el-color-success-light-9: #e3f5ed;
+  --el-color-success-dark-2: #12823b;
+  --el-color-warning: #f59e0b;
+  --el-color-warning-light-3: #f7bb6c;
+  --el-color-warning-light-5: #facfa4;
+  --el-color-warning-light-7: #fde3cd;
+  --el-color-warning-light-8: #feede0;
+  --el-color-warning-light-9: #fff6ec;
+  --el-color-warning-dark-2: #c47e09;
+  --el-color-danger: #dc2626;
+  --el-color-danger-light-3: #e36868;
+  --el-color-danger-light-5: #eda3a3;
+  --el-color-danger-light-7: #f6cccc;
+  --el-color-danger-light-8: #fadfdf;
+  --el-color-danger-light-9: #fdeeee;
+  --el-color-danger-dark-2: #b01e1e;
+  --el-color-info: #6b7280;
+  --el-color-info-light-3: #969ca5;
+  --el-color-info-light-5: #b5b9c0;
+  --el-color-info-light-7: #d4d7db;
+  --el-color-info-light-8: #e3e5e8;
+  --el-color-info-light-9: #f1f2f3;
+  --el-color-info-dark-2: #565d67;
+  --el-border-radius-base: 6px;
+  --el-border-color: #e5e7eb;
+  --el-border-color-light: #e5e7eb;
+  --el-border-color-lighter: #eef0f3;
+  --el-text-color-primary: #111827;
+  --el-text-color-regular: #374151;
+  --el-text-color-secondary: #6b7280;
+  --el-fill-color-light: #f5f7fb;
+  --el-bg-color-page: #f5f7fb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Inter, 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  color: var(--pcb-text);
+  background: var(--pcb-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app-loading {
+  display: none;
+}
+
+/* ---------- Generic building blocks ---------- */
+
+.pcb-card {
+  background: var(--pcb-card-bg);
+  border: 1px solid var(--pcb-border);
+  border-radius: var(--pcb-radius);
+  box-shadow: var(--pcb-shadow);
+}
+
+.pcb-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pcb-text);
+  margin: 0;
+}
+
+.page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.stat-grid-fixed {
+  display: grid;
+  gap: 16px;
+}
+
+.text-secondary {
+  color: var(--pcb-text-secondary);
+}
+
+.mono {
+  font-family: 'JetBrains Mono', Consolas, Menlo, monospace;
+  font-size: 12.5px;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- Element Plus fine-tuning ---------- */
+
+.el-table {
+  --el-table-header-bg-color: #f9fafb;
+  --el-table-header-text-color: #4b5563;
+  font-size: 13.5px;
+}
+.el-table th.el-table__cell {
+  font-weight: 600;
+}
+.el-table .el-link {
+  font-weight: 500;
+}
+
+.el-dialog {
+  border-radius: var(--pcb-radius);
+}
+.el-dialog__header {
+  border-bottom: 1px solid var(--pcb-border);
+  padding-bottom: 14px;
+  margin-right: 0;
+}
+.el-dialog__body {
+  padding-top: 18px;
+}
+.el-drawer__header {
+  border-bottom: 1px solid var(--pcb-border);
+  padding-bottom: 14px;
+  margin-bottom: 0;
+}
+
+.el-card {
+  --el-card-border-color: var(--pcb-border);
+  --el-card-border-radius: var(--pcb-radius);
+}
+
+.el-breadcrumb {
+  font-size: 13px;
+}
+
+.el-menu {
+  border-right: none !important;
+}
+
+/* Pagination alignment */
+.pagination-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+/* Keep page transitions subtle */
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: opacity 0.15s ease;
+}
+.fade-slide-enter-from,
+.fade-slide-leave-to {
+  opacity: 0;
+}
+
+/* Kanban helpers */
+.kanban-scroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  align-items: flex-start;
+}
+.kanban-column {
+  flex: 0 0 264px;
+  background: #f9fafb;
+  border: 1px solid var(--pcb-border);
+  border-radius: var(--pcb-radius);
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+}
+.kanban-card {
+  background: #fff;
+  border: 1px solid var(--pcb-border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  cursor: grab;
+  box-shadow: var(--pcb-shadow);
+}
+.kanban-card:active {
+  cursor: grabbing;
+}
