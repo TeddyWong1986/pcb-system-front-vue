@@ -1,0 +1,86 @@
+/* ============================================================
+   Design tokens — T03.
+   Merged from ui/docs/UI-DESIGN-SYSTEM.md, front-vue/docs/UI-DESIGN-SYSTEM.md and the prototype
+   ui/prototype/assets/styles.css `:root`. Both naming sets are kept: the prototype names
+   (--radius, --shadow, --sp-*, --sidebar-w, --header-h, --font) and the earlier --pcb-* aliases.
+   ============================================================ */
+
+:root {
+  /* Brand palette */
+  --pcb-primary: #2563eb;
+  --pcb-primary-600: #1d4ed8;
+  --pcb-primary-hover: var(--pcb-primary-600);
+  --pcb-primary-50: #eff6ff;
+  --pcb-navy: #172554;
+
+  /* Sidebar */
+  --pcb-sidebar-bg: #111827;
+  --pcb-sidebar-hover: #1f2937;
+  --pcb-sidebar-text: #9ca3af;
+  --pcb-sidebar-border: #1f2937;
+  --pcb-sidebar-label: #6b7280;
+
+  /* Surfaces & text */
+  --pcb-bg: #f5f7fb;
+  --pcb-card-bg: #ffffff;
+  --pcb-border: #e5e7eb;
+  --pcb-text: #111827;
+  --pcb-text-secondary: #6b7280;
+  --pcb-text-muted: #9ca3af;
+
+  /* Status */
+  --pcb-success: #16a34a;
+  --pcb-warning: #f59e0b;
+  --pcb-danger: #dc2626;
+  --pcb-info: #3b82f6;
+
+  /* Customer grades (GradeTag) */
+  --grade-a: #16a34a;
+  --grade-b: #2563eb;
+  --grade-c: #f59e0b;
+  --grade-d: #6b7280;
+  --pcb-grade-a: var(--grade-a);
+  --pcb-grade-b: var(--grade-b);
+  --pcb-grade-c: var(--grade-c);
+  --pcb-grade-d: var(--grade-d);
+
+  /* Development-mode banner (prototype .dev-banner) */
+  --pcb-dev-bg: #fffbeb;
+  --pcb-dev-border: #fde68a;
+  --pcb-dev-text: #92400e;
+
+  /* Geometry */
+  --radius: 8px;
+  --radius-sm: 6px;
+  --pcb-radius: var(--radius);
+  --shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 1px 3px rgba(17, 24, 39, 0.06);
+  --shadow-lg: 0 10px 30px rgba(17, 24, 39, 0.18);
+  --pcb-shadow: var(--shadow);
+  --pcb-shadow-lg: var(--shadow-lg);
+
+  /* Spacing scale 4 / 8 / 12 / 16 / 20 / 24 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* Shell */
+  --sidebar-w: 240px;
+  --sidebar-w-collapsed: 64px;
+  --header-h: 56px;
+  --pcb-sidebar-width: var(--sidebar-w);
+  --pcb-sidebar-collapsed-width: var(--sidebar-w-collapsed);
+  --pcb-header-height: var(--header-h);
+
+  /* Typography */
+  --font: Inter, 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
+
+  /* Layering */
+  --z-header: 20;
+  --z-sidebar: 30;
+  --z-flyout: 40;
+  --z-backdrop: 29;
+}

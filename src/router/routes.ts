@@ -1,0 +1,179 @@
+/**
+ * Route table (VUE-IMPLEMENTATION-TASKS T04): 41 routes + 404.
+ *
+ * Every route carries `meta = { titleKey, group, menu, keepAlive, phase, pageKey, task }`.
+ * The sidebar menu is generated from this table (router/menu.ts). Pages are lazy-loaded; a page
+ * that is not implemented yet points to ComingSoonView (spec summary from UI-PAGE-MAP) and is
+ * swapped for its real view by the task named in `task`.
+ */
+import type { RouteComponent, RouteRecordRaw } from 'vue-router'
+
+type Lazy = () => Promise<RouteComponent>
+
+const ComingSoon: Lazy = () => import('@/views/error/ComingSoonView.vue')
+const NotFound: Lazy = () => import('@/views/error/NotFoundView.vue')
+const Login: Lazy = () => import('@/views/auth/LoginView.vue')
+
+export type MenuGroupKey =
+  | 'leadGen'
+  | 'dataCenter'
+  | 'crm'
+  | 'email'
+  | 'followup'
+  | 'ai'
+  | 'sales'
+  | 'analytics'
+  | 'settings'
+
+export interface PageDef {
+  /** Page key (prototype PCB_PAGES key) — also the route name. */
+  key: string
+  path: string
+  group?: MenuGroupKey
+  /** Shown in the sidebar. */
+  menu: boolean
+  /** Cached with <keep-alive> (list pages only). */
+  keepAlive: boolean
+  /** Prototype UI phase. */
+  phase: number
+  /** Implementation task in VUE-IMPLEMENTATION-TASKS. */
+  task: string
+  /** Real page; omitted = ComingSoonView. */
+  component?: Lazy
+}
+
+const p = (
+  key: string,
+  path: string,
+  group: MenuGroupKey | undefined,
+  phase: number,
+  task: string,
+  extra: Partial<Pick<PageDef, 'menu' | 'keepAlive' | 'component'>> = {}
+): PageDef => ({ key, path, group, phase, task, menu: true, keepAlive: true, ...extra })
+
+/** The 40 pages inside the app shell (the 41st route is /login). Order = sidebar order. */
+export const PAGES: PageDef[] = [
+  p('dashboard', '/dashboard', undefined, 2, 'T07'),
+
+  p('globalSearch', '/lead-generation/search', 'leadGen', 3, 'T08'),
+  p('searchHistory', '/lead-generation/history', 'leadGen', 3, 'T08'),
+  p('crawlTasks', '/lead-generation/tasks', 'leadGen', 3, 'T08'),
+  p('dataSources', '/lead-generation/sources', 'leadGen', 3, 'T08'),
+
+  p('rawData', '/data-center/raw', 'dataCenter', 4, 'T09'),
+  p('dataCleaning', '/data-center/cleaning', 'dataCenter', 4, 'T09'),
+  p('duplicateReview', '/data-center/duplicates', 'dataCenter', 4, 'T09'),
+  p('importHistory', '/data-center/imports', 'dataCenter', 4, 'T09'),
+
+  p('companies', '/crm/companies', 'crm', 5, 'T10'),
+  // Detail page: not in the sidebar (highlights Companies), not cached.
+  p('companyDetail', '/crm/companies/:id', 'crm', 5, 'T10', { menu: false, keepAlive: false }),
+  p('contacts', '/crm/contacts', 'crm', 5, 'T11'),
+  p('leadPipeline', '/crm/pipeline', 'crm', 5, 'T11'),
+  p('tradeRecords', '/crm/trade-records', 'crm', 5, 'T11'),
+  p('customerTimeline', '/crm/timeline', 'crm', 5, 'T11'),
+
+  p('emailAccounts', '/email/accounts', 'email', 6, 'T12'),
+  p('emailTemplates', '/email/templates', 'email', 6, 'T12'),
+  p('campaigns', '/email/campaigns', 'email', 6, 'T13'),
+  p('sentEmails', '/email/sent', 'email', 6, 'T13'),
+  p('inbox', '/email/inbox', 'email', 6, 'T13'),
+  p('suppression', '/email/suppressions', 'email', 6, 'T13'),
+
+  p('todayTasks', '/followup/today', 'followup', 7, 'T14'),
+  p('overdueTasks', '/followup/overdue', 'followup', 7, 'T14'),
+  p('followupRules', '/followup/rules', 'followup', 7, 'T14'),
+  p('activityHistory', '/followup/history', 'followup', 7, 'T14'),
+
+  p('companyAnalysis', '/ai/company-analysis', 'ai', 8, 'T15'),
+  p('leadScoring', '/ai/lead-scoring', 'ai', 8, 'T15'),
+  p('emailGenerator', '/ai/email-generator', 'ai', 8, 'T15'),
+  // Not in the sidebar: reached from inside the AI workspace (and Inbox).
+  p('replyAnalysis', '/ai/reply-analysis', 'ai', 8, 'T15', { menu: false }),
+
+  p('opportunities', '/sales/opportunities', 'sales', 9, 'T16'),
+  p('rfq', '/sales/rfq', 'sales', 9, 'T16'),
+  p('quotation', '/sales/quotation', 'sales', 9, 'T16'),
+
+  p('sourcePerf', '/analytics/source', 'analytics', 9, 'T17'),
+  p('emailPerf', '/analytics/email', 'analytics', 9, 'T17'),
+  p('conversion', '/analytics/conversion', 'analytics', 9, 'T17'),
+
+  p('smtpImap', '/settings/mail', 'settings', 9, 'T18'),
+  p('aiConfig', '/settings/ai', 'settings', 9, 'T18'),
+  p('apiKeys', '/settings/api-keys', 'settings', 9, 'T18'),
+  p('followupSettings', '/settings/followup', 'settings', 9, 'T18'),
+  p('backup', '/settings/backup', 'settings', 9, 'T18')
+]
+
+export const LOGIN_PATH = '/login'
+export const HOME_PATH = '/dashboard'
+export const NOT_FOUND_NAME = 'notFound'
+
+function pageRoute(page: PageDef): RouteRecordRaw {
+  return {
+    path: page.path.slice(1), // child of "/"
+    name: page.key,
+    component: page.component ?? ComingSoon,
+    meta: {
+      titleKey: `menu.page.${page.key}`,
+      group: page.group,
+      menu: page.menu,
+      keepAlive: page.keepAlive,
+      phase: page.phase,
+      pageKey: page.key,
+      task: page.task
+    }
+  }
+}
+
+/**
+ * Development-only pages (T05): component gallery at /dev/components. The branch is a build-time
+ * constant, so production builds contain neither the route nor the gallery code.
+ * T06: `VITE_ENABLE_GALLERY=true` includes it in a production build on purpose, to inspect the
+ * tree-shaken echarts chunk before any real page uses a chart (`npm run check:bundle`).
+ */
+export const DEV_GALLERY_PATH = '/dev/components'
+const DEV_ROUTES: RouteRecordRaw[] = import.meta.env.DEV || import.meta.env.VITE_ENABLE_GALLERY === 'true'
+  ? [
+      {
+        path: DEV_GALLERY_PATH.slice(1),
+        name: 'componentGallery',
+        component: () => import('@/views/dev/ComponentGalleryView.vue'),
+        meta: { titleKey: 'menu.page.componentGallery', menu: false, keepAlive: false, dev: true, pageKey: 'componentGallery', task: 'T05' }
+      }
+    ]
+  : []
+
+export const routes: RouteRecordRaw[] = [
+  {
+    path: LOGIN_PATH,
+    component: () => import('@/layouts/BlankLayout.vue'),
+    children: [
+      {
+        path: '',
+        name: 'login',
+        component: Login,
+        meta: { titleKey: 'menu.page.login', menu: false, keepAlive: false, phase: 1, pageKey: 'login', task: 'T04', public: true }
+      }
+    ]
+  },
+  {
+    path: '/',
+    component: () => import('@/layouts/AppLayout.vue'),
+    redirect: HOME_PATH,
+    children: [
+      ...PAGES.map(pageRoute),
+      ...DEV_ROUTES,
+      {
+        path: ':pathMatch(.*)*',
+        name: NOT_FOUND_NAME,
+        component: NotFound,
+        meta: { titleKey: 'menu.page.notFound', menu: false, keepAlive: false }
+      }
+    ]
+  }
+]
+
+/** Every routable page path (41: /login + 40 shell pages) — used by tests and the route smoke test. */
+export const ALL_PAGE_PATHS: string[] = [LOGIN_PATH, ...PAGES.map((pg) => pg.path)]

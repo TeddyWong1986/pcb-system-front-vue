@@ -1,16 +1,20 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type Router } from 'vue-router'
+import { routes } from './routes'
+import { installGuards } from './guards'
 
-// T00: minimal router scaffold so the app boots. T04 replaces this with the
-// full route table (41 routes + 404) from ui/docs/UI-PAGE-MAP.md.
-const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    {
-      path: '/',
-      name: 'home',
-      component: () => import('@/views/HomeView.vue')
-    }
-  ]
-})
+export { routes } from './routes'
+
+/** Router with the full route table and guards (T04). Tests can create their own with another history. */
+export function createAppRouter(history = createWebHistory(import.meta.env.BASE_URL)): Router {
+  const router = createRouter({
+    history,
+    routes,
+    scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 }
+  })
+  installGuards(router)
+  return router
+}
+
+const router = createAppRouter()
 
 export default router

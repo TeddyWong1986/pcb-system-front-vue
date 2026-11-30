@@ -1,0 +1,105 @@
+/* ============================================================
+   Element Plus → design tokens (T03).
+   Base colours map to tokens; the light/dark steps are pre-computed tints of the same colours
+   (Element Plus needs concrete values for its mixed shades).
+   ============================================================ */
+
+:root {
+  --el-font-family: var(--font);
+  --el-color-primary: var(--pcb-primary);
+  --el-color-primary-light-3: #6692f1;
+  --el-color-primary-light-5: #92b1f5;
+  --el-color-primary-light-7: #bed0f9;
+  --el-color-primary-light-8: #d3e0fb;
+  --el-color-primary-light-9: #e9effd;
+  --el-color-primary-dark-2: #1e4fbc;
+  --el-color-success: var(--pcb-success);
+  --el-color-success-light-3: #5cbf80;
+  --el-color-success-light-5: #8bd1a5;
+  --el-color-success-light-7: #b9e3c9;
+  --el-color-success-light-8: #ceecdb;
+  --el-color-success-light-9: #e3f5ed;
+  --el-color-success-dark-2: #12823b;
+  --el-color-warning: var(--pcb-warning);
+  --el-color-warning-light-3: #f7bb6c;
+  --el-color-warning-light-5: #facfa4;
+  --el-color-warning-light-7: #fde3cd;
+  --el-color-warning-light-8: #feede0;
+  --el-color-warning-light-9: #fff6ec;
+  --el-color-warning-dark-2: #c47e09;
+  --el-color-danger: var(--pcb-danger);
+  --el-color-danger-light-3: #e36868;
+  --el-color-danger-light-5: #eda3a3;
+  --el-color-danger-light-7: #f6cccc;
+  --el-color-danger-light-8: #fadfdf;
+  --el-color-danger-light-9: #fdeeee;
+  --el-color-danger-dark-2: #b01e1e;
+  --el-color-error: var(--pcb-danger);
+  --el-color-info: var(--pcb-text-secondary);
+  --el-color-info-light-3: #969ca5;
+  --el-color-info-light-5: #b5b9c0;
+  --el-color-info-light-7: #d4d7db;
+  --el-color-info-light-8: #e3e5e8;
+  --el-color-info-light-9: #f1f2f3;
+  --el-color-info-dark-2: #565d67;
+  --el-border-radius-base: var(--radius-sm);
+  --el-border-radius-small: 4px;
+  --el-border-color: var(--pcb-border);
+  --el-border-color-light: var(--pcb-border);
+  --el-border-color-lighter: #eef0f3;
+  --el-text-color-primary: var(--pcb-text);
+  --el-text-color-regular: #374151;
+  --el-text-color-secondary: var(--pcb-text-secondary);
+  --el-text-color-placeholder: var(--pcb-text-muted);
+  --el-fill-color-light: var(--pcb-bg);
+  --el-bg-color-page: var(--pcb-bg);
+  --el-box-shadow-light: var(--shadow-lg);
+}
+
+.el-table {
+  --el-table-header-bg-color: #f9fafb;
+  --el-table-header-text-color: #4b5563;
+  font-size: 13.5px;
+}
+.el-table th.el-table__cell {
+  font-weight: 600;
+}
+.el-table .el-link {
+  font-weight: 500;
+}
+
+.el-dialog {
+  border-radius: var(--radius);
+}
+.el-dialog__header {
+  border-bottom: 1px solid var(--pcb-border);
+  padding-bottom: 14px;
+  margin-right: 0;
+}
+.el-dialog__body {
+  padding-top: 18px;
+}
+.el-drawer__header {
+  border-bottom: 1px solid var(--pcb-border);
+  padding-bottom: 14px;
+  margin-bottom: 0;
+}
+
+.el-card {
+  --el-card-border-color: var(--pcb-border);
+  --el-card-border-radius: var(--radius);
+}
+
+.el-breadcrumb {
+  font-size: 13px;
+}
+
+.el-menu {
+  border-right: none !important;
+}
+
+/* Dropdown items in the header: prototype .dd-item density */
+.el-dropdown-menu__item {
+  font-size: 13.5px;
+  gap: 8px;
+}

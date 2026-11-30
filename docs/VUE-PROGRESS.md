@@ -61,3 +61,394 @@
 ### 下一步
 
 - T01 类型、常量、工具函数对齐。
+
+
+---
+
+## T01 类型、常量、工具函数对齐（2026-11-25）
+
+### 做了什么
+
+1. `src/types/index.ts` 按任务书表格对齐原型 / PRD：
+   - `LeadStatus` → PRD 13 个（顺序同原型 `mock.js STATUSES`），删除旧的“不合格”状态（TBD-18）。
+   - `EmailVerificationStatus` → VALID / UNVERIFIED / INVALID / BOUNCED / UNSUBSCRIBED（后两个只能由真实事件产生）。
+   - 新增 `SourceCapability`（6 个能力标签）替代旧 `SourceStatus`；`DataSourceConfig.status` → `capability` + `enabled` + `reason`；`ApiKeyConfig.status` → `SourceCapability`。
+   - 新增 `SendJobStatus`（8 个，TBD-07/10）；`SmtpStatus` 收窄为 ACCEPTED / FAILED。
+   - `FollowupTaskState`（存储态 4 个）+ `FollowupDisplayState`（DUE / OVERDUE / UPCOMING 为派生态，TBD-26）；`FollowupTask` 改为 `state` + `status` + `kind`（EMAIL / CALL / TASK）；新增 `FollowupOutcome`。
+   - `RfqStatus`：`ON_HOLD` → `CANCELLED`；`QuotationStatus` 增加 `CANCELLED`，EXPIRED 注明为派生（TBD-18）。
+   - `SuppressionReason`（UNSUBSCRIBED / BOUNCED / INVALID / MANUAL）+ `SuppressionType`（EMAIL / DOMAIN）；`SuppressionItem` 改为 `type + value + reason`。
+   - 新增 `InboundKind`（REPLY / AUTO_REPLY / BOUNCE）、`Association`（MATCHED / MANUAL / UNMATCHED），替代旧 `InboxCategory`；`InboxMessage` 增加 `handled / kind / association / matchedBy`。
+   - `TemplateCategory` → 原型 6 个分类名；新增 `Currency`（USD/EUR/GBP/CNY/JPY），金额相关字段改用 `Currency`。
+   - 附带对齐（为后续任务不再改枚举）：`ConnectionTestStatus`（邮箱账号 SMTP/IMAP 各自测试状态，原型 `CONN`）、`MailSecurity`（SSL/TLS / STARTTLS，不允许明文）、`AiEmailType` / `AiTone`（原型 mock-ai.js）、`FollowupSettings` 两个审批开关类型锁定为 `true`（PRD §11）。
+2. `src/utils/constants.ts` 重写：每个枚举一个 `EnumOption {value, labelKey, tagType}` 列表（24 组），色调逐项照原型 `STATUS_TONE` / `JOB` / `CONN` / `CMP` / `SUP` / `ST` / `STAGE_TONE` / `RFQ_TONE` / `QT_TONE` / `EM_TONE`；另含 `findOption / toneOf / valuesOf`、线索状态规则常量（`LEAD_STATUS_MANUAL_FORBIDDEN`、`LEAD_STATUS_NEEDS_REASON`、`LEAD_STATUS_FOLLOWUP_EFFECT`）、`PIPELINE_COLUMNS`（5 列，Disqualified = LOST/NURTURE/DNC）、`USABLE_CAPABILITIES`、`MANUAL_EMAIL_STATUSES`、`deriveFollowupStatus()`。
+3. `src/utils/export.ts`：公式注入防护（`= + - @ \t \r` 开头前加 `'`）、所有单元格统一加引号、UTF-8 BOM；拆出纯函数 `guardFormula / csvCell / toCsv / buildCsvFile` 便于测试。
+4. `src/utils/format.ts`：新增 `fmtRate(num, den)`（分母 0 / null → `—`）；`fmtMoney(null)` → “Not estimated”（可传入译文），非空显示 `1,234.00 EUR`，不再做货币符号换算（删除 `currencySymbol`）；日期 / 数字遇到无效值统一返回 `—`。
+5. 新增 `src/utils/validators.ts`：email、host（拒绝 IPv4 / IPv6 字面量、localhost、`.local/.internal/.lan`）、https URL、端口 1–65535、日期不在过去（按本地日历日，今天允许）；返回错误码，`VALIDATION_MESSAGE_KEYS` 提供 i18n key，表单与 Mock 共用。
+6. i18n：`locales/{en,zh-CN}/common.ts` 增加 `common.enums.*`（所有 labelKey）、`common.validation.*`、`notEstimated`、`notAvailable`，两种语言 key 完全一致（151 个）。
+7. 单元测试：`tests/unit/utils/{export,format,validators,constants}.spec.ts`。
+
+### 文件清单（相对 front-vue/）
+
+- 修改：`src/types/index.ts`、`src/utils/constants.ts`、`src/utils/export.ts`、`src/utils/format.ts`、`src/i18n/locales/en/common.ts`、`src/i18n/locales/zh-CN/common.ts`、`docs/VUE-PROGRESS.md`、`docs/VUE-TEST-REPORT.md`
+- 新增：`src/utils/validators.ts`、`tests/unit/utils/export.spec.ts`、`tests/unit/utils/format.spec.ts`、`tests/unit/utils/validators.spec.ts`、`tests/unit/utils/constants.spec.ts`
+
+### 偏差与决定
+
+- **金额格式（与原型的有意差异）**：原型 `pages-sales.js money()` 对整数不显示小数（`1,234 EUR`）；任务书 T01 明确要求 `1,234.00 EUR`，按任务书固定 2 位小数。
+- **DECISION：模板分类 / AI 邮件类型的值**：原型接口直接用英文分类名作为值（如 `'First Outreach'`），为保持 Mock / API 一致，类型值照搬英文名，界面文字走 `labelKey`（key 用 camelCase，如 `common.enums.templateCategory.firstOutreach`）。
+- **能力标签色调**：原型 Lead Generation（`STATUS_TONE`）与 Analytics（`pages-analytics.js CAP`）对 IMPLEMENTED / NOT_CONFIGURED 的 neutral / outline 互换；统一采用 Lead Generation 的色调。来源被停用时显示派生值 `DISABLED`（不是能力标签）。
+- **色调类型**：原型有 `neutral`、`outline` 两种 Element Plus `el-tag` 没有的色调，故定义 `TagTone`（6 种），T05 的 StatusTag 负责映射到样式。
+- **状态英文文案**：照原型 `UI.statusTag` 的显示（值本身、下划线换空格，如 `DO NOT CONTACT`）；原型有专门文案的（发送任务 `JOB`、抑制原因 `SUP`、跟进 `ST`、商机阶段 `STAGE_LABEL`）用原型文案。中文文案为首版，T19 统一校对术语。
+- **私有地址规则**：host 与 https URL 都拒绝所有 IP 字面量（原型 mock-email / mock-settings 均如此），并额外拒绝 `.localhost` 后缀与 IPv6 字面量（更保守）。
+- **CSV 中负数**：按原型规则，以 `-` 开头的单元格（含负数）也会加 `'`，与原型一致。
+- 删除了旧常量中未被引用的 `STATUS_TYPE_MAPS`、`TASK_TYPE_OPTIONS`、`SOURCE_LABELS`、`sourceLabel`、`currencySymbol`（由 EnumOption + i18n 取代）。
+
+### TBD
+
+- 代码中新增注释：TBD-01、TBD-07/10、TBD-18、TBD-26、TBD-24（导出接口候选）、ui/TASKS.md #3 / #9。无新增待 Owner 确认项。
+
+### 验证结果（⚠️ 未在本机执行）
+
+- 本次由 AWS Quick 在云端编辑文件，所处沙箱禁止在你的电脑上启动进程，**无法运行 npm / git**。已完成的静态检查：en / zh-CN 各 151 个 key 完全一致；24 组枚举的每个 labelKey 都能在两种语言中解析；`src` 中无 `DISQUALIFIED`、`any`、`@ts-ignore`、`@ts-expect-error`。
+- 待在 `front-vue/` 本地执行：`npm run typecheck`、`npm run build`、`npm run test`、`git add -A && git commit -m "T01: types, constants and utils aligned"`。执行结果请回填到 VUE-TEST-REPORT.md V-009 ~ V-017。
+
+### 下一步
+
+- 本地跑通上述验证并提交后，执行 T02 API 层 + Mock 框架 + 持久化。
+
+### T01 收尾自检（2026-11-26）
+
+静态审查发现 `src/types/index.ts`（11-25 06:08 修改，晚于 constants.ts）已把两个类型改成原型取值，但 `constants.ts` / i18n 仍是旧值，**`npm run typecheck` 必然失败**。已修复：
+
+- `ProcessingStatus` 7 值（RAW / NORMALIZED / FAILED / IN_REVIEW / IMPORTED / LINKED / REJECTED）：`PROCESSING_STATUS_OPTIONS` 按原型 `pages-datacenter.js PROC` 改写色调；en / zh-CN 文案改为原型文案（Not processed、Normalized…）。
+- `ActivityType`（CRM / STATUS / GRADE / CONTACT / TRADE / MERGE / AI / EMAIL / FOLLOWUP / SALES）：`ACTIVITY_TYPE_META` 改为 `{ category, icon }`；新增 `TIMELINE_CATEGORY_ICONS`（原型 `pages-crm.js CAT_IC`）。DECISION：原型没有按活动类型分的图标，每个类型使用其所属时间线分类的图标；删除原来无出处的 `color` 字段。
+- `SourceType` 已含 `MANUAL`：`SOURCE_TYPE_OPTIONS` 补 MANUAL，i18n 补 `Manual` / `手动录入`（原型 `SOURCE_LABEL`）。
+- `constants.spec.ts` 新增 2 个用例（V-019、V-020）。i18n key 现为 en / zh-CN 各 155 个，一致。
+- 修改文件：`src/utils/constants.ts`、`src/i18n/locales/{en,zh-CN}/common.ts`、`tests/unit/utils/constants.spec.ts`、本文件、`VUE-TEST-REPORT.md`。
+
+仍待本机执行：`npm run typecheck`、`npm run build`、`npm run test`，然后 `git add -A && git commit -m "T01: types, constants and utils aligned"`。
+
+
+---
+
+## T02 API 层 + Mock 框架 + 持久化（2026-11-26）
+
+### 做了什么
+
+1. `src/api/errors.ts`：`ApiError { code, message, details?, status?, requestId? }` + `retryable`（0 网络 / 408 超时 / 429 / 502–504）；`isApiError`、`toApiError`、`isErrorEnvelope`。
+2. `src/api/http.ts`：
+   - `createHttp()`：Axios 实例，baseURL = `VITE_API_BASE_URL`，超时 20 s，每个请求带 `X-Request-Id`（`crypto.randomUUID`，无则降级）。
+   - 响应拦截器：信封 `{code,message,data,timestamp}` 解包为 `data`；`code ≠ 200`、非 2xx、网络错误、超时、取消统一转 `ApiError`（无服务端 message 时用 i18n 文案 `common.errors.*`）。
+   - 401（HTTP 或业务 code）→ `setUnauthorizedHandler` 注册的处理器；`main.ts` 注册为跳 `/login?redirect=<当前完整路径>`（`/login` 路由 T04 加入）。
+   - `createApiClient()`：`get/post/put/patch/delete<T>`，写请求可传 `idempotencyKey: true | '<key>'` → `Idempotency-Key` 头（GET 忽略）。导出全局 `http` / `api`。
+   - Mock 接入：`import.meta.env.VITE_USE_MOCK === 'true'` 分支里用**动态 import** 加载 `@/mock/adapter` 作为 Axios adapter。该条件在构建时被替换成常量，生产构建整段被删除。
+3. `src/mock/`：
+   - `state.ts`：reactive 控制开关（latency 450 ms、failAll、failNext、forceEmpty、tickMs 700），不持久化；`visible(rows)` = 原型 `C()/E()/T()`（空数据开关）。
+   - `util.ts`：`ok / fail / MockError / sod / pct / pad / clean / toInt / paginate`，`createRng(seed)`（与原型相同的 Park–Miller 算法 + `pick` / `wpick`）。
+   - `adapter.ts`：`MockRouter`（`method + path 正则`，捕获组 → params）；`createMockAdapter()`：延迟、全部失败 / 下一次失败（503）、未注册 501、`MockError` → 对应状态码 + 错误信封、处理器异常 → 500（不伪造成功）；URL query 与 `params` 合并、JSON body 解析；写请求后标记持久化脏。导出全局 `mockRouter` / `mockAdapter`。
+   - `db.ts`：`createMockDb()` 内存库 + `localStorage['pcb.mock.v2']`；快照带 `schema`（`MOCK_SCHEMA_VERSION = 1`），版本不符或 JSON 损坏 → 删除并重建；改动后 1.5 s 节流保存 + `pagehide` 保存；存储满 / 被禁用时只通知一次（`onWarning`），继续在内存工作；`reset()` / `resetDemoData()` 清快照并重新播种；`version` 供页面刷新（原型 `bump`）。
+   - `seed/core.ts`：逐行移植原型 `mock.js` 第 11–67 行（86 家公司 → 邮件 → 跟进任务），随机数调用顺序与原型完全一致（含 `&&`/`||` 短路不取数）；`seed/index.ts` 汇总为 `MockData` 并设置 id 计数。
+   - `types.ts`：Mock 内部存储结构（`MockCompany / MockEmail / MockTask / MockData`），不是 API VO。
+   - `handlers/index.ts`：处理器注册入口，T02 为空（T07 起逐个加入）。
+4. `src/stores/mock.ts`：Pinia setup store，`toRefs(mockControls)` 暴露开关及 `setLatency / setFailAll / failNextRequest / setForceEmpty / resetDemoData / refreshPersistInfo / watchStorageWarnings`，供 T03 DevBanner 使用；`db` 同样在常量分支里动态加载。
+5. `src/api/modules/dashboard.ts`：8 个接口签名（`createDashboardApi(client)` + 全局 `dashboardApi`），3 个候选接口已注释 `// candidate endpoint (API-SPEC §11)`。
+6. `src/types/index.ts`：Dashboard 段改为与原型 `/dashboard/*` 响应一致的结构（`DashboardOverview`、`LeadsTrend`、`CountryStats`、`SourceStats`、`GradeStats`、`ConversionStats`、`FollowupStatsResponse`、`PendingReplies`、`DeltaPercent = number | null`），删除旧的未被引用的 `DashboardMetric` 等。
+7. i18n：`common.errors.*`（5 个）、`common.mock.storageWarning`；en / zh-CN 各 161 key，一致。
+8. `scripts/check-no-mock.mjs` + `npm run check:no-mock`：扫描 `dist/`，出现 `[DEMO] Sample Electronics` / `Mock adapter: no handler` / `pcb.mock.v2` 即失败（完成标准 1 的自动化检查）。
+9. 单元测试：`tests/unit/api/http.spec.ts`、`tests/unit/mock/{adapter,db,seed}.spec.ts`。
+
+### 文件清单（相对 front-vue/）
+
+- 新增：`src/api/errors.ts`、`src/api/http.ts`、`src/api/modules/dashboard.ts`、`src/mock/{adapter,db,state,util,types}.ts`、`src/mock/seed/{core,index}.ts`、`src/mock/handlers/index.ts`、`src/stores/mock.ts`、`scripts/check-no-mock.mjs`、`tests/unit/api/http.spec.ts`、`tests/unit/mock/{adapter,db,seed}.spec.ts`
+- 修改：`src/main.ts`、`src/types/index.ts`、`src/i18n/locales/{en,zh-CN}/common.ts`、`package.json`（`check:no-mock` 脚本）、本文件、`VUE-TEST-REPORT.md`
+
+### 偏差与决定
+
+- **DECISION：`/dashboard/email-stats` 不放入 dashboard 模块**。UI-PAGE-MAP 列了 9 个接口，但任务书写“8 个接口”，原型 Dashboard 的邮件卡也只取 `/dashboard/overview`，从不调用 email-stats。若 T07 / T17 需要再补。
+- **DECISION：Dashboard 类型照原型响应**（扁平字段 + `xxxDelta`，`emailsDelivered: null` + `deliveryEventsReliable: false`）。API-SPEC §9 schema 为 TBD-17，接真实后端时只需改这一段类型和 T07 的取值处。
+- **DECISION：业务成功码只认 200**（任务书“`code≠200` 转 ApiError”）。后端若用 201 等需同步调整 `SUCCESS_CODE`（TBD-21）。
+- **DECISION：Mock 错误响应同时设 HTTP 状态和信封 code**（如 422 → HTTP 422 + `{code:422,message,details}`），与原型 `e.code` 一致；真实映射 TBD-21。
+- **与原型的有意差异**：原型 `reset()` 清存储后 `location.reload()`；这里 `resetDemoData()` 原地重新播种并 `version+1`，是否刷新页面由 T03 DevBanner 决定。持久化 key 从 `pcb.mock.v1` 改为任务书要求的 `pcb.mock.v2`（原型快照不会被误读）。
+- **种子时间**：原型以页面加载时间为 `now`；这里 `seedAll(now)` 在首次创建数据库时取 `Date.now()`，所以**计数与原型一致，具体时间戳随运行时刻变化**（原型同样如此）。
+- **T02 不注册任何业务接口**：所有路径暂返回 501（任务书 T07 才移植 Dashboard 处理器）。
+- 后续模块的种子（mock-crm / mock-email 等）会调整核心数据（如联系人数、邮件、任务），届时在对应任务里加入并提升 `MOCK_SCHEMA_VERSION`。
+
+### 种子与原型对照（用 Python 独立重放原型 `mock.js` 生成器得到参考值）
+
+| 项 | 值 |
+|---|---|
+| 公司数 / 第 1 家 | 86 / `[DEMO] Sample Electronics 01`（DE · LOST · C · B2B · Electronics Distributor · 2 联系人） |
+| 联系人合计 | 128（与 T11 完成标准“联系人 128”一致） |
+| 邮件 | 169：外发 130（失败 18、退信 6）、收件 39（未处理 7） |
+| 跟进任务 | 38（第 1 条：公司 1003，Day 3 · short follow-up） |
+| 状态分布 | NEW 16 · REPLIED 14 · CONTACTED 13 · INTERESTED 9 · LOST 7 · VERIFIED 7 · NEGOTIATION 6 · QUALIFIED 5 · SAMPLE 4 · WON 2 · QUOTATION 1 · NURTURE 1 · DNC 1 |
+| 等级分布 | A 9 · B 13 · C 23 · D 18 · 未评级 23 |
+
+### TBD
+
+- 代码中注释：TBD-07/21（幂等头名称）、TBD-17（Dashboard 口径与 schema）、TBD-18（漏斗映射）、TBD-21（错误码映射、成功码）。无新增待 Owner 确认项。
+
+### 提交说明（T01 尚未提交）
+
+T01 的改动还在工作区，且 `src/types/index.ts`、`src/i18n/locales/*/common.ts` 两个任务都改过。建议分两次提交：
+
+```bash
+git add src/types src/utils src/i18n tests/unit/utils
+git commit -m "T01: types, constants and utils aligned"
+git add -A
+git commit -m "T02: API layer, mock framework and persistence"
+```
+
+（T01 的提交会顺带包含 T02 新增的 Dashboard 类型和 `common.errors` 文案，二者独立可编译。）
+
+### 验证结果（⚠️ 未在本机执行）
+
+- 编辑环境无法在本机启动进程，以下命令待执行：`npm run typecheck`、`npm run test`、`npm run build`、`npm run check:no-mock`。结果回填 VUE-TEST-REPORT.md V-022 ~ V-036。
+- 已做的静态检查：新增源码中无 `any` / `@ts-ignore` / `@ts-expect-error` / `v-html`；对照 axios 1.21.1 的类型声明核对了所用 API（`AxiosHeaders.from/toJSON/get`、`AxiosError` 构造与 `ECONNABORTED/ETIMEDOUT`、`isCancel`、`validateStatus`）；i18n 两种语言 161 key 一致。
+
+### 下一步
+
+- 本机验证并提交后，执行 T03 设计系统 + 布局（DevBanner 接 `stores/mock.ts`）。
+
+
+---
+
+## T03 设计系统 + 布局（2026-11-26）
+
+### 做了什么
+
+1. **样式**
+   - `src/styles/tokens.css`：合并原型 `styles.css :root` 与两份 UI-DESIGN-SYSTEM：主色 #2563EB / -600 / -50、侧栏色、背景 / 卡片 / 边框 / 文字三级、状态色、等级色、开发横幅色、圆角 8 / 6、阴影、间距 4–24、侧栏 240 / 64、头部 56、字体与等宽字体、层级 z-index。保留原有 `--pcb-*` 名称作为别名。
+   - `src/styles/element-overrides.css`：Element Plus CSS 变量映射到 token（主色、成功、警告、危险、信息、边框、文字、圆角、字体、阴影），以及原 index.css 中的 el-table / dialog / drawer 等微调。
+   - `src/styles/index.css`：`@import` 上述两个文件；新增 `a`、`:focus-visible` 焦点样式、`.sr-only`、`.icon-btn`。
+2. **布局**
+   - `layouts/AppLayout.vue`：侧栏 + 头部 + DevBanner + `<router-view>`；`<keep-alive :max="10">` 只缓存 `meta.keepAlive` 页面（详情页按 fullPath 重新挂载）；监听窗口宽度；Esc 关闭抽屉；切换路由关闭浮层 / 抽屉；“跳到主要内容”链接。
+   - `layouts/components/AppSidebar.vue`：10 个菜单项（Dashboard + 9 组）、一二级、当前页高亮（`aria-current="page"`）、父级高亮并自动展开、展开分组与折叠状态持久化；折叠（rail）时**悬停或点击**分组弹出 flyout（键盘 Enter 打开后焦点进入 flyout，Esc 关闭并回到触发按钮）；`<1024` 强制 rail，切换按钮展开为浮层；`<768` 变为抽屉（隐藏时 `visibility:hidden`，不在 Tab 序列中）+ 遮罩。
+   - `layouts/components/AppHeader.vue`：折叠 / 抽屉按钮（文案随状态变化，`aria-expanded`）、面包屑（Dashboard 图标链接 / 分组 / 页面，详情页加列表链接与 `#id`）、全局搜索、快捷操作、通知、语言、用户菜单。窄屏面包屑只保留当前页。
+   - `layouts/components/GlobalSearch.vue` + `globalSearch.ts`：Ctrl / ⌘+K 聚焦；页面本地匹配（最多 6 条）+ 公司 `GET /companies?keyword=&size=5`（250 ms 防抖，AbortController 取消过期请求）；combobox / listbox ARIA、↑↓ / Enter / Esc；加载中 / 失败（含重试）/ 无结果三态；`<768` 隐藏（与原型一致）。
+   - `layouts/components/HeaderNotifications.vue` + `stores/notifications.ts`：铃铛数量徽标；弹层内 Loading / Error（重试）/ Empty / 列表，点击跳转对应页面。
+   - `layouts/components/HeaderUserMenu.vue`：Owner · Administrator、Profile 抽屉（TBD-02 说明）、Settings → `/settings/mail`、Sign out。
+   - `layouts/components/DevBanner.vue`：仅 mock 模式显示的黄色横幅 + Mock controls 弹层（延迟 150 / 450 / 1500、全部失败、空数据、仅下一次失败、持久化状态与最近保存时间、重置演示数据 → 确认 → 重置并刷新页面）；存储满时提示一次。
+3. **菜单与路由**
+   - `router/menu.ts`：静态菜单表（原型 `PCB_MENU`，去掉原型专用的 “Prototype” 组），`menuPages / activeMenuKey / groupOfPage / resolveBreadcrumb`。
+   - `router/index.ts`：外壳路由 `/`（重定向 `/dashboard`）下为 38 个侧栏页面各建一个占位子路由（`HomeView`，`meta.titleKey / group / keepAlive`）；`router/route-meta.d.ts` 声明 RouteMeta。
+   - `views/HomeView.vue`：改为外壳内的占位内容，标题取路由 meta。
+4. **状态**：`stores/app.ts` 扩展为视口宽度 / 布局模式（desktop / tablet / mobile）/ rail / 内容偏移 / 抽屉 / 展开分组持久化 / 语言（同步 `<html lang>`）。`stores/mock.ts` 的 `enabled` 改为 ref（便于组件测试）。
+5. **Mock 与 API**：`mock/handlers/core.ts` 注册 `GET /companies`（keyword / country / grade / status / source / sort / 分页，原型 mock.js 逻辑）与 `GET /notifications`（待处理回复只算 REPLY、逾期开放任务；数据源不可用一条留给 T08）；`api/modules/companies.ts`（`list`）；`api/modules/dashboard.ts` 增加 `listNotifications`（候选接口）。类型新增 `CompanyListItem`、`CompanyListQuery`、`NotificationItem`。
+6. **i18n**：新增 `locales/{en,zh-CN}/menu.ts`（分组 + 页面标题）；`common.layout.*`、`common.mock.*` 扩充。en / zh-CN 各 283 个 key，一致；源码中引用的 key 全部存在（静态扫描）。
+7. **单元测试**：`tests/unit/layout/{menu,globalSearch,AppLayout}.spec.ts`、`tests/unit/stores/app.spec.ts`、`tests/unit/mock/handlers-core.spec.ts`；回归修改 `tests/unit/mock/adapter.spec.ts`（注册数 0 → 2）。
+
+### 文件清单（相对 front-vue/）
+
+- 新增：`src/styles/{tokens,element-overrides}.css`、`src/layouts/AppLayout.vue`、`src/layouts/components/{AppSidebar,AppHeader,GlobalSearch,HeaderNotifications,HeaderUserMenu,DevBanner}.vue`、`src/layouts/components/globalSearch.ts`、`src/router/{menu.ts,route-meta.d.ts}`、`src/stores/notifications.ts`、`src/mock/handlers/core.ts`、`src/api/modules/companies.ts`、`src/i18n/locales/{en,zh-CN}/menu.ts`、上述 5 个测试文件
+- 修改：`src/styles/index.css`、`src/router/index.ts`、`src/views/HomeView.vue`、`src/App.vue`、`src/stores/{app,mock}.ts`、`src/mock/handlers/index.ts`、`src/api/modules/dashboard.ts`、`src/types/index.ts`、`src/i18n/index.ts`、`src/i18n/locales/{en,zh-CN}/common.ts`、`tests/unit/mock/adapter.spec.ts`、本文件、`VUE-TEST-REPORT.md`
+
+### 偏差与决定
+
+- **DECISION：T03 先建占位路由**。没有路由就无法验证高亮、面包屑和 keep-alive，所以在 `router/index.ts` 里按菜单生成 38 个占位子路由；T04 换成 `routes.ts`（41 + 404、ComingSoon、守卫、`/login`），菜单改由路由 meta 生成。
+- **DECISION：外壳需要的两个 Mock 接口提前到 T03**：`GET /companies`（全局搜索）与 `GET /notifications`（通知徽标），均为原型 `mock.js` 核心逻辑；T07 / T10 在此基础上扩展。T02 测试里的注册数断言已回归更新。
+- **没有实现的快捷操作不做假按钮**：Add Company / Import Companies（T10）、Compose Email（T12）显示为禁用并注明“Available from Txx”；Sign out 同样禁用到 T04（登录与会话在 T04）。New Global Search 可用。
+- **flyout**：任务书要求悬停弹出，原型是点击弹出；两者都支持，另加键盘支持。
+- **<768 抽屉**：原型只有 <1024 的展开浮层；按任务书增加 <768 抽屉（侧栏移出屏幕、内容区不留 64px）。
+- **通知文字**：原型由 Mock 返回英文标题；这里 Mock 同时返回 `kind + count`，界面用 i18n 组装，中文模式下不出现英文句子（候选接口，schema 未冻结）。
+- **中文术语**：按任务书 T19 词汇表，不用原型 zh 的旧词：询盘 → 询价单、报价 → 报价单、获客 → 线索获取、客户管道 → 线索管道、客户评分 → 线索评分、活动历史 → 跟进历史。
+- **面包屑**：T03 直接在 AppHeader 内实现；T05 的 `AppBreadcrumb` 组件抽出后替换。
+- **语言切换**：原型会清空页面缓存并重建外壳；Vue 版文字是响应式的，无需重建。
+- **重置演示数据后刷新页面**：与原型一致（T02 的 `resetDemoData()` 本身不刷新）。
+
+### TBD
+
+- TBD-02（Profile 抽屉、Sign out 待 T04）。通知接口为候选接口（API-SPEC / UI-PAGE-MAP 未列出）。
+
+### 验证结果（⚠️ 未在本机执行）
+
+- 无法在本机启动进程，以下待执行：`npm run typecheck`、`npm run test`、`npm run build`、`npm run dev` 后在 1440 / 1024 / 768 / 390 宽度检查并截图（与原型同宽截图并排，存 `docs/screenshots/T03_*.png`）。
+- 已做静态检查：en / zh-CN 283 key 一致、源码引用 key 全部存在、文案中无 vue-i18n 特殊字符（`@` `|`）；lucide 0.460 中所用图标名称均存在（`BarChart3` 不存在，改用 `ChartColumn`；`AlertTriangle` 改用 `TriangleAlert`）；新文件无 `any` / `@ts-ignore` / `v-html`；所有组件 < 400 行（AppSidebar 378 行最长）。
+
+### 下一步
+
+- 本机验证、截图、提交后执行 T04（路由表、守卫、登录、ComingSoon、404）。
+
+
+---
+
+## T04 路由、菜单、登录与守卫（2026-11-26）
+
+### 做了什么
+
+1. **路由表** `router/routes.ts`：`PAGES`（40 个外壳页面）+ `/login` = 41 条，另加 404（`/:pathMatch(.*)*`，在外壳内显示）。每条 `meta = { titleKey, group, menu, keepAlive, phase, pageKey, task }`（`/login` 另有 `public: true`）；页面组件全部懒加载，尚未实现的页面指向 `views/error/ComingSoonView.vue`，由 `task` 字段注明哪个任务替换。`companyDetail` 不进侧栏、不缓存；`replyAnalysis` 不进侧栏（高亮 Company Analysis）。
+2. **菜单由路由 meta 生成** `router/menu.ts`：`buildMenu(PAGES)` 取 `menu: true` 的页面按 `group` 分组，分组顺序与图标照原型 `PCB_MENU`；`MENU / menuPages / activeMenuKey / groupOfPage / resolveBreadcrumb` 接口不变，侧栏与面包屑无需改动。
+3. **守卫** `router/guards.ts`：`resolveGuard()`（纯函数）——未登录 → `/login?redirect=<fullPath>`；已登录访问 `/login` → `/dashboard`；`safeRedirect()` 只接受站内路径（拒绝 `https://…`、`//host`、`/\host`、`/login` 本身）；`afterEach` 设置 `document.title = <页面> · PCB Lead Intelligence`，切换语言时同步更新。`router/index.ts` 导出 `createAppRouter(history)`（测试可用内存 history）。
+4. **登录** `stores/auth.ts` + `api/modules/auth.ts` + `mock/handlers/auth.ts` + `views/auth/LoginView.vue` + `layouts/BlankLayout.vue`：
+   - TBD-02：mock 模式下 `POST /auth/login`（候选接口）接受任何合法邮箱 + ≥8 位密码，返回 `{ email, displayName:'Owner', role:'OWNER' }`；`POST /auth/logout`（候选）。
+   - 会话只存 `sessionStorage['pcb.session'] = { user, signedInAt }`，**不存密码、不存 token**；表单提交后立即清空密码字段。损坏的会话数据视为未登录。
+   - 登录页照原型（左侧品牌区、Administrator / Owner account、Email / Password、校验文案 “At least 8 characters”、TBD-02 提示条）；接口失败时显示错误条（可用 DevBanner“全部失败”验证）；<768 隐藏品牌区。BlankLayout 在 mock 模式下也显示开发横幅。
+   - 头部用户菜单的 Sign out 启用：确认后结束会话并回到 `/login`（离开外壳即清空 keep-alive 缓存，等同原型 `cache.clear()`）；Profile 抽屉显示当前邮箱。
+   - `main.ts`：401 → 清会话 → `/login?redirect=`。
+5. **`composables/useQuerySync.ts`**：筛选条件 ⇄ URL query 双向同步；按默认值推断类型（string / number / boolean / string[]），等于默认值或空值不写入 URL，保留页面不拥有的 query key，默认 `router.replace`（可选 `push`），keep-alive 缓存页只响应自己路径的变化，`reset()`。导出纯函数 `parseQueryValue / readQuery / writeQuery / queryKey` 便于测试。
+6. **`views/error/ComingSoonView.vue`**：显示该页规格摘要（来自 UI-PAGE-MAP，经原型 `routes.js PCB_PAGES` 生成的 `router/page-specs.ts`）：布局块、页签（`?tab=` 用 useQuerySync 写入 URL）、交互、API 表（Original / Candidate / TBD 标签）、流程编号、待确认项、规格冲突；页头显示 “Planned · Txx”。
+7. **`views/error/NotFoundView.vue`**：照原型 NotFound（路由不在页面清单中、404、Go to Dashboard）。
+8. 删除 T00/T03 的占位页 `views/HomeView.vue`。
+9. i18n：`common.auth.*`、`common.notFound.*`、`common.comingSoon.*`、`layout.profileEmail / logoutConfirm`；en / zh-CN 共 314 个 key 一致，源码引用的 key 全部存在。
+10. 单元测试：`tests/unit/router/{routes,guards}.spec.ts`、`tests/unit/composables/useQuerySync.spec.ts`、`tests/unit/stores/auth.spec.ts`；回归修改 `smoke.spec.ts`、`layout/{menu,AppLayout}.spec.ts`、`mock/adapter.spec.ts`。
+
+### 文件清单（相对 front-vue/）
+
+- 新增：`src/router/{routes,guards,page-specs}.ts`、`src/stores/auth.ts`、`src/api/modules/auth.ts`、`src/mock/handlers/auth.ts`、`src/composables/useQuerySync.ts`、`src/layouts/BlankLayout.vue`、`src/views/auth/LoginView.vue`、`src/views/error/{ComingSoonView,NotFoundView}.vue`、`tests/unit/router/{routes,guards}.spec.ts`、`tests/unit/composables/useQuerySync.spec.ts`、`tests/unit/stores/auth.spec.ts`
+- 修改：`src/router/{index.ts,menu.ts,route-meta.d.ts}`、`src/main.ts`、`src/mock/handlers/index.ts`、`src/layouts/components/HeaderUserMenu.vue`、`src/i18n/locales/{en,zh-CN}/common.ts`、`tests/unit/smoke.spec.ts`、`tests/unit/layout/{menu,AppLayout}.spec.ts`、`tests/unit/mock/adapter.spec.ts`、本文件、`VUE-TEST-REPORT.md`
+- 删除：`src/views/HomeView.vue`
+
+### 偏差与决定
+
+- **路由数**：任务书“41 个”= `/login` + 39 个分组页 + Dashboard，与原型 `PCB_PAGES`（去掉 Design System、Interaction Flows 两个原型专用页）一致。`/dev/components` 在 T05 加入。
+- **DECISION：规格摘要不翻译**。ComingSoonView 里的规格文字是从页面清单复制的参考文档（同演示数据，不翻译），周围的标题与标签走 i18n。页面逐个实现后该视图消失。
+- **DECISION：登录走 Mock 接口而不是在 store 里直接判断**，保持“页面只通过 `src/api/*` 调用”。接真实后端时只需替换 `/auth/login` 契约（TBD-02）。
+- **DECISION：404 也需要登录**（与原型一致：未登录访问任何非登录页都先去登录）。
+- **DECISION：已登录访问 `/login?redirect=…` 一律去 Dashboard**（任务书原文），不跟随 redirect。
+- **登录页显示开发横幅**：原型登录页没有横幅；UI-DESIGN-SYSTEM 要求 mock 模式下横幅常驻，且可在登录页验证“全部失败”。
+- **中文页面标题**沿用 T03 的术语表。
+- **回归修复：T03 `AppLayout.spec.ts`** 直接挂载 AppLayout 时外壳会被渲染两次（根 router-view 再次匹配 AppLayout），改为挂载根 `<router-view>`。
+
+### TBD
+
+- TBD-02（登录协议、会话时长、恢复；代码注释于 auth store / LoginView / auth API / mock handler）。`/auth/login`、`/auth/logout` 为候选接口。
+
+### 验证结果（⚠️ 未在本机执行）
+
+- 待执行：`npm run typecheck`、`npm run test`、`npm run build`；`npm run dev` 后：直接打开 `/crm/contacts` → 跳登录 → 登录后回到 `/crm/contacts`；逐个打开 41 个路径；打开 `/foo` 显示 404；DevBanner“全部失败”时登录显示错误。
+- 已做静态检查：i18n 314 key 一致、引用 key 全部存在、文案无 vue-i18n 特殊字符；无 `any` / `@ts-ignore` / `v-html`；组件均 < 400 行。
+
+### 下一步
+
+- 本机验证、提交后执行 T05（通用组件 + composables + 组件展示页）。
+
+
+---
+
+## T05 通用组件（21 个 + composables）（2026-11-26）
+
+### 做了什么
+
+**组件**（`src/components/common/`，按 UI-COMPONENTS.md 的“规划 Vue 文件”）：
+
+| # | 组件 | 要点 |
+|---|---|---|
+| 1 | PageHeader | h1 标题、副标题（prop 或插槽）、actions 插槽 |
+| 2 | AppBreadcrumb | 由路由 meta 生成（分组 / 列表链接 / 详情 #id），窄屏只留当前页；AppHeader 改用它 |
+| 3 | StatCard | `delta` 数字 → “±x% vs prev. period”，`null` → “— vs prev. period”，省略不显示；`na` → N/A + 说明；`sub`、`hint`；`clickable` → role=link、Tab 可达、Enter / Space |
+| 4 | FilterPanel | schema（text / select）、回车提交、只输出非空值、Reset 清空并发 `reset` + `search({})`，可 v-model |
+| 5 | DataTable | 原生 table + `useTable`：服务端分页排序、排序表头是 `<button>`（aria-sort）、多选 + 批量栏（`#bulk` 插槽）、Loading / Empty / Error(Retry)、静默刷新失败显示“刷新失败，当前是上次加载的数据”、`#cell-<key>` 插槽、空值 “—” |
+| 6 | AppPagination | Element Plus 分页，10 / 20 / 50，改每页条数回到第 1 页，手机隐藏条数选择 |
+| 7 | StatusTag | EnumOption（T01 常量）→ 色调 + 译文；无 options 时用原型 `STATUS_TONE` 兜底（已移到 `utils/constants.ts STATUS_TONE_FALLBACK`）；null → “—” |
+| 8 | GradeTag | A/B/C/D/Unknown，读屏文字 “Grade A”；C / D 底色加深保证白字对比度 ≥ 4.5:1 |
+| 9–11 | EmptyState / LoadingState / ErrorState | ErrorState 显示 `[code] message` 和“不显示缓存或样例数字”说明，Retry |
+| 12 | ConfirmDialog + `useConfirm()` | Promise API；确认 = true，取消 / × / Esc / 点遮罩 = false；一次只有一个，新开会取消旧的；在 App.vue 挂一次；DevBanner 重置、用户菜单退出改用它 |
+| 13 | CompanySelector | `GET /companies?keyword=` 远程搜索，250 ms 防抖，AbortController 丢弃过期请求，加载 / 无结果 / 失败三态 |
+| 14 | ContactSelector | 依赖公司；`GET /companies/{id}/contacts`（新增 `companiesApi.listContacts`）；无邮箱显示 “No email”；`disabledReason` 置灰并显示原因；换公司清空选择；`loader` 可替换 |
+| 15 | AppTimeline | 文本 + 时间 + meta + 色调，纯文本渲染，空态 |
+| 16 | DetailDrawer | el-drawer 封装，Esc / × / 遮罩关闭，<560px 全宽 |
+| 17 | ImportDialog + `utils/csv.ts` | 来源 / 许可必填 → 文件 → 客户端预检（大小、UTF-8、分隔符、列名别名、必需列、行数、公式样值计数）→ `onPreview` → `onConfirm`；模板下载 |
+| 18 | ExportDialog | 列选择（默认全选）、导出当前筛选结果（`getRows`）、CSV（BOM + 公式防护）、XLSX 置灰（TBD-24） |
+| 19 | DateRangePicker | 7 / 30 / 90 + 自定义（可加 365 / all），aria-pressed；起止颠倒时行内报错且不发出 |
+| 20 | StatusBar | 状态药丸 + 数量（未知 “—”），aria-pressed |
+| 21 | RawValue | 原样显示原始值（前后空格可见），表格内单行省略 |
+
+**Composables**（`src/composables/`）：`useTable`（分页 / 排序循环 asc→desc→无 / `query` 回第 1 页清选择 / `reload({silent:true})` / 删除后空页回退 / 只认最新请求 / 硬失败清空行）、`usePolling`（不重叠、页面隐藏暂停、返回 false 停止、作用域销毁自动停止）、`useAsync`（loading / error / data / retry，失败清空 data，只认最新）、`useConfirm`。
+
+**其他**
+- `utils/csv.ts`：`parseCsv / detectDelimiter / normalizeHeader / applyAliases / looksLikeNonUtf8 / isFormulaLike / precheckCsv / buildTemplateCsv`。
+- `components/common/types.ts`（组件 prop 类型）、`dateRange.ts`（`checkRange` 纯函数）。
+- `views/dev/ComponentGalleryView.vue` + `views/dev/gallery/{GalleryBasics,GalleryData,GalleryOverlays}.vue`：路由 `/dev/components`（仅 `import.meta.env.DEV`，构建时常量分支，生产包不含；`meta.dev`，不进侧栏），展示每个组件的所有状态，数据为本地 [DEMO] 数据（表格可切换 有数据 / 空 / 出错、静默刷新）。替代原型 `#/design-system`。
+- i18n：`common.ui.*`、`common.gallery.*`、`menu.page.componentGallery`；en / zh-CN 共 428 key 一致，源码引用的 key 全部存在，无 `@ |` 等特殊字符。
+- 测试：`tests/unit/helpers.ts`（挂载助手）、`components/{display,data,overlays}.spec.ts`、`composables/{useTable,usePolling,useAsync,useConfirm}.spec.ts`、`utils/csv.spec.ts`、`views/gallery.spec.ts`；回归修改 `layout/menu.spec.ts`（排除 dev 路由）。
+
+### 文件清单（相对 front-vue/）
+
+- 新增：`src/components/common/{PageHeader,AppBreadcrumb,StatCard,FilterPanel,DataTable,AppPagination,StatusTag,GradeTag,EmptyState,LoadingState,ErrorState,ConfirmDialog,CompanySelector,ContactSelector,AppTimeline,DetailDrawer,ImportDialog,ExportDialog,DateRangePicker,StatusBar,RawValue}.vue`、`src/components/common/{types,dateRange}.ts`、`src/composables/{useTable,usePolling,useAsync,useConfirm}.ts`、`src/utils/csv.ts`、`src/views/dev/ComponentGalleryView.vue`、`src/views/dev/gallery/{GalleryBasics,GalleryData,GalleryOverlays}.vue`、`src/views/dev/gallery/gallery.css`、上述测试文件
+- 修改：`src/App.vue`、`src/layouts/components/{AppHeader,HeaderUserMenu,DevBanner}.vue`、`src/router/{routes.ts,route-meta.d.ts}`、`src/api/modules/companies.ts`、`src/utils/constants.ts`、`src/i18n/locales/{en,zh-CN}/{common,menu}.ts`、`tests/unit/layout/menu.spec.ts`、本文件、`VUE-TEST-REPORT.md`
+
+### 偏差与决定
+
+- **组件数**：任务书写“21 个组件”，T05 列出的是 20 个（PageHeader … StatusBar）；按 UI-COMPONENTS.md Phase 4 补上 RawValue 凑足 21 个。EmailEditor（T12）、ActivityFeed（T07）按任务书留后。
+- **DECISION：DataTable 用原生 `<table>` 而不是 el-table**：el-table 的排序表头不可 Tab 聚焦，达不到“键盘可操作 DataTable 排序表头”；原生表格与原型 `.dt` 一致，也更容易做 aria-sort / caption / 选择框 aria-label。
+- **DECISION：ConfirmDialog 走 composable + 单实例宿主**，而不是 ElMessageBox：可测试、文字按纯文本渲染、样式与原型一致；T03 里用 ElMessageBox 的两处已改。
+- **ContactSelector**：联系人数据在 T10 才有，`GET /companies/{id}/contacts` 现在返回 501，组件显示“加载失败”并可重试（不伪造联系人；原型这里放了一个 DEMO 占位选项）。展示页用 `loader` 传入本地演示数据。
+- **DateRangePicker 起止颠倒**：原型用 toast 提示，这里改为行内 `role=alert` 提示（屏幕阅读器可读，不会一闪而过）。
+- **许可依据的值**沿用原型英文原文（与 Mock / API 一致），界面显示译文（同 T01 模板分类的做法）。
+- **StatCard 涨跌颜色**：上涨文字由 #16A34A 加深为 #15803D，满足 4.5:1 对比度。
+- 纯展示组件（PageHeader、AppBreadcrumb、LoadingState、RawValue、GradeTag）没有用户交互，测试用“插槽 / 语言切换 / 参数变化”代替交互用例，见测试报告。
+
+### TBD
+
+- TBD-24（导入模板、大小 / 行数上限、XLSX 导出）、TBD-21（错误码展示格式 `[code] message`）。无新增待 Owner 确认项。
+
+### 验证结果（⚠️ 未在本机执行）
+
+- 待执行：`npm run typecheck`、`npm run test`、`npm run build`；`npm run dev` 打开 `/dev/components`：控制台 0 error / 0 warning；键盘操作 ConfirmDialog（Esc = 取消）、DataTable 排序表头（Tab + Enter）、StatCard（Tab + Enter）；1440 / 1024 / 390 无页面级横向滚动。
+- 已做静态检查：i18n 428 key 一致、引用 key 全部存在；无 `any` / `@ts-ignore` / `v-html`；`<script setup>` 里没有导出；组件均 < 400 行（最长 AppSidebar 378、GlobalSearch 330、ImportDialog 328）。
+
+### 下一步
+
+- 本机验证、提交后执行 T06（ECharts 图表组件）。
+
+
+---
+
+## T06 图表组件（ECharts）（2026-11-26）
+
+### 做了什么
+
+1. **按需注册 ECharts**（`components/charts/echarts.ts`）：只 `use()` LineChart、BarChart、PieChart、GridComponent、TooltipComponent、SVGRenderer；导出受限的 `ChartOption` 类型（`ComposeOption<…>`）和 `createChart(el)`。
+2. **`components/charts/useEChart.ts`**：挂载时 init，option 变化时 `setOption(notMerge)`（同一个 option 对象不重复设置）；容器 `ResizeObserver`（窗口缩放、侧栏折叠、抽屉开合都会触发）+ 每帧最多一次 resize；没有 ResizeObserver 时退回 window `resize`；keep-alive 重新激活时 resize；图表区域因空数据 / 加载被 v-if 移除时自动 dispose，重新出现时重新创建；卸载时 disconnect + off + `dispose()`。
+3. **纯函数**（`components/charts/options.ts`，单独导出、单独测试）：`lineSummary / buildLineOption`、`buildBarRows`（Top N + Other(n)、宽度、占比）、`buildDonutRows / buildDonutOption`、`buildFunnelRows`（环节 / 累计转化，最小宽度 4%）、`columnTotals / buildColumnOption / isColumnEmpty`、`escapeHtml`（ECharts tooltip 是 HTML，数据文字一律转义）、`withAlpha`。占比 / 转化率一律用 `fmtRate`，分母 0 或未知 → “—”。`chartFormat.ts`：按界面语言格式化日期（Nov 25 / 11月25日）。
+4. **5 个图表组件**：
+   - `LineChart.vue`：日序列 + 面积渐变，≤31 点显示圆点，tooltip（长日期 + 单位复数），`aria-label` 摘要（总数、天数、峰值及日期）；空序列或全为 0 → EmptyState（`#empty` 插槽 / `emptyText`），不画空坐标轴。
+   - `BarList.vue`：Top N + “Other (n)”、数量 + 占比，**HTML 按钮**实现（Tab / Enter 下钻，`select` 事件），Other 行不可点，`isRowClickable` 可排除行（如 OTHER 来源）。
+   - `DonutChart.vue`：ECharts pie + HTML 中心总数与 HTML 图例；图例悬停 / 聚焦 → `dispatchAction` 高亮对应扇区、其他项变淡；点图例或扇区发出 `select`；配色由调用方传入（`GRADE_COLORS`）；总数 0 → EmptyState。
+   - `FunnelChart.vue`：HTML 有序列表 + 按钮，每阶段数量、环节转化（↓ x%）、累计转化（x% overall），分母 0 → “—”；首阶段为 0 → EmptyState。
+   - `ColumnChart.vue`：分组柱（Analytics 用），未知值保留为空缺（null，不补 0），HTML 图例，全部为 0 / 无数据 → EmptyState。
+   - 每个图表外层 `role="img"` + `aria-label` 摘要，图表画布 `aria-hidden`。
+5. **构建分包**：`vite.config.ts` 的 `manualChunks` 改为函数形式，把 `echarts` + `zrender` 模块归入 `echarts` chunk、`element-plus` / `@element-plus` 归入 `element-plus` chunk。原对象形式只匹配完整的 `echarts` 入口，按需引入的 `echarts/core` 会散落到页面 chunk 里。
+6. **`scripts/check-bundle.mjs` + `npm run check:bundle`**：列出 `dist/assets` 各 chunk 原始 / gzip 大小；检查 echarts chunk 里没有未注册的系列类型（radar、scatter、map、gauge、funnel、sankey 等 19 种），有则失败。
+7. **组件展示页**加“Charts (ECharts)”区块（`views/dev/gallery/GalleryCharts.vue`），每个图表展示有数据 / 空 / 分母 0 等状态。`VITE_ENABLE_GALLERY=true` 时生产构建也包含展示页（只用于检查 echarts chunk，见下）。
+8. i18n：`common.chart.*`（单位复数 “{n} new company | {n} new companies”、摘要、图例、Other、漏斗文案）、`common.gallery.charts`；en / zh-CN 共 443 key 一致。
+9. 测试：`tests/unit/charts/options.spec.ts`（纯函数）、`tests/unit/charts/components.spec.ts`（5 个组件，ECharts 用假实例替换）；回归修改 `views/gallery.spec.ts`（4 个区块、mock ECharts）。
+
+### 文件清单（相对 front-vue/）
+
+- 新增：`src/components/charts/{echarts,useEChart,options,chartFormat}.ts`、`src/components/charts/{LineChart,BarList,DonutChart,FunnelChart,ColumnChart}.vue`、`src/components/charts/chart.css`、`src/views/dev/gallery/GalleryCharts.vue`、`scripts/check-bundle.mjs`、`tests/unit/charts/{options,components}.spec.ts`
+- 修改：`vite.config.ts`、`package.json`（`check:bundle`）、`src/env.d.ts`（`VITE_ENABLE_GALLERY`）、`src/router/routes.ts`、`src/views/dev/ComponentGalleryView.vue`、`src/i18n/locales/{en,zh-CN}/common.ts`、`tests/unit/views/gallery.spec.ts`、本文件、`VUE-TEST-REPORT.md`
+
+### 偏差与决定
+
+- **DECISION：BarList 与 FunnelChart 用 HTML 实现，不用 ECharts**（UI-COMPONENTS.md 允许“ECharts bar 或纯 CSS”“ECharts funnel 或 CSS”）。理由：每一行都要能 Tab 聚焦、Enter 下钻、被屏幕阅读器读出数量和占比；canvas / SVG 图形做不到，而且少注册一种图表、chunk 更小。LineChart、DonutChart、ColumnChart 用 ECharts。
+- **DECISION：图例用 HTML**（不注册 LegendComponent）：键盘可达、与扇区高亮联动、chunk 更小。
+- **DECISION：SVG 渲染器**：放大不模糊，不依赖 canvas；只注册一个渲染器。
+- **折线空态**：原型在“周期内新增 = 0”时显示空态，这里 `emptyWhenZero` 默认开启，与原型一致；需要画出全 0 折线时可关闭。
+- **ColumnChart 未知值**：原型把缺失值当 0 画；这里保留为空缺（null），不伪造 0（§1.4）。
+- **生产构建里暂时没有 echarts chunk**：T07 之前没有任何正式页面用到图表，展示页只在开发构建里有，所以普通 `npm run build` 不会产出 echarts chunk。为了按完成标准检查 chunk 内容，加了 `VITE_ENABLE_GALLERY=true` 开关，构建时带上展示页（命令见验证结果）。T07 之后普通构建就会有 echarts chunk，届时直接 `npm run check:bundle`。
+- 带展示页的构建里会出现展示页的 [DEMO] 文字，所以这种构建不要跑 `check:no-mock`；`check:no-mock` 只针对普通构建。
+
+### 产物大小（待本机回填）
+
+| chunk | 原始 | gzip |
+|---|---|---|
+| echarts-*.js | ⏳ | ⏳ |
+| element-plus-*.js | ⏳ | ⏳ |
+| index-*.js | ⏳ | ⏳ |
+
+### TBD
+
+- 无新增。图表口径（TBD-17）、漏斗映射（TBD-18）在 T07 / T17 使用时注释。
+
+### 验证结果（⚠️ 未在本机执行）
+
+- 待执行：
+  - `npm run typecheck`、`npm run test`、`npm run build`（普通构建）。
+  - 检查 echarts chunk（PowerShell）：`$env:VITE_ENABLE_GALLERY="true"; npm run build:only; npm run check:bundle; Remove-Item Env:VITE_ENABLE_GALLERY`，把输出的大小填进上表。
+  - `npm run dev` 打开 `/dev/components` 的 Charts 区块：缩放窗口、折叠侧栏时图表重绘；切到别的页面再回来，控制台无警告。
+- 已做静态检查：i18n 443 key 一致、引用 key 全部存在；无 `any` / `@ts-ignore` / `v-html`；图表组件都 < 300 行。
+
+### 下一步
+
+- 本机验证、提交后执行 T07（Dashboard）。

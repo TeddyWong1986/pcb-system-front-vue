@@ -1,8 +1,10 @@
 import { createI18n } from 'vue-i18n'
-// T00: messages composed from per-module files under locales/{en,zh-CN}/.
-// Later tasks add more module files (menu, dashboard, ...) and spread them here.
+// Messages are composed from per-module files under locales/{en,zh-CN}/ (VUE-IMPLEMENTATION-TASKS §1.6).
+// Each module file exports an object whose top-level key is the module namespace.
 import enCommon from './locales/en/common'
+import enMenu from './locales/en/menu'
 import zhCNCommon from './locales/zh-CN/common'
+import zhCNMenu from './locales/zh-CN/menu'
 
 export const SUPPORTED_LOCALES = [
   { value: 'en', label: 'English' },
@@ -11,23 +13,27 @@ export const SUPPORTED_LOCALES = [
 
 export type AppLocale = (typeof SUPPORTED_LOCALES)[number]['value']
 
-const storedLocale = (localStorage.getItem('pcb.language') as AppLocale) || 'en'
+function storedLocale(): AppLocale {
+  try {
+    return localStorage.getItem('pcb.language') === 'zh-CN' ? 'zh-CN' : 'en'
+  } catch {
+    return 'en'
+  }
+}
+
+export const messages = {
+  en: { ...enCommon, ...enMenu },
+  'zh-CN': { ...zhCNCommon, ...zhCNMenu }
+}
 
 const i18n = createI18n({
   legacy: false,
   globalInjection: true,
-  locale: storedLocale,
+  locale: storedLocale(),
   fallbackLocale: 'en',
   missingWarn: false,
   fallbackWarn: false,
-  messages: {
-    en: {
-      ...enCommon
-    },
-    'zh-CN': {
-      ...zhCNCommon
-    }
-  }
+  messages
 })
 
 export default i18n

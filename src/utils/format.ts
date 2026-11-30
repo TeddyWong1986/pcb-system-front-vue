@@ -1,56 +1,67 @@
 import dayjs from 'dayjs'
 
-export function fmtDateTime(value?: string | Date | null): string {
-  if (!value) return '—'
-  return dayjs(value).format('YYYY-MM-DD HH:mm')
+/** Placeholder for unknown values — never fabricate a number (VUE-IMPLEMENTATION-TASKS §1.4). */
+export const DASH = '—'
+
+export function fmtDateTime(value?: string | number | Date | null): string {
+  if (value === null || value === undefined || value === '') return DASH
+  const d = dayjs(value)
+  return d.isValid() ? d.format('YYYY-MM-DD HH:mm') : DASH
 }
 
-export function fmtDate(value?: string | Date | null): string {
-  if (!value) return '—'
-  return dayjs(value).format('YYYY-MM-DD')
+export function fmtDate(value?: string | number | Date | null): string {
+  if (value === null || value === undefined || value === '') return DASH
+  const d = dayjs(value)
+  return d.isValid() ? d.format('YYYY-MM-DD') : DASH
 }
 
-export function fmtTimeOnly(value?: string | Date | null): string {
-  if (!value) return '—'
-  return dayjs(value).format('HH:mm')
+export function fmtTimeOnly(value?: string | number | Date | null): string {
+  if (value === null || value === undefined || value === '') return DASH
+  const d = dayjs(value)
+  return d.isValid() ? d.format('HH:mm') : DASH
 }
 
 export function fmtNumber(value?: number | null): string {
-  if (value === null || value === undefined) return '—'
+  if (value === null || value === undefined || !Number.isFinite(value)) return DASH
   return value.toLocaleString('en-US')
 }
 
+/** Format an already-computed percentage value (e.g. 12.5 → "12.5%"). Unknown → "—". */
 export function fmtPercent(value?: number | null, digits = 1): string {
-  if (value === null || value === undefined) return '—'
+  if (value === null || value === undefined || !Number.isFinite(value)) return DASH
   return `${value.toFixed(digits)}%`
 }
 
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  USD: '$',
-  EUR: '€',
-  GBP: '£',
-  CNY: '¥',
-  JPY: '¥',
-  CAD: 'C$',
-  AUD: 'A$'
+/**
+ * Ratio as a percentage (prototype components.js `UI.fmtRate`).
+ * Denominator 0 / null / unknown → "—", never a fabricated 0%.
+ */
+export function fmtRate(num?: number | null, den?: number | null, digits = 1): string {
+  if (den === null || den === undefined || den === 0 || !Number.isFinite(den)) return DASH
+  if (num === null || num === undefined || !Number.isFinite(num)) return DASH
+  return `${((num / den) * 100).toFixed(digits)}%`
 }
 
-export function currencySymbol(currency?: string | null): string {
-  if (!currency) return ''
-  return CURRENCY_SYMBOLS[currency.toUpperCase()] ?? `${currency} `
-}
-
-export function fmtMoney(amount?: number | null, currency?: string | null): string {
-  if (amount === null || amount === undefined) return 'Unknown'
-  const sym = currencySymbol(currency)
-  return `${sym}${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/**
+ * Money as "1,234.00 EUR" — the ISO code is printed as-is, no symbol and no conversion.
+ * null / undefined → "Not estimated" (prototype pages-sales.js `money`), never 0.
+ * Pass a translated label from the caller for zh-CN.
+ */
+export function fmtMoney(
+  amount?: number | null,
+  currency?: string | null,
+  notEstimatedLabel = 'Not estimated'
+): string {
+  if (amount === null || amount === undefined || !Number.isFinite(amount)) return notEstimatedLabel
+  const n = amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return currency ? `${n} ${currency.toUpperCase()}` : n
 }
 
 export function fmtDuration(startedAt?: string | null, finishedAt?: string | null): string {
-  if (!startedAt) return '—'
+  if (!startedAt) return DASH
   const end = finishedAt ? dayjs(finishedAt) : dayjs()
   const ms = end.diff(dayjs(startedAt))
-  if (ms < 0) return '—'
+  if (!Number.isFinite(ms) || ms < 0) return DASH
   const totalSec = Math.floor(ms / 1000)
   const h = Math.floor(totalSec / 3600)
   const m = Math.floor((totalSec % 3600) / 60)
@@ -65,6 +76,7 @@ export function truncate(text?: string | null, max = 60): string {
   return text.length > max ? `${text.slice(0, max)}…` : text
 }
 
+/** "+4.2%" / "-3%"; null / undefined → "" (StatCard renders "— vs prev. period" for null). */
 export function deltaText(delta?: number | null): string {
   if (delta === null || delta === undefined) return ''
   const sign = delta > 0 ? '+' : ''

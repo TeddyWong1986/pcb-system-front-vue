@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL: string
   readonly VITE_USE_MOCK: string
+  /** 'true' = include the dev component gallery in a production build (bundle inspection, T06). */
+  readonly VITE_ENABLE_GALLERY?: string
 }
 
 interface ImportMeta {

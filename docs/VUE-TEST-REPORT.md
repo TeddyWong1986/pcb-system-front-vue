@@ -21,3 +21,175 @@
 
 - 本机代理环境变量指向未运行服务、cmd PATH 缺系统目录，导致首次 `npm install` 失败，已在命令级绕过（详见 VUE-PROGRESS.md T00 节“偏差与决定”）。不属于代码缺陷。
 - `vitest@5` 与 `vite@5` peer 冲突，改用 `vitest@3.2.7`（详见 VUE-PROGRESS.md）。
+
+
+---
+
+## T01 类型、常量、工具函数对齐（2026-11-25）
+
+结果图例补充：⏳ 已编写、待本地运行（编辑环境无法执行 npm）。
+
+| 编号 | 用例 | 验证方式 | 结果 | 备注 |
+|---|---|---|---|---|
+| V-009 | `src` 中不再出现旧的“不合格”线索状态 | 全文搜索 `DISQUALIFIED` | ✅ | 0 处（注释里也没有） |
+| V-010 | en / zh-CN key 完全一致 | 静态解析两份 common.ts；`smoke.spec.ts` 用例 3 | ✅（静态）/ ⏳（测试） | 各 151 个 key |
+| V-011 | 每个枚举的 labelKey 在两种语言都存在，色调属于原型 6 种之一 | `constants.spec.ts` | ✅（静态）/ ⏳（测试） | 24 组枚举 |
+| V-012 | 枚举取值与任务书表格一致（LeadStatus 13 个、SendJob 8 个、Smtp 2 个、Followup 4 个、RFQ/QT 各 6 个、抑制原因 4 + 类型 2、InboundKind 3、Association 3、模板分类 6、币种 5） | `constants.spec.ts` | ⏳ | |
+| V-013 | `deriveFollowupStatus`：仅 PENDING 派生 DUE / OVERDUE / UPCOMING | `constants.spec.ts` | ⏳ | TBD-26 |
+| V-014 | CSV 公式注入防护（`= + - @ \t \r`）、全部加引号、引号转义、BOM 只出现一次、CRLF | `export.spec.ts` | ⏳ | |
+| V-015 | `fmtRate` 分母 0/null → `—`；`fmtMoney(null)` → Not estimated；`1,234.00 EUR` 无货币符号 | `format.spec.ts` | ⏳ | |
+| V-016 | validators：邮箱、host 拒绝 IP / localhost / .local / .internal / .lan / IPv6、https URL、端口范围、日期不在过去 | `validators.spec.ts` | ⏳ | |
+| V-017 | `npm run typecheck` / `npm run build` / `npm run test` 通过；`git commit "T01: …"` | 本地命令 | ⏳ | 需本机执行后回填 |
+
+断言数量：4 个新测试文件合计 100+ 个 `expect`（任务要求 ≥ 15）。
+
+### T01 收尾自检（2026-11-26，静态审查）
+
+| 编号 | 用例 | 验证方式 | 结果 | 备注 |
+|---|---|---|---|---|
+| V-018 | `types/index.ts` 与 `constants.ts` 枚举一致（会导致 typecheck 失败的不一致） | 静态比对 24 组 union ↔ options | ✅（已修复） | 发现 2 处必然的 TS 错误：`PROCESSING_STATUS_OPTIONS` 仍为旧 4 值（PENDING/CLEANED），`ACTIVITY_TYPE_META` 仍用旧 9 个 key（COMPANY_ADDED…）；均已按原型改正 |
+| V-019 | 原始数据处理状态 7 值 + 原型色调（`PROC`） | `constants.spec.ts` 新增用例 | ⏳ | RAW outline / IN_REVIEW warning 等 |
+| V-020 | 每个 CRM 活动类型都映射到时间线分类和图标（`CAT_IC`） | `constants.spec.ts` 新增用例 | ⏳ | |
+| V-021 | en / zh-CN key 一致（修复后） | 静态解析 | ✅（静态） | 各 155 个 key，差集为空 |
+
+V-012 ~ V-017、V-019、V-020 待本机执行 `npm run typecheck` / `npm run build` / `npm run test` 后回填。
+
+
+---
+
+## T02 API 层 + Mock 框架 + 持久化（2026-11-26）
+
+结果：⏳ 已编写、待本机运行。
+
+| 编号 | 用例 | 验证方式 | 结果 | 备注 |
+|---|---|---|---|---|
+| V-022 | 成功解包 `{code:200,data}`，请求带 `X-Request-Id` | `api/http.spec.ts` | ⏳ | |
+| V-023 | baseURL `/api/v1`、超时 20 s | `api/http.spec.ts` | ⏳ | |
+| V-024 | 业务错误（HTTP 200 + code≠200）→ ApiError | `api/http.spec.ts` | ⏳ | |
+| V-025 | HTTP 错误 → ApiError（code / status / message / details），400 / 404 / 409 / 422 / 429 保持原状态码 | `api/http.spec.ts` | ⏳ | |
+| V-026 | 未注册路径 → 501 | `api/http.spec.ts` | ⏳ | |
+| V-027 | 401 → 调用跳登录处理器 | `api/http.spec.ts` | ⏳ | |
+| V-028 | 写请求带 `Idempotency-Key`（生成 / 指定），GET 不带 | `api/http.spec.ts` | ⏳ | |
+| V-029 | 网络错误 → code 0、超时 → 408，均可重试 | `api/http.spec.ts` | ⏳ | |
+| V-030 | 延迟按设定值；全部失败（持续 503）；下一次失败（仅 1 次，自动复位）；空数据开关 | `mock/adapter.spec.ts` | ⏳ | |
+| V-031 | 正则参数、query 合并、JSON body；写请求后标记脏；处理器异常 → 500 | `mock/adapter.spec.ts` | ⏳ | |
+| V-032 | Dashboard 8 个接口路径与 `days` 参数；T02 阶段 Dashboard 返回 501 | `mock/adapter.spec.ts` | ⏳ | |
+| V-033 | 持久化往返（`pcb.mock.v2`，1.5 s 节流只写 1 次）、pagehide 保存、schema 版本不符重建、JSON 损坏重建、存储满只提示一次、无存储不崩溃、重置演示数据 | `mock/db.spec.ts` | ⏳ | |
+| V-034 | 种子：公司 86、第 1 家 `[DEMO] Sample Electronics 01`、状态 / 等级 / 国家 / 来源分布、联系人 128、邮件 169（130/18/6/39/7）、任务 38，确定性、`[DEMO]` + `*.example` | `mock/seed.spec.ts` | ⏳ | 参考值来自独立重放原型生成器 |
+| V-035 | `VITE_USE_MOCK=false` 构建产物不含 mock（`[DEMO] Sample Electronics` 等） | `npm run build && npm run check:no-mock` | ⏳ | |
+| V-036 | `npm run typecheck` / `npm run test` / `npm run build` 通过 | 本机命令 | ⏳ | |
+
+
+---
+
+## T03 设计系统 + 布局（2026-11-26）
+
+结果：⏳ 已编写、待本机运行；🖼 需本机截图。
+
+| 编号 | 用例 | 验证方式 | 结果 | 备注 |
+|---|---|---|---|---|
+| V-037 | 菜单 10 项（Dashboard + 9 组）、38 个侧栏页面、Reply Analysis 不在侧栏；菜单文案两种语言都有 | `layout/menu.spec.ts` | ⏳ | |
+| V-038 | 高亮规则：详情页 → 列表页、Reply Analysis → Company Analysis；分组归属 | `layout/menu.spec.ts` | ⏳ | |
+| V-039 | 面包屑：分组 / 页面；详情页 分组 / 列表链接 / 标题 #id；未知路径 | `layout/menu.spec.ts` | ⏳ | |
+| V-040 | 布局模式断点（1024 / 768）；桌面折叠持久化并在新 store（刷新）中恢复；平板强制 rail + 浮层不改保存值；手机抽屉开关、回到桌面自动关闭 | `stores/app.spec.ts` | ⏳ | 完成标准 2：折叠状态刷新后保持 |
+| V-041 | 展开分组持久化；语言切换同步 vue-i18n 与 `<html lang>` | `stores/app.spec.ts` | ⏳ | |
+| V-042 | 全局搜索：防抖 250 ms、页面匹配（大小写不敏感、≤6）、Ctrl/⌘+K 识别、高亮边界 | `layout/globalSearch.spec.ts` | ⏳ | |
+| V-043 | `GET /companies` 关键词（名称 / 域名）、分页、国家 / 等级（UNKNOWN）/ 状态筛选、排序 | `mock/handlers-core.spec.ts` | ⏳ | 种子：DE 18、UNKNOWN 23、NEW 16、`demo1` 命中 10 |
+| V-044 | `GET /notifications`：待处理回复 7（只算 REPLY，自动回复 / 退信不算）、逾期跟进 11；空数据模式为空 | `mock/handlers-core.spec.ts` | ⏳ | 参考值由独立重放原型种子得到 |
+| V-045 | 外壳：当前页高亮 + `aria-current`、父级展开、面包屑 | `layout/AppLayout.spec.ts` | ⏳ | |
+| V-046 | 侧栏与头部所有按钮 / 链接 / 输入框都有可访问名称（展开与折叠两种状态） | `layout/AppLayout.spec.ts` | ⏳ | 完成标准 3 |
+| V-047 | 折叠持久化（localStorage）；Ctrl+K 聚焦搜索框；<768 抽屉打开、Esc 关闭 | `layout/AppLayout.spec.ts` | ⏳ | 完成标准 2 |
+| V-048 | DevBanner 仅 mock 模式显示 | `layout/AppLayout.spec.ts` | ⏳ | |
+| V-049 | 回归：`mock/adapter.spec.ts` 注册数改为 2（/companies、/notifications），Dashboard 仍 501 | `mock/adapter.spec.ts` | ⏳ | 回归修改：T02 |
+| V-050 | 1440 / 1024 / 768 / 390 截图与原型同宽并排对比，存 `docs/screenshots/T03_*.png` | 本机浏览器 | 🖼 待做 | 完成标准 1 |
+| V-051 | `npm run dev` 外壳页面 0 console error / 0 Vue warning；三种宽度无页面级横向滚动；Tab 可到达所有交互元素 | 本机浏览器 | ⏳ | §4 第 2、5、6 条 |
+| V-052 | DevBanner：全部失败 → 通知弹层显示错误 + 重试；空数据 → 通知显示“No notifications”、搜索公司无结果 | 本机浏览器 | ⏳ | §4 第 3 条 |
+| V-053 | `npm run typecheck` / `npm run test` / `npm run build` 通过 | 本机命令 | ⏳ | |
+
+
+---
+
+## T04 路由、菜单、登录与守卫（2026-11-26）
+
+结果：⏳ 已编写、待本机运行。
+
+| 编号 | 用例 | 验证方式 | 结果 | 备注 |
+|---|---|---|---|---|
+| V-054 | 路由表与任务书 41 个路径完全一致 | `router/routes.spec.ts` | ⏳ | 完成标准 1 |
+| V-055 | 41 个路径都解析到各自页面（非 404），meta 完整，标题 key 两种语言都有，每页有规格摘要 | `router/routes.spec.ts` | ⏳ | 完成标准 1 |
+| V-056 | 未知路径（`/no/such/page`、`/crm`）→ 404 | `router/routes.spec.ts` | ⏳ | 完成标准 1 |
+| V-057 | 只有 `/login` 公开；详情页不缓存；页面组件懒加载 | `router/routes.spec.ts` | ⏳ | |
+| V-058 | 菜单由路由 meta 生成：38 个侧栏页、顺序与分组；改 meta（`menu:false` / 去掉分组）菜单随之变化 | `router/routes.spec.ts` | ⏳ | 完成标准 3 |
+| V-059 | 守卫 3 种情况：未登录 → `/login?redirect=`；已登录访问 `/login` → Dashboard；已登录正常进入 | `router/guards.spec.ts` | ⏳ | 完成标准 3 |
+| V-060 | `safeRedirect` 拒绝站外 / `//host` / `/\host` / `/login`；`document.title` 格式 | `router/guards.spec.ts` | ⏳ | |
+| V-061 | 未登录打开 `/crm/contacts` → 登录 → 回到 `/crm/contacts`（标题 “Contacts · PCB Lead Intelligence”）；之后访问 `/login` → `/dashboard` | `router/guards.spec.ts` | ⏳ | 完成标准 2 |
+| V-062 | 会话刷新后保留（sessionStorage）；损坏数据视为未登录 | `router/guards.spec.ts` | ⏳ | |
+| V-063 | `useQuerySync` 纯函数：各类型解析与回退、写入时去掉默认值并保留其他 key | `composables/useQuerySync.spec.ts` | ⏳ | 完成标准 3 |
+| V-064 | `useQuerySync` + 路由：加载时读取 URL、状态变化写入 URL（replace）、后退时状态跟随、`reset()` | `composables/useQuerySync.spec.ts` | ⏳ | 完成标准 3 |
+| V-065 | Mock 登录：合法邮箱 + ≥8 位密码成功；非法邮箱 / 短密码 400（“At least 8 characters”） | `stores/auth.spec.ts` | ⏳ | TBD-02 |
+| V-066 | 登录后 sessionStorage 只有用户资料，不含密码 / token；退出清除会话（接口失败也清除） | `stores/auth.spec.ts` | ⏳ | §1.4 凭据红线 |
+| V-067 | 冒烟：App 挂载后落到登录页，0 console error / 0 Vue warning；en / zh-CN（common + menu）key 一致 | `smoke.spec.ts` | ⏳ | 回归修改：T00 |
+| V-068 | 回归：外壳测试改为挂载根 router-view；菜单测试改为 41 个子路由；adapter 注册数 4 | `layout/*.spec.ts`、`mock/adapter.spec.ts` | ⏳ | 回归修复：T03 |
+| V-069 | 浏览器：41 个路径逐个打开（ComingSoon 显示规格、`?tab=` 刷新保持）、`/foo` 404、登录 → 回跳、Sign out；三种宽度无横向滚动；0 console error / warning | 本机 `npm run dev` | ⏳ | §4 第 2、5、6 条 |
+| V-070 | DevBanner“全部失败”时登录显示错误条，恢复后可登录 | 本机浏览器 | ⏳ | §4 第 3 条 |
+| V-071 | `npm run typecheck` / `npm run test` / `npm run build` 通过 | 本机命令 | ⏳ | |
+
+
+---
+
+## T05 通用组件（2026-11-26）
+
+结果：⏳ 已编写、待本机运行。每个组件：渲染 / 交互 / 边界。
+
+| 编号 | 对象 | 渲染 | 交互 | 边界 | 文件 | 结果 |
+|---|---|---|---|---|---|---|
+| V-072 | PageHeader | h1 + 副标题 + actions | actions 插槽内容可点（插槽） | 无副标题 / 无 actions 时不渲染 | components/display.spec.ts | ⏳ |
+| V-073 | AppBreadcrumb | 分组 / 列表链接 / 详情 #id | 首页链接（aria-label） | path / titleKey 覆盖当前路由 | display.spec.ts | ⏳ |
+| V-074 | StatCard | 千分位、±delta 文案 | 点击 / Enter / Space 发出 click；role=link、tabindex | delta null → “— vs prev. period”；na → N/A；null → “—”；不可点时无 tabindex | display.spec.ts | ⏳ |
+| V-075 | StatusTag | EnumOption 色调 + 文案 | 切换语言后文案变化 | 兜底色调；null → “—” | display.spec.ts | ⏳ |
+| V-076 | GradeTag | A–D + 读屏文字 | —（无交互） | UNKNOWN / null → Unknown 虚线 | display.spec.ts | ⏳ |
+| V-077 | EmptyState / LoadingState / ErrorState | 标题 / role=status / role=alert + 说明 | action、Retry 发出事件 | 行数夹在 1–20；无 action 不渲染按钮；无 error 时默认文案 | display.spec.ts | ⏳ |
+| V-078 | RawValue / StatusBar / AppTimeline | 原样显示 / 数量 / 事件 | 药丸点击发出、当前项不重复发出 | 未知数量 “—”；时间线 XSS 文本不执行；空时间线 | display.spec.ts | ⏳ |
+| V-079 | FilterPanel | 标签 + Search / Reset | 提交只输出非空、去空格的值 | 仅空格视为空；Reset 发出 reset + search({}) | components/data.spec.ts | ⏳ |
+| V-080 | DataTable + useTable | 行、“—”、caption、分页 | 排序表头是 button（aria-label、aria-sort 变化、请求带 sort）；勾选 → 批量栏；全选本页 | Loading → Empty → Error（[503]）→ Retry → 数据 → 静默刷新失败显示旧数据警告 | data.spec.ts | ⏳ |
+| V-081 | AppPagination | 显示总数 | 下一页 → change(2,10) | 改条数回第 1 页；同一页不发出；10/20/50 | data.spec.ts | ⏳ |
+| V-082 | DateRangePicker | 预设按钮 + aria-pressed | 点预设发出 | 自定义起止颠倒 → 行内错误且不发出；有效区间发出；365 / all；`checkRange` | data.spec.ts | ⏳ |
+| V-083 | DetailDrawer | 标题 + 内容 | 关闭 → update:modelValue(false) | <560px 全宽 | components/overlays.spec.ts | ⏳ |
+| V-084 | ExportDialog | TBD-24 说明、列复选框 | 导出调用 getRows + downloadCsv（所选列）并关闭 | 不选列时提示且不取数 | overlays.spec.ts | ⏳ |
+| V-085 | ImportDialog | 合法来源警告、必需列 | 填写来源 / 许可 / 文件 → 预检显示行列数、分隔符、公式行数 | 三项必填提示；非 UTF-8 文件被拒 | overlays.spec.ts | ⏳ |
+| V-086 | CompanySelector | — | 选中发出 id 与公司 | 250 ms 防抖只发最后一次；空关键词不请求；失败进入 error | overlays.spec.ts | ⏳ |
+| V-087 | ContactSelector | 无公司时禁用 + 提示 | 设置公司后加载联系人 | 换公司清空选择；加载失败进入 error | overlays.spec.ts | ⏳ |
+| V-088 | ConfirmDialog + useConfirm | 消息按纯文本显示、危险按钮 | Confirm → true；Cancel → false | Esc → false；新开取消旧的；旧 id 结算被忽略 | composables/useConfirm.spec.ts | ⏳ |
+| V-089 | useTable | 加载参数 | 排序循环、query 重置页码与选择、本页选择 | 空页回退；硬失败清空、静默失败保留并标记 stale；乱序响应忽略 | composables/useTable.spec.ts | ⏳ |
+| V-090 | usePolling | 立即执行 + 按间隔 | stop() | 不重叠；返回 false 停止；隐藏暂停 / 可见恢复（visibilityState）；失败继续 | composables/usePolling.spec.ts | ⏳ |
+| V-091 | useAsync | loading / data | retry 重用参数 | 失败不抛出、转 ApiError、清空 data；只认最新 | composables/useAsync.spec.ts | ⏳ |
+| V-092 | csv.ts | BOM、表头规范化 | 别名映射 | `;` / TAB、带引号换行与转义引号、空行、非 UTF-8、缺列、无数据行、超行数、公式样值、模板 BOM | utils/csv.spec.ts | ⏳ |
+| V-093 | 组件展示页 | `/dev/components`，3 个区块 | 表格有行 | dev 路由不进侧栏；挂载时 0 console error / 0 Vue warning | views/gallery.spec.ts | ⏳ |
+| V-094 | 回归 | — | — | menu.spec 排除 dev 路由后仍是 41 条 | layout/menu.spec.ts | ⏳ |
+| V-095 | 浏览器：Gallery 0 控制台警告；键盘操作 ConfirmDialog（Esc）、排序表头、StatCard；三种宽度无横向滚动 | — | — | — | 本机 `npm run dev` | ⏳ |
+| V-096 | `npm run typecheck` / `npm run test` / `npm run build` | — | — | — | 本机命令 | ⏳ |
+
+
+---
+
+## T06 图表组件（2026-11-26）
+
+结果：⏳ 已编写、待本机运行。
+
+| 编号 | 用例 | 验证方式 | 结果 | 备注 |
+|---|---|---|---|---|
+| V-097 | `escapeHtml` 转义 tooltip 文字；`withAlpha`；日期按语言格式化、无效日期 “—” | charts/options.spec.ts | ⏳ | |
+| V-098 | 折线：总数 / 天数 / 峰值摘要；category 轴 + 一条面积折线；≤31 点显示圆点；tooltip 转义 | options.spec.ts | ⏳ | 数据 → option 纯函数 |
+| V-099 | BarList：Top N + Other(n)、宽度、占比；总数 0 / 未知 → “—” | options.spec.ts | ⏳ | |
+| V-100 | Donut：按等级配色、跳过 0 扇区、占比、tooltip 转义 | options.spec.ts | ⏳ | |
+| V-101 | Funnel：环节 / 累计转化；分母 0 → “—”（不是 0% 或 NaN）；最小宽度 4% | options.spec.ts | ⏳ | |
+| V-102 | Column：每个系列一组柱、未知值为空缺、合计、空判断、tooltip 转义 | options.spec.ts | ⏳ | |
+| V-103 | LineChart：创建一个实例、aria 摘要；容器 resize → `chart.resize()`；卸载 → `dispose()` + observer 断开；数据变化只 setOption 不重建；空 / 全 0 → EmptyState 不建图，有数据后再建、再变空时销毁；keep-alive 重新激活 resize 不销毁 | charts/components.spec.ts | ⏳ | 完成标准 2（重绘、无泄漏） |
+| V-104 | BarList：按钮行 + aria-label、Other 不可点、点击下钻、可排除行、总数 0 显示 “—”、空态 | components.spec.ts | ⏳ | |
+| V-105 | DonutChart：中心总数、图例 aria、聚焦高亮扇区 + 其他变淡、点图例 / 扇区发出 select、总数 0 空态 | components.spec.ts | ⏳ | |
+| V-106 | FunnelChart：环节 / 累计文案、分母 0 “—”、按钮发出阶段、首阶段 0 空态 | components.spec.ts | ⏳ | |
+| V-107 | ColumnChart：两组 bar、HTML 图例、aria 摘要、无数据空态 | components.spec.ts | ⏳ | |
+| V-108 | 回归：展示页 4 个区块，0 console error / warning | views/gallery.spec.ts | ⏳ | 回归修改：T05 |
+| V-109 | echarts chunk 只含 line / bar / pie，记录各 chunk 大小 | `$env:VITE_ENABLE_GALLERY="true"; npm run build:only; npm run check:bundle` | ⏳ | 完成标准 1 |
+| V-110 | 浏览器：窗口缩放、侧栏折叠时图表重绘；切换路由后无内存泄漏警告；三种宽度无横向滚动 | 本机 `npm run dev` → `/dev/components` | ⏳ | 完成标准 2 |
+| V-111 | `npm run typecheck` / `npm run test` / `npm run build` 通过 | 本机命令 | ⏳ | |

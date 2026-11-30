@@ -18,9 +18,12 @@ export default defineConfig({
     chunkSizeWarningLimit: 2000,
     rollupOptions: {
       output: {
-        manualChunks: {
-          echarts: ['echarts'],
-          'element-plus': ['element-plus']
+        // T06: function form so the tree-shaken `echarts/core` + `zrender` modules land in one chunk
+        // (the object form only matched the full `echarts` entry, which the app never imports).
+        manualChunks(id: string): string | undefined {
+          if (/[\\/]node_modules[\\/](echarts|zrender)[\\/]/.test(id)) return 'echarts'
+          if (/[\\/]node_modules[\\/](element-plus|@element-plus)[\\/]/.test(id)) return 'element-plus'
+          return undefined
         }
       }
     }

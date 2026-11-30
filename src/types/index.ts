@@ -30,13 +30,17 @@ export type TableQuery = PageQuery & { [key: string]: unknown }
 
 export type LeadGrade = 'A' | 'B' | 'C' | 'D' | 'UNKNOWN'
 
+/**
+ * PRD lead status — 13 values, same order as prototype mock.js `STATUSES`.
+ * TBD-18: the spec's 7-value list (with a "disqualified" state) is NOT used; the Lead Pipeline
+ * "Disqualified" column maps to LOST / NURTURE / DO_NOT_CONTACT (see PIPELINE_COLUMNS in constants).
+ */
 export type LeadStatus =
   | 'NEW'
   | 'VERIFIED'
+  | 'QUALIFIED'
   | 'CONTACTED'
   | 'REPLIED'
-  | 'QUALIFIED'
-  | 'DISQUALIFIED'
   | 'INTERESTED'
   | 'QUOTATION'
   | 'SAMPLE'
@@ -46,17 +50,74 @@ export type LeadStatus =
   | 'NURTURE'
   | 'DO_NOT_CONTACT'
 
-export type SourceType = 'GOOGLE' | 'CUSTOMS' | 'LINKEDIN' | 'WEBSITE' | 'B2B' | 'EXHIBITION' | 'CSV_IMPORT'
+/**
+ * Lead source (prototype mock.js `SOURCE_LABEL`, mock-sales.js `SRC`).
+ * MANUAL is a real stored value: companies created by hand get `source: 'MANUAL'` (mock-crm.js).
+ */
+export type SourceType =
+  | 'GOOGLE'
+  | 'CUSTOMS'
+  | 'LINKEDIN'
+  | 'WEBSITE'
+  | 'B2B'
+  | 'EXHIBITION'
+  | 'CSV_IMPORT'
+  | 'MANUAL'
 
-export type SourceStatus = 'CONNECTED' | 'NOT_CONFIGURED' | 'ERROR' | 'DISABLED'
+/**
+ * Data-source capability label (DATA-SOURCE.md / PRD §5 / ACCEPTANCE.md). Replaces the old 4-value
+ * source status (ui/TASKS.md #3). A label is configuration state, never a test verdict.
+ * A source disabled by the Owner is shown as the derived display value 'DISABLED' (see constants).
+ */
+export type SourceCapability =
+  | 'IMPLEMENTED'
+  | 'CONFIGURED'
+  | 'CONNECTED'
+  | 'VERIFIED'
+  | 'NOT_CONFIGURED'
+  | 'BLOCKED'
+
+/** Per-protocol connection test result of an email account (prototype pages-email.js `CONN`). */
+export type ConnectionTestStatus = 'NOT_TESTED' | 'CONNECTED' | 'AUTH_FAILED' | 'TLS_ERROR'
+
+/** Mail transport security. Unencrypted connections are not allowed (prototype mock-email.js acctFields). */
+export type MailSecurity = 'SSL/TLS' | 'STARTTLS'
 
 export type CrawlStatus = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'PARTIAL_SUCCESS' | 'FAILED' | 'CANCELLED'
 
-export type EmailVerificationStatus = 'VERIFIED' | 'UNVERIFIED' | 'RISKY' | 'INVALID'
+/**
+ * Contact email status (prototype mock-crm.js `EMAIL_STATUS`).
+ * BOUNCED / UNSUBSCRIBED can only come from real events (EMAIL-FLOW §10); manual edits are limited
+ * to MANUAL_EMAIL_STATUSES.
+ */
+export type EmailVerificationStatus = 'VALID' | 'UNVERIFIED' | 'INVALID' | 'BOUNCED' | 'UNSUBSCRIBED'
 
-export type TaskStatus = 'PENDING' | 'DUE' | 'COMPLETED' | 'PAUSED' | 'CANCELLED' | 'OVERDUE'
+/** Stored follow-up task state. TBD-26: DUE / OVERDUE / UPCOMING are derived at read time, never stored. */
+export type FollowupTaskState = 'PENDING' | 'PAUSED' | 'COMPLETED' | 'CANCELLED'
 
-export type SmtpStatus = 'ACCEPTED' | 'FAILED' | 'PENDING' | 'UNKNOWN'
+/** Derived display state of a follow-up task (prototype mock-followup.js `derived`). */
+export type FollowupDisplayState = 'DUE' | 'OVERDUE' | 'UPCOMING' | 'PAUSED' | 'COMPLETED' | 'CANCELLED'
+
+/** Follow-up task kind (prototype mock-followup.js `KINDS`). */
+export type FollowupTaskKind = 'EMAIL' | 'CALL' | 'TASK'
+
+/**
+ * Send-job status (prototype pages-email.js `JOB`).
+ * TBD-07/10: EMAIL-FLOW §6 only describes the concept; values follow the prototype.
+ * ACCEPTED means accepted by SMTP — it is NOT "delivered". UNKNOWN is never auto-retried.
+ */
+export type SendJobStatus =
+  | 'QUEUED'
+  | 'SENDING'
+  | 'ACCEPTED'
+  | 'FAILED'
+  | 'UNKNOWN'
+  | 'BLOCKED'
+  | 'PAUSED'
+  | 'CANCELLED'
+
+/** SMTP result stored on an email record (only the two definite outcomes). */
+export type SmtpStatus = 'ACCEPTED' | 'FAILED'
 
 export type ReplyStatus = 'REPLIED' | 'NO_REPLY'
 
@@ -64,17 +125,40 @@ export type BounceStatus = 'NONE' | 'BOUNCED' | 'UNKNOWN'
 
 export type CampaignStatus = 'DRAFT' | 'SCHEDULED' | 'RUNNING' | 'COMPLETED' | 'PAUSED' | 'CANCELLED'
 
+/**
+ * Email template category (prototype mock-email.js `CATEGORIES`).
+ * DECISION: the prototype API carries the English name itself as the value, so the value is kept
+ * verbatim for mock/API parity; UI text goes through `labelKey`.
+ */
 export type TemplateCategory =
-  | 'FIRST_OUTREACH'
-  | 'FOLLOW_UP'
-  | 'PRODUCT_INTRODUCTION'
-  | 'PCB_CAPABILITY'
-  | 'QUOTATION'
-  | 'CUSTOMER_REPLY'
+  | 'First Outreach'
+  | 'Follow-up'
+  | 'Product Introduction'
+  | 'PCB Capability Introduction'
+  | 'Quotation'
+  | 'Customer Reply'
 
-export type SuppressionType = 'UNSUBSCRIBED' | 'BOUNCED' | 'INVALID' | 'MANUAL'
+/** Why an address / domain is suppressed (prototype pages-email.js `SUP`). */
+export type SuppressionReason = 'UNSUBSCRIBED' | 'BOUNCED' | 'INVALID' | 'MANUAL'
 
-export type ProcessingStatus = 'PENDING' | 'CLEANED' | 'FAILED' | 'IMPORTED'
+/** What a suppression entry matches: one address or a whole domain (incl. sub-domains). */
+export type SuppressionType = 'EMAIL' | 'DOMAIN'
+
+/** Inbound message kind. Only REPLY counts as a reply (auto-replies and bounces never do). */
+export type InboundKind = 'REPLY' | 'AUTO_REPLY' | 'BOUNCE'
+
+/** How an inbound message is linked to a company / contact. */
+export type Association = 'MATCHED' | 'MANUAL' | 'UNMATCHED'
+
+export type Currency = 'USD' | 'EUR' | 'GBP' | 'CNY' | 'JPY'
+
+/**
+ * Raw-data processing status — 7 values (UI-PAGE-MAP raw data; prototype mock-datacenter.js):
+ * Not processed (RAW) / Normalized / Normalization failed (FAILED) / In duplicate review (IN_REVIEW) /
+ * Imported / Linked (attached to an existing company) / Rejected.
+ * The Data Cleaning tabs (PENDING / READY / CLEANED / FAILED / ALL) are view filters, not statuses.
+ */
+export type ProcessingStatus = 'RAW' | 'NORMALIZED' | 'FAILED' | 'IN_REVIEW' | 'IMPORTED' | 'LINKED' | 'REJECTED'
 
 export type EmailEventType =
   | 'SENT'
@@ -99,36 +183,87 @@ export type OpportunityStage =
   | 'WON'
   | 'LOST'
 
-export type RfqStatus = 'NEW' | 'REVIEWING' | 'QUOTED' | 'WON' | 'LOST' | 'ON_HOLD'
+// TBD-18 / TBD-01: opportunity stages, RFQ and quotation statuses are prototype candidates (ui/TASKS.md #45).
+export type RfqStatus = 'NEW' | 'REVIEWING' | 'QUOTED' | 'WON' | 'LOST' | 'CANCELLED'
 
-export type QuotationStatus = 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED'
+/** TBD-18: EXPIRED is derived from validUntil at read time, not stored (ui/TASKS.md #47). */
+export type QuotationStatus = 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED' | 'CANCELLED'
 
+/**
+ * Activity record type (prototype `crm.activities[].type`).
+ * DECISION: DATABASE.md leaves the activity_type enum open ("枚举待确认"), so the prototype's
+ * provisional values are used as-is.
+ */
 export type ActivityType =
-  | 'COMPANY_ADDED'
-  | 'EMAIL_SENT'
-  | 'EMAIL_REPLY'
-  | 'GRADE_CHANGED'
-  | 'STATUS_CHANGED'
-  | 'TASK_COMPLETED'
-  | 'NOTE_ADDED'
-  | 'DATA_IMPORTED'
-  | 'AI_ANALYSIS'
+  | 'CRM'
+  | 'STATUS'
+  | 'GRADE'
+  | 'CONTACT'
+  | 'TRADE'
+  | 'MERGE'
+  | 'AI'
+  | 'EMAIL'
+  | 'FOLLOWUP'
+  | 'SALES'
 
-export type FollowupTaskType =
-  | 'FIRST_OUTREACH'
-  | 'FOLLOW_UP'
-  | 'PRODUCT_INTRO'
-  | 'CASE_STUDY'
-  | 'FINAL_FOLLOWUP'
-  | 'MANUAL'
+/** Customer Timeline event category (prototype mock-crm.js company timeline `push(at, category, …)`). */
+export type TimelineCategory = 'DISCOVERY' | 'CRM' | 'TRADE' | 'EMAIL' | 'FOLLOWUP' | 'AI' | 'SALES'
+
+/** Follow-up outcome when completing a task (prototype mock-followup.js `OUTCOMES`). */
+export type FollowupOutcome = 'EMAIL_SENT' | 'CALLED' | 'HANDLED_OUTSIDE' | 'OTHER'
 
 export type AiRelevance = 'HIGH' | 'MEDIUM' | 'LOW' | 'UNKNOWN'
 
 export type Sentiment = 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE'
 
-export type InboxCategory = 'REPLY' | 'AUTOREPLY' | 'BOUNCE' | 'UNMATCHED' | 'OTHER'
+/** AI email generator types / tones (prototype mock-ai.js `TYPES` / `TONES`). */
+export type AiEmailType =
+  | 'First Outreach'
+  | 'Short Follow-up'
+  | 'Product / Process Introduction'
+  | 'Case Study / Advantages'
+  | 'Quotation Cover'
+  | 'Reply to Customer'
+
+export type AiTone = 'Professional' | 'Friendly' | 'Concise'
 
 // ---------- CRM: Companies / Contacts ----------
+
+/**
+ * Company row of `GET /companies` as returned by the prototype mock (mock.js). T03 uses it for the
+ * global search; T10 aligns the full Company VO.
+ */
+export interface CompanyListItem {
+  id: number
+  companyName: string
+  countryCode: string
+  countryName: string
+  website: string
+  domain: string
+  companyType: string
+  contacts: number
+  /** null = not graded (shown as UNKNOWN). */
+  leadGrade: Exclude<LeadGrade, 'UNKNOWN'> | null
+  leadStatus: LeadStatus
+  source: SourceType
+  createdAt: string
+  lastContactAt: string | null
+  nextFollowupAt: string | null
+  completeness: number
+}
+
+/** `GET /companies` query (API-SPEC §3: country / grade / status / page / size; keyword / source / sort TBD). */
+export interface CompanyListQuery {
+  keyword?: string
+  country?: string
+  grade?: LeadGrade
+  status?: LeadStatus
+  source?: SourceType
+  /** "field,asc" | "field,desc" */
+  sort?: string
+  page?: number
+  size?: number
+}
 
 export interface Company {
   id: number
@@ -219,7 +354,9 @@ export interface DataSourceConfig {
   sourceType: SourceType
   name: string
   type: 'SEARCH_API' | 'DATA_PROVIDER' | 'CRAWLER' | 'IMPORT'
-  status: SourceStatus
+  capability: SourceCapability
+  enabled: boolean
+  reason?: string | null
   description: string
   capabilities?: string[]
   lastRunAt?: string | null
@@ -381,7 +518,7 @@ export interface TradeRecord {
   weight?: number | null
   weightUnit?: string | null
   tradeValue?: number | null
-  currency?: string | null
+  currency?: Currency | null
   sourceType?: SourceType | null
 }
 
@@ -393,14 +530,15 @@ export interface EmailAccount {
   emailAddress: string
   smtpHost: string
   smtpPort: number
-  smtpSecurity: 'SSL' | 'STARTTLS' | 'NONE'
+  smtpSecurity: MailSecurity
   imapHost: string
   imapPort: number
-  imapSecurity: 'SSL' | 'STARTTLS' | 'NONE'
+  imapSecurity: MailSecurity
   username?: string | null
   dailyLimit: number
   sentToday: number
-  status: SourceStatus
+  smtpStatus: ConnectionTestStatus
+  imapStatus: ConnectionTestStatus
   enabled: boolean
   lastSyncAt?: string | null
   createdAt: string
@@ -411,12 +549,12 @@ export interface EmailAccountPayload {
   emailAddress: string
   smtpHost: string
   smtpPort: number
-  smtpSecurity: 'SSL' | 'STARTTLS' | 'NONE'
+  smtpSecurity: MailSecurity
   smtpUsername?: string
   smtpPassword?: string
   imapHost: string
   imapPort: number
-  imapSecurity: 'SSL' | 'STARTTLS' | 'NONE'
+  imapSecurity: MailSecurity
   imapPassword?: string
   dailyLimit: number
   enabled?: boolean
@@ -507,7 +645,10 @@ export interface InboxMessage {
   body?: string
   receivedAt: string
   isRead: boolean
-  category: InboxCategory
+  handled: boolean
+  kind: InboundKind
+  association: Association
+  matchedBy?: string | null
 }
 
 export interface InboxDetail {
@@ -519,9 +660,11 @@ export interface InboxDetail {
 
 export interface SuppressionItem {
   id: number
-  email: string
   type: SuppressionType
-  reason?: string | null
+  /** Lower-cased email address (type EMAIL) or domain (type DOMAIN). */
+  value: string
+  reason: SuppressionReason
+  note?: string | null
   source?: string | null
   addedAt: string
 }
@@ -544,11 +687,14 @@ export interface FollowupTask {
   companyName: string
   contactId?: number | null
   contactName?: string | null
-  taskType: FollowupTaskType
+  kind: FollowupTaskKind
   emailMessageId?: number | null
   subject?: string | null
   scheduledAt: string
-  status: TaskStatus
+  /** Stored state. */
+  state: FollowupTaskState
+  /** Derived at read time from state + due date (TBD-26). */
+  status: FollowupDisplayState
   notes?: string | null
   countryCode?: string | null
   leadGrade?: LeadGrade
@@ -619,8 +765,8 @@ export interface LeadScoreResult {
 }
 
 export interface EmailGenerateInput {
-  emailType: TemplateCategory
-  tone: 'PROFESSIONAL' | 'FRIENDLY' | 'DIRECT'
+  emailType: AiEmailType
+  tone: AiTone
   companyId?: number
   companyName?: string
   contactId?: number
@@ -664,7 +810,7 @@ export interface Opportunity {
   name: string
   stage: OpportunityStage
   estimatedAmount?: number | null
-  currency?: string | null
+  currency?: Currency | null
   expectedCloseDate?: string | null
   lastActivityAt?: string | null
   createdAt: string
@@ -693,7 +839,7 @@ export interface Quotation {
   product: string
   quantity: number
   unitPrice: number
-  currency: string
+  currency: Currency
   totalAmount: number
   validUntil: string
   status: QuotationStatus
@@ -731,31 +877,45 @@ export interface ConversionAnalysis {
 }
 
 // ---------- Dashboard ----------
+// T02: response shapes of the 8 dashboard endpoints, identical to the prototype mock.js handlers
+// (API-SPEC §9 leaves the schema TBD-17; country / grade / pending-replies are candidate endpoints).
 
-export interface DashboardMetric {
-  value: number
-  delta?: number | null
-  suffix?: string
-  unavailable?: boolean
-}
+/** Percentage change vs. previous period; null when the base is 0 (never a fabricated %). */
+export type DeltaPercent = number | null
 
 export interface DashboardOverview {
-  totalCompanies: DashboardMetric
-  totalContacts: DashboardMetric
-  newLeads: DashboardMetric
-  qualifiedLeads: DashboardMetric
-  activeOpportunities: DashboardMetric
-  emailsSent: DashboardMetric
-  emailsAccepted: DashboardMetric
-  emailsDelivered: DashboardMetric | null
-  emailsReplied: DashboardMetric
-  replyRate: DashboardMetric
+  days: number
+  from: string
+  totalCompanies: number
+  totalCompaniesDelta: DeltaPercent
+  totalContacts: number
+  totalContactsDelta: DeltaPercent
+  newLeads: number
+  newLeadsDelta: DeltaPercent
+  qualifiedLeads: number
+  activeOpportunities: number
+  emailsSent: number
+  emailsSentDelta: DeltaPercent
+  emailsAccepted: number
+  emailsFailed: number
+  /** Always null until reliable delivery events exist (SMTP ACCEPTED ≠ DELIVERED). */
+  emailsDelivered: number | null
+  deliveryEventsReliable: boolean
+  emailsReplied: number
+  emailsRepliedDelta: DeltaPercent
   pendingReplies: number
+  definitions: Record<string, string>
 }
 
 export interface TrendPoint {
   date: string
   count: number
+}
+
+export interface LeadsTrend {
+  days: number
+  points: TrendPoint[]
+  total: number
 }
 
 export interface CountryStat {
@@ -764,38 +924,91 @@ export interface CountryStat {
   count: number
 }
 
+export interface CountryStats {
+  items: CountryStat[]
+  total: number
+}
+
 export interface SourceStat {
-  sourceType: SourceType
+  /** One of the 6 spec sources, or OTHER (CSV / manual). */
+  source: SourceType | 'OTHER'
+  label: string
   count: number
-  percent: number
+}
+
+export interface SourceStats {
+  items: SourceStat[]
+  total: number
+  attribution: string
 }
 
 export interface GradeStat {
   grade: LeadGrade
   count: number
-  percent: number
 }
 
-export interface EmailStats {
-  sent: number
-  accepted: number
-  replied: number
-  bounced: number
-  replyRate: number
-  trend: { date: string; sent: number; replied: number }[]
+export interface GradeStats {
+  items: GradeStat[]
+  total: number
 }
 
 export interface FunnelStage {
-  stage: string
-  stageLabel: string
+  label: string
   count: number
-  percent: number
 }
 
-export interface DashboardUpcoming {
-  today: FollowupTask[]
-  overdueCount: number
-  next7Count: number
+export interface ConversionStats {
+  stages: FunnelStage[]
+  /** Companies not placed in the funnel (LOST / NURTURE / DO_NOT_CONTACT, TBD-18). */
+  excluded: number
+  mapping: string
+  cohort: string
+}
+
+export interface DashboardFollowupTask {
+  id: number
+  companyId: number
+  companyName: string
+  contact: string
+  type: string
+  /** Epoch milliseconds. */
+  dueAt: number
+  grade: LeadGrade | null
+  countryCode: string
+}
+
+export interface FollowupStatsResponse {
+  today: DashboardFollowupTask[]
+  overdue: DashboardFollowupTask[]
+  next7: DashboardFollowupTask[]
+  counts: { today: number; overdue: number; next7: number }
+}
+
+export interface PendingReplies {
+  count: number
+}
+
+export interface DashboardRangeQuery {
+  /** 7 / 30 / 90 (prototype range switch). */
+  days?: number
+}
+
+/**
+ * Header notification (candidate endpoint `GET /notifications`, prototype mock.js).
+ * DECISION: besides the prototype's English `title` / `sub`, the mock returns `kind` + `count` so the
+ * UI can render the text in the current language.
+ */
+export type NotificationKind = 'PENDING_REPLIES' | 'SOURCES_UNUSABLE' | 'OVERDUE_FOLLOWUPS'
+
+export interface NotificationItem {
+  id: number
+  kind: NotificationKind
+  count: number
+  title: string
+  sub: string
+  /** In-app route to open. */
+  route: string
+  tone: 'warning' | 'danger' | 'info'
 }
 
 // ---------- Settings ----------
@@ -817,7 +1030,7 @@ export interface ApiKeyConfig {
   name: string
   keyMasked: string
   keyConfigured: boolean
-  status: SourceStatus
+  status: SourceCapability
   lastTestedAt?: string | null
   notes?: string | null
 }
@@ -829,7 +1042,9 @@ export interface FollowupSettings {
   workHoursEnd: string
   timezone: string
   autoCreateTasks: boolean
-  requireApproval: boolean
+  /** PRD §11: human approval of every email is mandatory — locked to true, the API rejects false. */
+  requireApprovalTemplates: true
+  requireApprovalAI: true
 }
 
 export interface BackupRecord {
