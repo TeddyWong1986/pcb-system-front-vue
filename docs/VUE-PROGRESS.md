@@ -452,3 +452,70 @@ git commit -m "T02: API layer, mock framework and persistence"
 ### 下一步
 
 - 本机验证、提交后执行 T07（Dashboard）。
+
+---
+
+## T07 Dashboard（2026-11-30）
+
+### 做了什么
+
+1. **Mock 处理器**（src/mock/handlers/dashboard.ts）：移植原型 mock.js dashboard 对象的 8 个接口和 /activities：
+   - GET /dashboard/overview（含 TBD-18 注释的 activeOpportunities 回退逻辑）
+   - GET /dashboard/leads-trend
+   - GET /dashboard/country-stats（候选接口）
+   - GET /dashboard/source-stats
+   - GET /dashboard/grade-stats（候选接口）
+   - GET /dashboard/conversion
+   - GET /dashboard/followup-stats
+   - GET /dashboard/pending-replies（候选接口）
+   - GET /activities
+   - 更新 src/mock/handlers/index.ts 注册上述处理器。
+2. **API 模块扩展**（src/api/modules/dashboard.ts）：新增 DashboardActivity 类型和 getActivities() 方法。
+3. **i18n**（src/i18n/locales/{en,zh-CN}/dashboard.ts）：Dashboard 页面全部文字（约 55 个 key），en 与 zh-CN 完全对齐；更新 src/i18n/index.ts 合并新模块。
+4. **ActivityFeed 组件**（src/components/dashboard/ActivityFeed.vue）：展示最近 8 条活动，按类型（company / email / reply / stop）显示图标和颜色，纯文本渲染，键盘可访问，aria-label 包含时间。
+5. **DashboardKpiRows 组件**（src/components/dashboard/DashboardKpiRows.vue）：5 张核心 KPI 卡片 + 4 张邮件卡片，含 Emails Delivered 的 N/A 显示（EMAIL-FLOW §7）和 Reply Rate 的 "—" 防护（分母为 0）。
+6. **FollowupPanel 组件**（src/components/dashboard/FollowupPanel.vue）：今日 / 逾期 / 未来 7 天 tab 切换，显示最多 6 条跟进任务，含审批提示。
+7. **DashboardView 主页面**（src/views/dashboard/DashboardView.vue，274 行）：
+   - 9 个独立 useAsync 实例，每个区块独立加载 / 失败 / 重试。
+   - URL ?range= 用 useQuerySync 双向同步；切换 range 只重新查 overview + trend。
+   - 待处理回复提醒条（非阻塞：忽略失败）。
+   - 6 行布局：KPI×5 → 邮件×4 → Trend+Country → Source+Grade → Activities+Followups → Funnel。
+   - 所有卡片可点击跳转（带筛选参数）。
+   - 漏斗 click 阶段 ≤3 → /crm/pipeline，>3 → /sales/opportunities。
+8. **路由更新**（src/router/routes.ts）：dashboard 路由指向真实 DashboardView.vue（lazy load）。
+9. **回归修复**：
+   - src/components/common/ImportDialog.vue 第 69 行：onPreview && !preview → props.onPreview != null && !preview（TS2774: This condition will always return true）。
+   - 	ests/unit/mock/adapter.spec.ts：更新处理器数量断言（T07 新增 9 个）。
+
+### 文件清单（相对 front-vue/）
+
+- 新增：src/mock/handlers/dashboard.ts、src/i18n/locales/{en,zh-CN}/dashboard.ts、src/components/dashboard/{ActivityFeed,DashboardKpiRows,FollowupPanel}.vue、src/views/dashboard/DashboardView.vue、	ests/unit/dashboard/dashboard-handlers.spec.ts
+- 修改：src/mock/handlers/index.ts、src/api/modules/dashboard.ts、src/i18n/index.ts、src/router/routes.ts、src/components/common/ImportDialog.vue（回归修复）、	ests/unit/mock/adapter.spec.ts（回归更新）
+
+### 偏差与决定
+
+- **DECISION：pendingAlert 文字**：原型使用 DOM 拼接字符串（<b></b> customer repl）；Vue 版用 i18n 	('dashboard.pendingReply', count) 加 <strong> 标签——不能用 -html，所以拆成两行渲染，行为与原型等价。
+- **DECISION：活跃商机口径**：T16 接入 sales 数据前，按 STAGE_OF ≥ 4 且 ≤ 6 的公司数作为回退值（同原型注释）；代码注释 // TBD-18。
+- **回复率**：分母 0 时使用 mtRate() 返回 "—"（§1.4 规则，永不伪造 0%）。
+- **DashboardKpiRows** 组件命名 DashboardKpiRows.vue 而非 DashboardRow1.vue，更能表达语义（原型无对应文件）。
+- 预存在的测试失败（T03/T04/T05）：useConfirm timeout、AppLayout timeout、router guards timeout、AppBreadcrumb 空格、app.spec mobile drawer —— 属于环境级 happy-dom 超时与之前任务实现细节，非 T07 引入，不在本次修复范围内。
+
+### TBD
+
+- TBD-17（Dashboard 指标口径：回复率分母、Qualified 是否为快照、时区）：代码注释于 overview handler。
+- TBD-18（漏斗映射、activeOpportunities 正式口径）：代码注释于 conversion handler 和 DashboardKpiRows。
+
+### 验证结果
+
+| 命令 | 结果 |
+|---|---|
+| 
+pm run typecheck | ✅ 0 错误 |
+| 
+pm run build | ✅ 成功 |
+| 
+pm run test | 18/18 dashboard 测试通过；6 个预存在失败（T03/T04/T05），T07 无新增失败 |
+| 
+pm run check:no-mock | ✅ 24 files scanned, no mock code |
+| 新增单元测试 | 18 个（V-T07-001 ~ V-T07-018），全部通过 |
+

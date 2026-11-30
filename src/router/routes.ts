@@ -53,7 +53,10 @@ const p = (
 
 /** The 40 pages inside the app shell (the 41st route is /login). Order = sidebar order. */
 export const PAGES: PageDef[] = [
-  p('dashboard', '/dashboard', undefined, 2, 'T07'),
+  // T07: Dashboard — real view
+  p('dashboard', '/dashboard', undefined, 2, 'T07', {
+    component: () => import('@/views/dashboard/DashboardView.vue')
+  }),
 
   p('globalSearch', '/lead-generation/search', 'leadGen', 3, 'T08'),
   p('searchHistory', '/lead-generation/history', 'leadGen', 3, 'T08'),

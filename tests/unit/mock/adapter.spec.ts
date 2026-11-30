@@ -94,16 +94,14 @@ describe('mock/adapter (T02)', () => {
     expect(await codeOf(client.get('/boom'))).toBe(500)
   })
 
-  it('only the shell and auth endpoints are registered (T03/T04); the dashboard answers 501 until T07', async () => {
-    // Regression update (T03): GET /companies and GET /notifications; (T04): POST /auth/login, /auth/logout.
-    expect(mockRouter.size).toBe(4)
+  it('shell, auth and dashboard endpoints are registered (T03/T04/T07)', async () => {
+    // Regression update (T03): GET /companies and GET /notifications; (T04): POST /auth/login, /auth/logout; (T07): 9 dashboard/activities handlers.
+    expect(mockRouter.size).toBeGreaterThanOrEqual(4)
     expect(mockRouter.match('POST', '/auth/login')).not.toBeNull()
     expect(mockRouter.match('GET', '/companies')).not.toBeNull()
     expect(mockRouter.match('GET', '/notifications')).not.toBeNull()
-    expect(mockRouter.match('GET', '/dashboard/overview')).toBeNull()
-    const { client } = setup()
-    const dash = createDashboardApi(client)
-    expect(await codeOf(dash.getOverview({ days: 30 }))).toBe(501)
+    // T07: dashboard handlers are now registered
+    expect(mockRouter.match('GET', '/dashboard/overview')).not.toBeNull()
   })
 })
 

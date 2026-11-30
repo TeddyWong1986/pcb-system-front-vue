@@ -193,3 +193,44 @@ V-012 ~ V-017、V-019、V-020 待本机执行 `npm run typecheck` / `npm run bui
 | V-109 | echarts chunk 只含 line / bar / pie，记录各 chunk 大小 | `$env:VITE_ENABLE_GALLERY="true"; npm run build:only; npm run check:bundle` | ⏳ | 完成标准 1 |
 | V-110 | 浏览器：窗口缩放、侧栏折叠时图表重绘；切换路由后无内存泄漏警告；三种宽度无横向滚动 | 本机 `npm run dev` → `/dev/components` | ⏳ | 完成标准 2 |
 | V-111 | `npm run typecheck` / `npm run test` / `npm run build` 通过 | 本机命令 | ⏳ | |
+
+---
+
+## T07 Dashboard（2026-11-30）
+
+| 编号 | 用例 | 验证方式 | 结果 | 备注 |
+|---|---|---|---|---|
+| V-T07-001 | /dashboard/overview 返回必需字段 | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-002 | emailsDelivered 始终为 null，deliveryEventsReliable 始终为 false（EMAIL-FLOW §7） | dashboard-handlers.spec.ts | ✅ | SMTP ACCEPTED ≠ DELIVERED |
+| V-T07-003 | delta 为 null 或有限数字，不伪造百分比 | dashboard-handlers.spec.ts | ✅ | 分母为 0 时返回 null |
+| V-T07-004 | totalCompanies = 86（与种子一致） | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-005 | /dashboard/leads-trend 返回正确天数的点 | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-006 | 趋势 total <= totalCompanies（新增公司数 ≤ 总数） | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-007 | /dashboard/country-stats items 数量之和等于 total（= 86） | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-008 | /dashboard/source-stats items 数量之和等于 total | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-009 | source-stats total = 86 | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-010 | /dashboard/grade-stats items 数量之和等于 total（= 86） | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-011 | /dashboard/conversion 各阶段单调递减（漏斗逻辑正确） | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-012 | funnel 阶段[0].count + excluded ≤ 86 | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-013 | /dashboard/followup-stats counts 与数组长度一致 | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-014 | /dashboard/pending-replies count ≥ 0 | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-015 | overview 的 pendingReplies = pending-replies 的 count | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-016 | /activities 最多 8 条、按时间降序 | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-017 | activity items 有 type/text/at/route 字段 | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-018 | 自动回复和退信不计入活动回复（kind=REPLY 或无 kind） | dashboard-handlers.spec.ts | ✅ | |
+| V-T07-019 | npm run typecheck 0 错误 | 命令行 | ✅ | 同时修复 T05 ImportDialog 回归 |
+| V-T07-020 | npm run build 成功 | 命令行 | ✅ | DashboardView-*.js 36.68 kB, echarts-*.js 510.10 kB |
+| V-T07-021 | npm run check:no-mock 通过 | 命令行 | ✅ | 24 files scanned |
+| V-T07-022 | 各区块独立失败（DevBanner 全部失败验证） | 待浏览器验证 | ⏳ | |
+| V-T07-023 | 1440/1024/390 无页面级横向滚动 | 待浏览器验证 | ⏳ | |
+| V-T07-024 | 语言切换 en/zh-CN，无裸 key | 待浏览器验证 | ⏳ | |
+
+**产物大小（T07 build）**
+
+| chunk | 原始 | gzip |
+|---|---|---|
+| DashboardView-*.js | 36.68 kB | 11.03 kB |
+| echarts-*.js | 510.10 kB | 173.70 kB |
+| element-plus-*.js | 1,038.45 kB | 341.58 kB |
+| index-*.js | 198.10 kB | 75.65 kB |
+

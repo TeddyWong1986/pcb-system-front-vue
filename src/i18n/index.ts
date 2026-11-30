@@ -3,8 +3,10 @@ import { createI18n } from 'vue-i18n'
 // Each module file exports an object whose top-level key is the module namespace.
 import enCommon from './locales/en/common'
 import enMenu from './locales/en/menu'
+import enDashboard from './locales/en/dashboard'
 import zhCNCommon from './locales/zh-CN/common'
 import zhCNMenu from './locales/zh-CN/menu'
+import zhCNDashboard from './locales/zh-CN/dashboard'
 
 export const SUPPORTED_LOCALES = [
   { value: 'en', label: 'English' },
@@ -22,8 +24,8 @@ function storedLocale(): AppLocale {
 }
 
 export const messages = {
-  en: { ...enCommon, ...enMenu },
-  'zh-CN': { ...zhCNCommon, ...zhCNMenu }
+  en: { ...enCommon, ...enMenu, ...enDashboard },
+  'zh-CN': { ...zhCNCommon, ...zhCNMenu, ...zhCNDashboard }
 }
 
 const i18n = createI18n({

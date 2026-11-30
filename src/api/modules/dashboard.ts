@@ -19,6 +19,17 @@ import type {
   SourceStats
 } from '@/types'
 
+/** One activity event from GET /activities (T07). */
+export interface DashboardActivity {
+  /** "company" | "email" | "reply" | "stop" */
+  type: string
+  text: string
+  /** Epoch milliseconds. */
+  at: number
+  /** In-app route. */
+  route: string
+}
+
 export interface DashboardApi {
   getOverview(query?: DashboardRangeQuery): Promise<DashboardOverview>
   getLeadsTrend(query?: DashboardRangeQuery): Promise<LeadsTrend>
@@ -28,6 +39,8 @@ export interface DashboardApi {
   getCountryStats(): Promise<CountryStats>
   getGradeStats(): Promise<GradeStats>
   getPendingReplies(): Promise<PendingReplies>
+  /** Recent business activities (T07). */
+  getActivities(): Promise<DashboardActivity[]>
   /** Header notifications (T03). */
   listNotifications(): Promise<NotificationItem[]>
 }
@@ -45,6 +58,7 @@ export function createDashboardApi(client: ApiClient): DashboardApi {
     getGradeStats: () => client.get<GradeStats>('/dashboard/grade-stats'),
     // candidate endpoint (API-SPEC §11)
     getPendingReplies: () => client.get<PendingReplies>('/dashboard/pending-replies'),
+    getActivities: () => client.get<DashboardActivity[]>('/activities'),
     // candidate endpoint (API-SPEC §11) — not in API-SPEC / UI-PAGE-MAP; prototype mock.js only
     listNotifications: () => client.get<NotificationItem[]>('/notifications')
   }

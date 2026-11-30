@@ -66,7 +66,7 @@
 
     <template #footer>
       <el-button @click="emit('update:modelValue', false)">{{ t('common.ui.cancel') }}</el-button>
-      <el-button v-if="!checked || (onPreview && !preview)" type="primary" :loading="busy" @click="precheck">
+      <el-button v-if="!checked || (props.onPreview != null && !preview)" type="primary" :loading="busy" @click="precheck">
         {{ t('common.ui.importPrecheck') }}
       </el-button>
       <el-button v-else type="primary" :loading="busy" :disabled="!!onPreview && !preview?.canImport" @click="confirmImport">
