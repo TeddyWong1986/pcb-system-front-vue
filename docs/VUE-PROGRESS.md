@@ -519,3 +519,74 @@ pm run test | 18/18 dashboard 测试通过；6 个预存在失败（T03/T04/T05�
 pm run check:no-mock | ✅ 24 files scanned, no mock code |
 | 新增单元测试 | 18 个（V-T07-001 ~ V-T07-018），全部通过 |
 
+
+
+---
+
+## T00–T07 自检与修复（2026-11-30）
+
+按用户要求对 T00–T07 做“是否已实现完整功能”的自检：先跑 `typecheck / test / build`，再用 Chrome（Tabbit，Playwright 驱动）逐页核对，最后对照任务书 §4 通用完成标准与本任务清单逐条检查。**只做必要修复，不做重构**；未涉及的代码（T08 之后的页面、api、seed 等）一律未触碰。
+
+### 自检发现并修复的问题
+
+| # | 任务 | 问题 | 修复（最小改动） |
+|---|---|---|---|
+| 1 | T05 | `ConfirmDialog` 的 ×、Esc、遮罩关闭**不会结束 Promise**（`confirm()` 永远挂起）。Esc/遮罩在 Element Plus 里经 `beforeClose` 关闭，只挂 `@close` 收不到。 | `ConfirmDialog.vue`：加 `:before-close="cancel"`；遮罩点击改为 `false`（原型点遮罩 = 取消，原注释虽写“= false”但配置成 `true` 且靠 `@close`，对象销毁后收不到）。 |
+| 2 | T03 | `<1024` 回到桌面宽度后抽屉/浮层不关闭（依赖 `watch` 下一帧）。 | `stores/app.ts` `setViewportWidth()` 在桌面宽度时同步 `mobileOpen=false`。 |
+| 3 | T03 | **DevBanner 的“全部失败 / 空数据”开关点了不生效**：Element Plus `el-checkbox` 的 `change` 事件在带自定义标签时发出的是 label（非 `true`），`value === true` 恒为 false，且“开”可能被当成“关”。 | `DevBanner.vue`：两个 checkbox 加 `:label="true"`，事件值恢复为布尔。 |
+| 4 | T07 | “空数据”开关对 Dashboard 完全无效（处理器仍读全量数据），§4 第 3 条无法验证。 | `mock/handlers/dashboard.ts` 的 9 个处理器改用 `visible()`（原型 `C()/E()/T()`）；`DashboardView.vue` 在 `totalCompanies = 0` 时显示 KPI 区空态而不是 9 个 0 卡（与原型“No companies yet”一致）；新增 i18n `dashboard.kpiEmpty`（en / zh-CN）。 |
+| 5 | T04 | 面包屑详情页显示 `Company Detail#1042`（缺空格）。 | `AppBreadcrumb.vue` 后缀改为显式 `{{ ' ' }}{{ c.suffix }}` 并压成单行。 |
+| 6 | T03 | 390px 下 StatCard 长标签把值挤出卡片（`Active Opportunitie…`），help 图标被挤压。 | `StatCard.vue`：`.stat__label` 加 `flex: 1 1 auto`、`.stat__hint` 加 `flex: none`。 |
+| 7 | T07 | Dashboard 欢迎语日期写死 `en-US`（§4 第 4 条：日期按语言）。 | `utils/format.ts` 新增 `fmtLongDate(value, locale)`；`DashboardView` 用它 + `i18n.locale`。 |
+| 8 | T07 | 待处理回复提醒在中文里多一个空格（`7 条客户回复 等待…`），来源是把 “数量 + 片段” 两段拼接。 | 新增整句 key `dashboard.pendingReplyAlert`（`singular | plural`），模板一次性插值。 |
+| 9 | T01–T05 | 6 个单元测试在 5 s 默认超时下失败（首次懒加载页面编译 >5 s），另有 3 个是真实回归。 | `vite.config.ts` 设 `test.testTimeout: 20000`（测试环境配置，不影响业务代码）；3 个真实问题按上表 1/2/5 修复。 |
+| 10 | — | 代码整洁：`en/dashboard.ts`、`zh-CN/dashboard.ts` 有两条 key 挤在同一行。 | 拆行（无内容变化）。 |
+
+### 浏览器自检结果（Chrome / Tabbit，`npm run dev`）
+
+- 登录 → Dashboard：9 张卡、待处理回复提醒（7 条）、趋势 / 国家 / 来源 / 等级 / 活动 / 跟进 / 漏斗全部渲染，**0 console error、0 Vue warning**。
+- `/dev/components`：8 个区块、5 个图表、表格样例全部渲染，0 error / 0 warning。
+- 侧栏折叠：点击后 `pcb.sidebarCollapsed=1`、rail 宽度 64；刷新后保持；Ctrl+K 聚焦搜索框；390px 抽屉打开 / Esc 关闭，`scrollWidth == clientWidth`。
+- DevBanner：“Fail all requests (503)” → 刷新后 8 个区块各自显示 `[503] …` + Retry，**KPI 不显示任何缓存数字**；“Empty dataset” → KPI 区 / 7 个图表区块 / 跟进 / 活动全部空态。
+- 语言：通过头部语言菜单切到简体中文，页面标题“仪表板”、KPI、提醒、范围按钮全部中文，**0 个裸 key**，`<html lang="zh-CN">`，再次切回 English 正常。
+- 范围切换：`30D → 7D` 时 URL 变 `?range=7`、数字更新（新增线索 2、邮件 13 / 10 / 90.9%）；点击 KPI 卡跳 `/crm/companies`。
+- 1440 / 1024 / 390：`document.documentElement.scrollWidth == clientWidth`，无页面级横向滚动。
+- `/crm/companies`（ComingSoon）、`/no/such/page`（404）无控制台错误。
+
+### 与原型同种子数字核对（T07 完成标准）
+
+Dashboard 卡片数字与原型同一算法、同一随机序列的结果一致（种子 7，86 家公司）：
+
+| 指标 | 原型（独立重放 mock.js） | Vue 页面 | 结论 |
+|---|---|---|---|
+| 公司总数 | 86 | 86 | ✅ |
+| 联系人总数 | 128 | 128 | ✅ |
+| 新增线索（30 天） | 14 | 14 | ✅ |
+| 合格线索 | 27 | 27 | ✅ |
+| 活跃商机（暂定口径 TBD-18） | 20 | 20 | ✅ |
+| 国家分布（DE/GB/FR/US/IT/NL/SE/CZ/Other） | 18/15/14/13/6/6/5/4/5 | 同左 | ✅ |
+| 来源分布（Google/Customs/Website/LinkedIn/B2B/Exhibition/Other） | 26/8/16/9/13/5/9 | 同左 | ✅ |
+| 等级分布（A/B/C/D/Unknown） | 9/13/23/18/23 | 同左 | ✅ |
+| 漏斗 8 阶段 | 77/54/41/27/22/13/12/2 | 同左 | ✅ |
+| 待处理回复 | 7 | 7 | ✅ |
+
+说明：邮件类指标（Emails Sent 67、Accepted 57、Replied 28、Reply Rate 49.1%）**依赖页面加载时刻 `now`**：原型用 `rnd()*(now-created)` 生成发送时间，`now` 不同则落在统计窗口内的邮件数会略有差异（原型自身刷新一次也会变）。同一时刻两者完全一致；上表未列的数字因此不写作“与原型完全一致”。
+
+### 验证命令
+
+| 命令 | 结果 |
+|---|---|
+| `npm run typecheck` | ✅ 0 错误 |
+| `npm run test` | ✅ 30 个文件 / 236 个用例全部通过（自检前为 7 个失败） |
+| `VITE_USE_MOCK=false npm run build` | ✅ 成功；echarts 510.10 kB (gzip 173.70)、element-plus 1,038.45 kB (341.58)、DashboardView 36.97 kB (11.07)、index 198.18 kB (75.68) |
+| `npm run check:no-mock` | ✅ 24 files scanned，产物不含 mock / `[DEMO]` |
+
+### 文件清单（相对 front-vue/）
+
+- 修改：`src/components/common/{ConfirmDialog,AppBreadcrumb,StatCard}.vue`、`src/layouts/components/DevBanner.vue`、`src/stores/app.ts`、`src/mock/handlers/dashboard.ts`、`src/mock/state.ts`（仅去掉多余空行）、`src/views/dashboard/DashboardView.vue`、`src/utils/format.ts`、`src/i18n/locales/{en,zh-CN}/dashboard.ts`、`vite.config.ts`、`tests/unit/{composables/useConfirm,layout/AppLayout,stores/app,utils/format,dashboard/dashboard-handlers}.spec.ts`
+- 未修改：T08 及以后的页面 / api / seed / 路由（除上述外无任何改动）；`docs/`、`ui/` 未触碰。
+
+### 遗留 / 说明
+
+- T07 的邮件类指标随加载时刻变化（原型同），任务书“逐卡核对”只对不依赖时钟的卡片可严格复现，已在测试报告写明。
+- 本机浏览器自检用 Playwright 驱动的 Chrome（Tabbit）完成；截图保留在 `docs/screenshots/T07_*.png`（上一轮生成）与本轮核对记录。

@@ -234,3 +234,33 @@ V-012 ~ V-017、V-019、V-020 待本机执行 `npm run typecheck` / `npm run bui
 | element-plus-*.js | 1,038.45 kB | 341.58 kB |
 | index-*.js | 198.10 kB | 75.65 kB |
 
+
+---
+
+## T00–T07 自检与修复（2026-11-30）
+
+自检方式：`typecheck / test / build / check:no-mock` + Chrome（Tabbit / Playwright）逐页核对。下表为本轮新增或更新状态的用例（编号继续 `V-T07-xxx` 之外的 `V-SC-xxx`）。
+
+| 编号 | 用例 | 验证方式 | 结果 | 备注 |
+|---|---|---|---|---|
+| V-SC-001 | ConfirmDialog 点 × 关闭时 Promise 以 `false` 结束 | `composables/useConfirm.spec.ts`（直接调用 el-dialog 的 `handleClose`） | ✅ | 修复前会超时挂起 |
+| V-SC-002 | ConfirmDialog Cancel 按钮、遮罩/Esc 两条路径都以 `false` 结束 | 同上 | ✅ | `before-close` |
+| V-SC-003 | 浏览器：DevBanner 两个开关真正驱动 mockControls | `layout/AppLayout.spec.ts`（DevBanner 单独挂载 + 点击 checkbox input） | ✅ | 修复前点击无效 |
+| V-SC-004 | Dashboard 处理器在“空数据”开关下所有计数为 0、数组为空 | `dashboard/dashboard-handlers.spec.ts` V-T07-019 | ✅ | 9 个端点全覆盖 |
+| V-SC-005 | 关闭“空数据”后数字恢复（86） | 同文件 V-T07-020 | ✅ | |
+| V-SC-006 | 手机宽度回到桌面时抽屉同步关闭 | `stores/app.spec.ts` 新增同步用例 | ✅ | |
+| V-SC-007 | 面包屑详情页后缀带空格（`Company Detail #1042`） | `components/display.spec.ts` | ✅ | |
+| V-SC-008 | `fmtLongDate` 随语言变化（en / zh-CN / 无效值 `—`） | `utils/format.spec.ts` | ✅ | |
+| V-SC-009 | 浏览器：登录 → Dashboard，0 console error / 0 Vue warning | Chrome（Tabbit） | ✅ | |
+| V-SC-010 | 浏览器：侧栏折叠持久化、Ctrl+K、<768 抽屉 + Esc | Chrome | ✅ | `pcb.sidebarCollapsed=1`，rail 64px |
+| V-SC-011 | 浏览器：DevBanner “全部失败” → 8 个区块独立 Error + Retry，KPI 无缓存数字 | Chrome | ✅ | 截图见 VUE-PROGRESS |
+| V-SC-012 | 浏览器：DevBanner “空数据” → KPI / 图表 / 跟进 / 活动全部空态 | Chrome | ✅ | 修复后通过 |
+| V-SC-013 | 浏览器：切换简体中文，0 裸 key、`<html lang>` 同步、日期本地化 | Chrome | ✅ | `仪表板`、`7 条客户回复等待人工处理…` |
+| V-SC-014 | 浏览器：`?range=7` 同步与数字变化；KPI 卡跳转 `/crm/companies` | Chrome | ✅ | |
+| V-SC-015 | 1440 / 1024 / 390 无页面级横向滚动 | Chrome `scrollWidth == clientWidth` | ✅ | 390px StatCard 长标签已修 |
+| V-SC-016 | `/dev/components`、ComingSoon、404 无控制台错误 | Chrome | ✅ | |
+| V-SC-017 | `npm run typecheck` 0 错误 | 本机 | ✅ | |
+| V-SC-018 | `npm run test` 全部通过 | 本机 | ✅ | 30 文件 / 236 用例 |
+| V-SC-019 | `VITE_USE_MOCK=false npm run build` + `check:no-mock` | 本机 | ✅ | 24 files scanned |
+| V-SC-020 | 与原型同种子核对 Dashboard 不依赖时钟的卡片与分布 | 独立重放原型 `mock.js` 生成器（Python）对照页面 | ✅ | 公司 86 / 联系人 128 / 新增 14 / 合格 27 / 活跃商机 20；国家、来源、等级、漏斗、待处理回复逐一相同 |
+| V-SC-021 | 邮件类指标（Sent / Accepted / Replied / Reply Rate） | 同种子对照 | ⚠️ 说明 | 依赖页面加载时刻 `now`，原型自身刷新也会变；同一时刻算法一致，故不写“完全一致” |

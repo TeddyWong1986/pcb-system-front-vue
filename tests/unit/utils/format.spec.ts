@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { DASH, fmtDate, fmtMoney, fmtNumber, fmtPercent, fmtRate } from '@/utils/format'
+import { DASH, fmtDate, fmtLongDate, fmtMoney, fmtNumber, fmtPercent, fmtRate } from '@/utils/format'
 
 describe('utils/format (T01)', () => {
   it('fmtRate returns — when the denominator is 0 / null / undefined', () => {
@@ -35,5 +35,13 @@ describe('utils/format (T01)', () => {
     expect(fmtDate(null)).toBe(DASH)
     expect(fmtDate('not a date')).toBe(DASH)
     expect(fmtDate('2026-11-25T10:00:00')).toBe('2026-11-25')
+  })
+
+  // Regression (self-check 2026-11-30): dates follow the UI language instead of a hard-coded en-US.
+  it('fmtLongDate follows the UI language', () => {
+    const day = new Date(2026, 10, 30)
+    expect(fmtLongDate(day, 'en')).toBe('Monday, November 30, 2026')
+    expect(fmtLongDate(day, 'zh-CN')).toContain('2026年11月30日')
+    expect(fmtLongDate('not a date', 'en')).toBe(DASH)
   })
 })

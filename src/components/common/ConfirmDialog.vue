@@ -5,8 +5,9 @@
     width="min(520px, calc(100vw - 32px))"
     align-center
     append-to-body
-    :close-on-click-modal="true"
+    :close-on-click-modal="false"
     :close-on-press-escape="true"
+    :before-close="cancel"
     class="confirm-dialog"
     @close="cancel"
   >

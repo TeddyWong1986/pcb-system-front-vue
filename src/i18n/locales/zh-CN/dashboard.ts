@@ -38,6 +38,7 @@ export default {
     replyRateSubNoAccepted: '期间无已接受邮件',
     // --- 线索获取趋势 ---
     trendTitle: '线索获取趋势',
+    kpiEmpty: '暂无公司',
     trendSub: '每日新增公司数',
     trendSummary: '最近 {days} 天新增 {total} 家{company}，平均 {avg} 家/天',
     trendCompany: '家公司 | 家公司',
@@ -88,8 +89,11 @@ export default {
     funnelNote: '每个阶段统计达到该阶段及以后的公司数。状态 → 阶段映射：{mapping}；口径：{cohort}。{excluded} 家输单 / 维护 / 禁联系公司未纳入漏斗。',
     funnelEmpty: '漏斗中暂无线索',
     // --- 待处理回复提醒 ---
-    pendingAlert: '有 {count} 条客户{reply}等待人工处理。这些联系人的自动跟进已停止；AI 不会自动回复。',
-    pendingReply: '条回复 | 条回复',
+    /** 单数 | 复数（中文无区别）：用作 "count pendingReply suffix" */
+    pendingReply: '条客户回复 | 条客户回复',
+    pendingAlertSuffix: '等待人工处理。这些联系人的自动跟进已停止；AI 不会自动回复。',
+    /** 整句（数量在 <strong> 中前置显示）；| = 单数 | 复数（中文相同） */
+    pendingReplyAlert: '条客户回复等待人工处理。这些联系人的自动跟进已停止；AI 不会自动回复。 | 条客户回复等待人工处理。这些联系人的自动跟进已停止；AI 不会自动回复。',
     pendingOpen: '打开收件箱'
   }
 }

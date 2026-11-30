@@ -38,6 +38,7 @@ export default {
     replyRateSubNoAccepted: 'No accepted emails in period',
     // --- Lead Acquisition Trend ---
     trendTitle: 'Lead Acquisition Trend',
+    kpiEmpty: 'No companies yet',
     trendSub: 'New companies per day',
     trendSummary: '{total} new {company} · last {days} days · avg {avg}/day',
     trendCompany: 'company | companies',
@@ -87,9 +88,12 @@ export default {
     funnelSub: 'Count per stage, step conversion and conversion from entry stage',
     funnelNote: 'Each stage counts companies that reached it or later. Status → stage mapping: {mapping}; cohort: {cohort}. {excluded} Lost / Nurture / Do-not-contact companies are not placed in the funnel.',
     funnelEmpty: 'No leads in the funnel yet',
-    // --- Pending replies alert ---
-    pendingAlert: '{count} customer {reply} waiting for manual handling. Automatic follow-ups for these contacts are stopped; AI never replies automatically.',
-    pendingReply: 'reply | replies',
+    // --- Pending replies alert (prototype: "${count} customer reply/replies waiting for manual handling") ---
+    /** Singular | Plural: used as "count pendingReplyLabel" */
+    pendingReply: 'customer reply | customer replies',
+    pendingAlertSuffix: 'waiting for manual handling. Automatic follow-ups for these contacts are stopped; AI never replies automatically.',
+    /** Whole sentence (count is shown in <strong> before it); | = singular | plural */
+    pendingReplyAlert: 'customer reply waiting for manual handling. Automatic follow-ups for these contacts are stopped; AI never replies automatically. | customer replies waiting for manual handling. Automatic follow-ups for these contacts are stopped; AI never replies automatically.',
     pendingOpen: 'Open Inbox'
   }
 }

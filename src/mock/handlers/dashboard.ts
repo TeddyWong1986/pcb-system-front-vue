@@ -16,9 +16,9 @@
 import type { MockRouter } from '../adapter'
 import type { MockEmail } from '../types'
 import { getMockDb } from '../db'
-import { ok } from '../util'
+import { ok, DAY } from '../util'
+import { visible } from '../state'
 import { FUNNEL, STAGE_OF, SOURCE_LABEL, SPEC_SOURCES } from '../seed/core'
-import { DAY } from '../util'
 
 function sod(t: number): number {
   const d = new Date(t)
@@ -48,8 +48,9 @@ export function registerDashboardHandlers(router: MockRouter): void {
     const days = Math.max(1, Number(req.query.days) || 30)
     const now = Date.now()
     const { from, prevFrom } = win(days, now)
-    const cs = db.data.companies
-    const es = db.data.emails
+    // "Empty dataset" switch (prototype C() / E()): every count becomes 0 so the page shows empty states.
+    const cs = visible(db.data.companies)
+    const es = visible(db.data.emails)
 
     const t = (c: { createdAt: string }): number => Date.parse(c.createdAt)
     const total = cs.length
@@ -106,7 +107,7 @@ export function registerDashboardHandlers(router: MockRouter): void {
     const days = Math.max(1, Number(req.query.days) || 30)
     const now = Date.now()
     const { from } = win(days, now)
-    const cs = db.data.companies
+    const cs = visible(db.data.companies)
     const pts: { date: string; count: number }[] = []
     for (let i = 0; i < days; i++) {
       const a = from + i * DAY
@@ -120,8 +121,9 @@ export function registerDashboardHandlers(router: MockRouter): void {
 
   // --- /dashboard/country-stats (candidate endpoint) ---
   router.register('GET', '/dashboard/country-stats', () => {
+    const cs = visible(db.data.companies)
     const m: Record<string, { countryCode: string; countryName: string; count: number }> = {}
-    db.data.companies.forEach((c) => {
+    cs.forEach((c) => {
       if (!m[c.countryCode]) {
         m[c.countryCode] = { countryCode: c.countryCode, countryName: c.countryName, count: 0 }
       }
@@ -129,13 +131,13 @@ export function registerDashboardHandlers(router: MockRouter): void {
     })
     return ok({
       items: Object.values(m).sort((a, b) => b.count - a.count),
-      total: db.data.companies.length
+      total: cs.length
     })
   })
 
   // --- /dashboard/source-stats ---
   router.register('GET', '/dashboard/source-stats', () => {
-    const cs = db.data.companies
+    const cs = visible(db.data.companies)
     const m: Record<string, number> = {}
     cs.forEach((c) => {
       const k = (SPEC_SOURCES as readonly string[]).includes(c.source) ? c.source : 'OTHER'
@@ -152,7 +154,7 @@ export function registerDashboardHandlers(router: MockRouter): void {
 
   // --- /dashboard/grade-stats (candidate endpoint) ---
   router.register('GET', '/dashboard/grade-stats', () => {
-    const cs = db.data.companies
+    const cs = visible(db.data.companies)
     const items = (['A', 'B', 'C', 'D', 'UNKNOWN'] as const).map((g) => ({
       grade: g,
       count: cs.filter((c) => (c.leadGrade || 'UNKNOWN') === g).length
@@ -162,7 +164,7 @@ export function registerDashboardHandlers(router: MockRouter): void {
 
   // --- /dashboard/conversion ---
   router.register('GET', '/dashboard/conversion', () => {
-    const cs = db.data.companies
+    const cs = visible(db.data.companies)
     const stages = cs.map((c) => STAGE_OF[c.leadStatus]).filter((s): s is number => s !== undefined)
     const funnelStages = FUNNEL.map((label, i) => ({
       label,
@@ -181,7 +183,7 @@ export function registerDashboardHandlers(router: MockRouter): void {
     const now = Date.now()
     const today0 = sod(now)
     const end = today0 + DAY
-    const ts = [...db.data.tasks].sort((a, b) => a.dueAt - b.dueAt)
+    const ts = [...visible(db.data.tasks)].sort((a, b) => a.dueAt - b.dueAt)
     const todayTasks = ts.filter((t) => inR(t.dueAt, today0, end))
     const overdueTasks = ts.filter((t) => t.dueAt < today0)
     const next7Tasks = ts.filter((t) => inR(t.dueAt, end, end + 7 * DAY))
@@ -199,7 +201,7 @@ export function registerDashboardHandlers(router: MockRouter): void {
 
   // --- /dashboard/pending-replies (candidate endpoint) ---
   router.register('GET', '/dashboard/pending-replies', () => {
-    const count = db.data.emails.filter(
+    const count = visible(db.data.emails).filter(
       (e): e is Extract<MockEmail, { direction: 'INBOUND' }> =>
         e.direction === 'INBOUND' && !e.handled && (!('kind' in e) || !e.kind || e.kind === 'REPLY')
     ).length
@@ -208,7 +210,7 @@ export function registerDashboardHandlers(router: MockRouter): void {
 
   // --- /activities ---
   router.register('GET', '/activities', () => {
-    const cs = db.data.companies
+    const cs = visible(db.data.companies)
     const byId = Object.fromEntries(cs.map((c) => [c.id, c]))
     const list: Array<{ type: string; text: string; at: number; route: string }> = []
 
@@ -221,7 +223,7 @@ export function registerDashboardHandlers(router: MockRouter): void {
       })
     })
 
-    db.data.emails.forEach((e) => {
+    visible(db.data.emails).forEach((e) => {
       const c = byId[e.companyId]
       if (!c) return
       if (e.direction === 'OUTBOUND') {

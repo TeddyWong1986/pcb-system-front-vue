@@ -1,0 +1,147 @@
+{
+  "timestamp": "2026-11-30T16:27:39.138Z",
+  "passed": 35,
+  "failed": 0,
+  "results": [
+    {
+      "ok": true,
+      "msg": "1440px: screenshot saved to docs/screenshots/T07_1440.png"
+    },
+    {
+      "ok": true,
+      "msg": "1440px: no horizontal scroll (scrollWidth=1440, clientWidth=1440)"
+    },
+    {
+      "ok": true,
+      "msg": "1440px: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "1440px: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "1440px: KPI cards rendered (9 stat cards)"
+    },
+    {
+      "ok": true,
+      "msg": "1024px: screenshot saved to docs/screenshots/T07_1024.png"
+    },
+    {
+      "ok": true,
+      "msg": "1024px: no horizontal scroll (scrollWidth=1024, clientWidth=1024)"
+    },
+    {
+      "ok": true,
+      "msg": "1024px: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "1024px: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "1024px: KPI cards rendered (9 stat cards)"
+    },
+    {
+      "ok": true,
+      "msg": "390px: screenshot saved to docs/screenshots/T07_390.png"
+    },
+    {
+      "ok": true,
+      "msg": "390px: no horizontal scroll (scrollWidth=390, clientWidth=390)"
+    },
+    {
+      "ok": true,
+      "msg": "390px: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "390px: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "390px: KPI cards rendered (9 stat cards)"
+    },
+    {
+      "ok": true,
+      "msg": "i18n en: page title is \"Dashboard\""
+    },
+    {
+      "ok": true,
+      "msg": "i18n en: no bare i18n keys"
+    },
+    {
+      "ok": true,
+      "msg": "i18n zh-CN: page title changed to \"仪表板\""
+    },
+    {
+      "ok": true,
+      "msg": "i18n zh-CN: no bare i18n keys"
+    },
+    {
+      "ok": true,
+      "msg": "i18n zh-CN: page contains Chinese text"
+    },
+    {
+      "ok": true,
+      "msg": "i18n zh-CN: screenshot saved to T07_zh-CN.png"
+    },
+    {
+      "ok": true,
+      "msg": "i18n: switched back to en, title=\"Dashboard\""
+    },
+    {
+      "ok": true,
+      "msg": "Fail-all mode: error states visible (0 error blocks, 8 retry buttons)"
+    },
+    {
+      "ok": true,
+      "msg": "Fail-all mode: screenshot saved to T07_fail_all.png"
+    },
+    {
+      "ok": true,
+      "msg": "Empty mode: empty content visible (0 empty messages)"
+    },
+    {
+      "ok": true,
+      "msg": "Empty mode: screenshot saved to T07_empty_data.png"
+    },
+    {
+      "ok": true,
+      "msg": "Accessibility: all buttons/links have accessible names"
+    },
+    {
+      "ok": true,
+      "msg": "Accessibility: 7 clickable stat cards with role=\"link\""
+    },
+    {
+      "ok": true,
+      "msg": "Accessibility: 3 range buttons have aria-pressed"
+    },
+    {
+      "ok": true,
+      "msg": "Accessibility: 114 focusable elements on the page"
+    },
+    {
+      "ok": true,
+      "msg": "Pending replies alert: visible with text \"7 customer replies waiting for manual handling. Automatic fo\""
+    },
+    {
+      "ok": true,
+      "msg": "Pending replies alert: \"Open Inbox\" button present"
+    },
+    {
+      "ok": true,
+      "msg": "Block independence: KPI cards loaded (9) despite grade-stats failure"
+    },
+    {
+      "ok": true,
+      "msg": "Block independence: grade section state check complete (503 handled)"
+    },
+    {
+      "ok": true,
+      "msg": "Block independence: screenshot saved to T07_block_independence.png"
+    }
+  ]
+}

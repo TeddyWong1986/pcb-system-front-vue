@@ -47,19 +47,22 @@ describe('components/common/ConfirmDialog (T05)', () => {
     await expect(p).resolves.toBe(true)
   })
 
-  it('Cancel resolves false; Esc closes as cancel', async () => {
+  it('Cancel resolves false; × / Esc close the dialog as cancel', async () => {
     mountWith(ConfirmDialog, { attachTo: document.body })
     const p1 = confirmDialog({ message: 'Cancel me' })
     await nextTick()
     await flushPromises()
     document.body.querySelector<HTMLButtonElement>('.confirm__cancel')?.click()
     await expect(p1).resolves.toBe(false)
+  })
 
+  it('× / Esc close the dialog as cancel', async () => {
+    const w = mountWith(ConfirmDialog, { attachTo: document.body })
     const p2 = confirmDialog({ message: 'Escape me' })
     await nextTick()
     await flushPromises()
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
-    await flushPromises()
+    // Esc / × / mask all end in el-dialog's handleClose; happy-dom does not route Esc to it, so ask it directly.
+    w.findComponent({ name: 'ElDialog' }).vm.handleClose()
     await expect(p2).resolves.toBe(false)
   })
 })

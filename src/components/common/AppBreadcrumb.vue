@@ -9,9 +9,9 @@
       <li v-for="(c, i) in crumbs" :key="`${c.titleKey}-${i}`">
         <span class="crumbs__sep" aria-hidden="true">/</span>
         <RouterLink v-if="c.to" :to="c.to">{{ t(c.titleKey) }}</RouterLink>
-        <span v-else :class="{ crumbs__cur: i === crumbs.length - 1 }" :aria-current="i === crumbs.length - 1 ? 'page' : undefined">
-          {{ t(c.titleKey) }}<template v-if="c.suffix"> {{ c.suffix }}</template>
-        </span>
+        <span v-else :class="{ crumbs__cur: i === crumbs.length - 1 }" :aria-current="i === crumbs.length - 1 ? 'page' : undefined"
+          >{{ t(c.titleKey) }}<template v-if="c.suffix">{{ ' ' }}{{ c.suffix }}</template></span
+        >
       </li>
     </ol>
   </nav>

@@ -5,11 +5,12 @@
  *
  * Uses the real mock db seeded with the core seed so numbers are deterministic.
  */
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { MockRouter } from '@/mock/adapter'
 import { registerDashboardHandlers } from '@/mock/handlers/dashboard'
 import { createMockDb } from '@/mock/db'
 import { seedAll } from '@/mock/seed'
+import { mockControls } from '@/mock/state'
 import type { MockRequest } from '@/mock/adapter'
 
 // Use an in-memory db with the core seed
@@ -204,5 +205,44 @@ describe('Dashboard mock handlers', () => {
     // Auto-replies and bounces are excluded from the activities feed
     const replyActivities = res.data.filter((a) => a.type === 'reply')
     expect(replyActivities.length).toBeGreaterThanOrEqual(0) // may be 0 or more
+  })
+
+  // --- "Empty dataset" switch (prototype C() / E() / T()) — regression: self-check 2026-11-30 ---
+  describe('when the dev banner "empty dataset" switch is on', () => {
+    afterEach(() => {
+      mockControls.forceEmpty = false
+    })
+
+    it('V-T07-019: every dashboard count is 0 (no fabricated numbers)', () => {
+      mockControls.forceEmpty = true
+      const ov = call(router, '/dashboard/overview') as { data: Record<string, number> }
+      expect(ov.data.totalCompanies).toBe(0)
+      expect(ov.data.totalContacts).toBe(0)
+      expect(ov.data.emailsSent).toBe(0)
+      expect(ov.data.emailsReplied).toBe(0)
+      expect(ov.data.pendingReplies).toBe(0)
+      const country = call(router, '/dashboard/country-stats') as { data: { items: unknown[]; total: number } }
+      expect(country.data.items).toEqual([])
+      expect(country.data.total).toBe(0)
+      const source = call(router, '/dashboard/source-stats') as { data: { total: number } }
+      expect(source.data.total).toBe(0)
+      const grade = call(router, '/dashboard/grade-stats') as { data: { total: number } }
+      expect(grade.data.total).toBe(0)
+      const conv = call(router, '/dashboard/conversion') as { data: { stages: Array<{ count: number }> } }
+      expect(conv.data.stages.every((s) => s.count === 0)).toBe(true)
+      const trend = call(router, '/dashboard/leads-trend', { days: '7' }) as { data: { total: number } }
+      expect(trend.data.total).toBe(0)
+      const fu = call(router, '/dashboard/followup-stats') as { data: { counts: Record<string, number> } }
+      expect(fu.data.counts).toEqual({ today: 0, overdue: 0, next7: 0 })
+      const act = call(router, '/activities') as { data: unknown[] }
+      expect(act.data).toEqual([])
+    })
+
+    it('V-T07-020: the numbers come back once the switch is off', () => {
+      mockControls.forceEmpty = true
+      expect((call(router, '/dashboard/overview') as { data: { totalCompanies: number } }).data.totalCompanies).toBe(0)
+      mockControls.forceEmpty = false
+      expect((call(router, '/dashboard/overview') as { data: { totalCompanies: number } }).data.totalCompanies).toBe(86)
+    })
   })
 })

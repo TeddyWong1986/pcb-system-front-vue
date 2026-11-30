@@ -8,6 +8,9 @@ import i18n from '@/i18n'
 import { routes } from '@/router'
 import { useAppStore } from '@/stores/app'
 import { useMockStore } from '@/stores/mock'
+import { mockControls } from '@/mock/state'
+import DevBanner from '@/layouts/components/DevBanner.vue'
+import { mountWith } from '../helpers'
 
 // The shell's API calls are stubbed: this spec checks the layout, not the endpoints.
 vi.mock('@/api/modules/dashboard', () => ({
@@ -104,5 +107,37 @@ describe('AppLayout shell (T03, updated T04)', () => {
     await flushPromises()
     expect(w.find('.dev-banner').text()).toContain('Development Mode')
     expect(w.find('.dev-banner button').text()).toContain('Mock controls')
+  })
+
+  // Regression (self-check 2026-11-30): el-checkbox emitted its label, so the banner switches never
+  // reached mockControls and the checkbox "on" could switch fail-all off.
+  it('the dev banner switches drive the mock controls', async () => {
+    const w = mountWith(DevBanner, { attachTo: document.body })
+    // Vitest does not load .env.development, so the build-time mock flag is off here.
+    useMockStore().enabled = true
+    mockControls.failAll = false
+    mockControls.forceEmpty = false
+    await flushPromises()
+    document.querySelector<HTMLElement>('.dev-banner__btn')?.click()
+    await flushPromises()
+    const boxes = (): HTMLElement[] => {
+      const all = document.querySelectorAll<HTMLElement>('.mockctl .el-checkbox')
+      expect(all.length).toBe(2)
+      return Array.from(all)
+    }
+    // Drive the same input Element Plus uses; clicking the wrapper label twice is not reliable in
+    // happy-dom (the label forwards a second click to the input).
+    const toggle = async (i: number): Promise<void> => {
+      boxes()[i].querySelector<HTMLInputElement>('input')?.click()
+      await flushPromises()
+    }
+    await toggle(0)
+    expect(mockControls.failAll).toBe(true)
+    await toggle(1)
+    expect(mockControls.forceEmpty).toBe(true)
+    await toggle(0)
+    expect(mockControls.failAll).toBe(false)
+    mockControls.forceEmpty = false
+    w.unmount()
   })
 })

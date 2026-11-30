@@ -24,8 +24,8 @@
             <el-option v-for="ms in LATENCIES" :key="ms" :label="`${ms} ms`" :value="ms" />
           </el-select>
         </div>
-        <el-checkbox :model-value="mock.failAll" @change="onFailAll">{{ t('common.mock.failAll') }}</el-checkbox>
-        <el-checkbox :model-value="mock.forceEmpty" @change="onEmpty">{{ t('common.mock.emptyData') }}</el-checkbox>
+        <el-checkbox :model-value="mock.failAll" :label="true" @change="onFailAll">{{ t('common.mock.failAll') }}</el-checkbox>
+        <el-checkbox :model-value="mock.forceEmpty" :label="true" @change="onEmpty">{{ t('common.mock.emptyData') }}</el-checkbox>
         <el-button size="small" @click="onFailNext">{{ t('common.mock.failNext') }}</el-button>
         <span class="mockctl__hint">{{ t('common.mock.applyHint') }}</span>
         <hr class="mockctl__sep" />

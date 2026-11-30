@@ -31,6 +31,8 @@ export default defineConfig({
   // T00: unit-test runner. E2E (Playwright) is added in T20.
   test: {
     environment: 'happy-dom',
-    include: ['tests/unit/**/*.spec.ts']
+    include: ['tests/unit/**/*.spec.ts'],
+    // First-time compilation of lazily loaded views (Element Plus, charts) can exceed the 5 s default.
+    testTimeout: 20000
   }
 })

@@ -61,6 +61,17 @@ describe('stores/app — shell state (T03)', () => {
     expect(app.mobileOpen).toBe(false)
   })
 
+  // Regression (self-check 2026-11-30): the drawer state must also be cleared by the resize handler
+  // synchronously, not only by the watcher on the next flush.
+  it('mobile: the drawer is closed immediately when the width returns to desktop', () => {
+    const app = useAppStore()
+    app.setViewportWidth(390)
+    app.toggleSidebar()
+    expect(app.mobileOpen).toBe(true)
+    app.setViewportWidth(1440)
+    expect(app.mobileOpen).toBe(false)
+  })
+
   it('remembers expanded menu groups', () => {
     const app = useAppStore()
     app.toggleGroup('crm')

@@ -1,11 +1,11 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 /**
  * T07 — Dashboard (views/dashboard/DashboardView.vue).
  * Each widget loads independently with its own Loading / Empty / Error state.
  * Range switch (7/30/90) re-queries overview + trend; other widgets load once and can be retried
  * individually. URL ?range= is synced. Prototype: pages-dashboard.js.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Inbox, RefreshCw } from 'lucide-vue-next'
@@ -23,11 +23,12 @@ import DashboardKpiRows from '@/components/dashboard/DashboardKpiRows.vue'
 import FollowupPanel from '@/components/dashboard/FollowupPanel.vue'
 import { useAsync } from '@/composables/useAsync'
 import { useQuerySync } from '@/composables/useQuerySync'
+import { fmtLongDate } from '@/utils/format'
 import { dashboardApi } from '@/api/modules/dashboard'
 import type { DonutItem } from '@/components/charts/options'
 import type { FunnelRow } from '@/components/charts/options'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 
 // --- URL query sync ---
@@ -109,7 +110,7 @@ function onFunnelSelect(row: FunnelRow): void {
 }
 function onActivityClick(item: FeedItem): void { void router.push(item.route) }
 
-const todayDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }))
+const todayDate = computed(() => fmtLongDate(new Date(), locale.value))
 </script>
 
 <template>
@@ -135,8 +136,7 @@ const todayDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', 
       <Inbox :size="16" aria-hidden="true" />
       <span>
         <strong>{{ pendAsync.data.value.count }}</strong>
-        {{ t('dashboard.pendingReply', pendAsync.data.value.count) }}
-        {{ t('dashboard.followupApprovalNote') }}
+        {{ t('dashboard.pendingReplyAlert', { count: pendAsync.data.value.count }, pendAsync.data.value.count) }}
       </span>
       <button type="button" class="dash-alert__link" @click="nav('/email/inbox?handled=false')">
         {{ t('dashboard.pendingOpen') }}
@@ -147,6 +147,10 @@ const todayDate = ref(new Date().toLocaleDateString('en-US', { weekday: 'long', 
     <div v-if="ovAsync.loading.value" class="card dash-loading"><LoadingState :lines="2" /></div>
     <div v-else-if="ovAsync.error.value" class="card dash-loading">
       <ErrorState :error="ovAsync.error.value" :on-retry="() => ovAsync.run(Number(validRange))" />
+    </div>
+    <!-- No companies at all: every counter would be 0 — say so instead of drawing 9 zero cards (prototype). -->
+    <div v-else-if="ovAsync.data.value && !ovAsync.data.value.totalCompanies" class="card dash-loading">
+      <EmptyState :title="t('dashboard.kpiEmpty')" :description="t('dashboard.trendEmptyDesc')" :action-text="t('dashboard.trendEmptyAction')" :on-action="() => nav('/lead-generation/search')" />
     </div>
     <DashboardKpiRows v-else-if="ovAsync.data.value" :data="ovAsync.data.value" @navigate="nav" />
 

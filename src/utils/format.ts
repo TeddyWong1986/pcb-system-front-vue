@@ -21,6 +21,18 @@ export function fmtTimeOnly(value?: string | number | Date | null): string {
   return d.isValid() ? d.format('HH:mm') : DASH
 }
 
+/** "Monday, November 30, 2026" / "2026年11月30日星期一" — dates follow the UI language. */
+export function fmtLongDate(value: string | number | Date, locale: string): string {
+  const d = dayjs(value)
+  if (!d.isValid()) return DASH
+  return new Intl.DateTimeFormat(locale === 'zh-CN' ? 'zh-CN' : 'en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  }).format(d.toDate())
+}
+
 export function fmtNumber(value?: number | null): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return DASH
   return value.toLocaleString('en-US')

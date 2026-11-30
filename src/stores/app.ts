@@ -38,6 +38,8 @@ export const useAppStore = defineStore('app', () => {
 
   function setViewportWidth(width: number): void {
     viewportWidth.value = width
+    // Returning to the desktop layout closes the tablet overlay / mobile drawer right away.
+    if (layoutModeFor(width) === 'desktop') mobileOpen.value = false
   }
 
   // ----- Sidebar -----

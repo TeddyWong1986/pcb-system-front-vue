@@ -106,9 +106,11 @@ function activate(): void {
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 .stat__hint {
   display: inline-flex;
+  flex: none;
   color: var(--pcb-text-muted);
 }
 .stat__icon {
