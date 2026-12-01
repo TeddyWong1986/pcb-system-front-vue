@@ -313,7 +313,7 @@ describe('Lead Generation import (T08)', () => {
     const res = await api.importRawRecord(fresh.rawId)
     expect(res.outcome).toBe('SENT_TO_REVIEW')
     expect(res.similarCompanyId).toBe(similar.id)
-    expect(db.data.companies.length).toBe(86) // nothing was created or merged
+    expect(db.data.companies.length).toBe(95) // nothing was created or merged (86 core + 9 seeded by T09)
     const again = await api.importRawRecord(fresh.rawId)
     expect(again.outcome).toBe('ALREADY_IN_REVIEW')
   })

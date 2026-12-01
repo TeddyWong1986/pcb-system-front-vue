@@ -5,10 +5,12 @@ import enCommon from './locales/en/common'
 import enMenu from './locales/en/menu'
 import enDashboard from './locales/en/dashboard'
 import enLeadgen from './locales/en/leadgen'
+import enDatacenter from './locales/en/datacenter'
 import zhCNCommon from './locales/zh-CN/common'
 import zhCNMenu from './locales/zh-CN/menu'
 import zhCNDashboard from './locales/zh-CN/dashboard'
 import zhCNLeadgen from './locales/zh-CN/leadgen'
+import zhCNDatacenter from './locales/zh-CN/datacenter'
 
 export const SUPPORTED_LOCALES = [
   { value: 'en', label: 'English' },
@@ -26,8 +28,8 @@ function storedLocale(): AppLocale {
 }
 
 export const messages = {
-  en: { ...enCommon, ...enMenu, ...enDashboard, ...enLeadgen },
-  'zh-CN': { ...zhCNCommon, ...zhCNMenu, ...zhCNDashboard, ...zhCNLeadgen }
+  en: { ...enCommon, ...enMenu, ...enDashboard, ...enLeadgen, ...enDatacenter },
+  'zh-CN': { ...zhCNCommon, ...zhCNMenu, ...zhCNDashboard, ...zhCNLeadgen, ...zhCNDatacenter }
 }
 
 const i18n = createI18n({

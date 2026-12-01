@@ -7,6 +7,7 @@
  */
 import type { MockRouter } from '../adapter'
 import { registerAuthHandlers } from './auth'
+import { registerDatacenterHandlers } from './datacenter'
 import { registerCoreHandlers } from './core'
 import { registerDashboardHandlers } from './dashboard'
 import { registerLeadgenHandlers } from './leadgen'
@@ -16,6 +17,9 @@ export function registerHandlers(router: MockRouter): void {
   registerAuthHandlers(router)
   // T07: Dashboard endpoints and activities feed
   registerDashboardHandlers(router)
+  // T09: Data Center owns the raw-record + import-batch endpoints (full import pipeline) and
+  // registers before T08 so its richer views win over the T08 minimal placeholders.
+  registerDatacenterHandlers(router)
   // T08: sources, searches, crawl tasks, raw records, imports
   registerLeadgenHandlers(router)
 }

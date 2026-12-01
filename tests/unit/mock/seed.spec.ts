@@ -89,7 +89,7 @@ describe('mock/seed/core — prototype parity (T02)', () => {
     expect(all.archived).toEqual([])
     // T08: S/T/R/C are the leadgen counters (5 seeded searches, 6 tasks, 164 results, 146 new
     // candidates); R is shared with file imports. IMP counts import batches (starts at 0).
-    expect(all.seq).toEqual({ company: 1086, email: 169, task: 38, S: 5, T: 6, R: 164, C: 146, IMP: 0 })
+    expect(all.seq).toEqual({ company: 1086, email: 169, task: 38, S: 5, T: 6, R: 181, C: 146, IMP: 0, DR: 4, I: 4 })
   })
 
   it('T08: seeds the demo search history like the prototype', () => {
@@ -98,7 +98,7 @@ describe('mock/seed/core — prototype parity (T02)', () => {
     expect(lg.searches).toHaveLength(5)
     expect(lg.ctasks).toHaveLength(6)
     expect(lg.results).toHaveLength(164)
-    expect(lg.raws).toHaveLength(164)
+    expect(lg.raws).toHaveLength(181) // 164 search rows + 17 file-import rows (T09)
     expect(lg.sources).toHaveLength(6)
     expect(lg.searches.every((s) => s.id.startsWith('S-'))).toBe(true)
     expect(lg.ctasks.every((t) => t.id.startsWith('T-'))).toBe(true)

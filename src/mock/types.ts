@@ -3,7 +3,30 @@
  * records, not API VOs — handlers map them to the response shapes in src/types.
  * Later tasks add their collections to `MockData` (and bump MOCK_SCHEMA_VERSION in db.ts).
  */
-import type { FollowupTaskState, InboundKind, LeadGrade, LeadStatus, ProcessingStatus, SmtpStatus, SourceCapability, SourceType } from '@/types'
+import type {
+  DuplicateAction,
+  DuplicateCaseStatus,
+  DuplicateCaseType,
+  DuplicateEvidence,
+  FollowupTaskState,
+  ImportBatchStatus,
+  ImportBatchType,
+  ImportRowOutcome,
+  InboundKind,
+  LeadGrade,
+  LeadStatus,
+  NormalizeChange,
+  NormalizeIssue,
+  NormalizeRules,
+  NormalizedFields,
+  ProcessingStatus,
+  RawEvent,
+  RawOriginal,
+  RejectionInfo,
+  SmtpStatus,
+  SourceCapability,
+  SourceType
+} from '@/types'
 
 /** Stored grade: null = not graded yet (shown as UNKNOWN). */
 export type StoredGrade = Exclude<LeadGrade, 'UNKNOWN'> | null
@@ -25,8 +48,33 @@ export interface MockCompany {
   lastContactAt: string | null
   nextFollowupAt: string | null
   completeness: number
+  industry?: string | null
   archivedAt?: string
   archivedBy?: string
+  /** T09: company this record was merged into (archived, never deleted). */
+  mergedInto?: number
+  /** T09: contact email/phone used by the duplicate review comparison. */
+  email?: string | null
+  phone?: string | null
+  /** T09: raw records linked to this company (first import + additional sources). */
+  rawIds?: string[]
+  extraSources?: MockSourceLink[]
+  history?: MockCompanyEvent[]
+}
+
+/** One additional source found for an existing company (T09 import pipeline). */
+export interface MockSourceLink {
+  rawId?: string
+  companyId?: number
+  source: string
+  at: number
+  how: string
+}
+
+export interface MockCompanyEvent {
+  at: number
+  event: string
+  changes?: { field: string; before: unknown; after: unknown }[]
 }
 
 export interface MockOutboundEmail {
@@ -163,9 +211,9 @@ export interface MockSearchResult {
 
 export interface MockRawRecord {
   id: string
-  resultId: string
-  taskId: string
-  searchId: string
+  resultId: string | null
+  taskId: string | null
+  searchId: string | null
   provider: string | null
   sourceType: string
   sourceUrl: string
@@ -176,6 +224,13 @@ export interface MockRawRecord {
   idempotencyKey: string
   processingStatus: ProcessingStatus | 'RAW'
   payload: Record<string, unknown>
+  /** T09: import batch this record came from (file imports only). */
+  importId?: string | null
+  /** T09: original values exactly as received (never overwritten by normalization). */
+  original?: RawOriginal
+  history?: RawEvent[]
+  rejection?: RejectionInfo | null
+  companyId?: number | null
 }
 
 export interface MockTaskLog {
@@ -211,6 +266,99 @@ export interface MockData {
   tasks: MockTask[]
   /** T08: sources, searches, crawl tasks, results, raw records, logs, import batches. */
   leadgen: LeadgenData
+  /** T09: normalized versions, duplicate review cases, import batches, "not a duplicate" memory. */
+  datacenter: DatacenterData
   /** Id counters per entity prefix, so new ids continue after a reload (prototype `M._seq`). */
   seq: Record<string, number>
+}
+
+// ---------- Data Center (T09; prototype mock-datacenter.js internal records) ----------
+
+/** Normalized layer of one raw record. One record per raw id; a re-run replaces it. */
+export interface MockNormalized {
+  rawId: string
+  version: number
+  ruleVersion: string
+  normalizedAt: number
+  status: 'CLEANED' | 'FAILED'
+  fields: NormalizedFields
+  issues: NormalizeIssue[]
+  changes: NormalizeChange[]
+  rules: NormalizeRules
+  /** Manual corrections (field → value); re-normalization starts from these. */
+  overrides: Record<string, string>
+  manual: { at: number; by: string; note: string; fields: string[] }[]
+}
+
+/** Duplicate Review case (prototype `DR-####`). Never resolved automatically. */
+export interface DupCase {
+  id: string
+  type: DuplicateCaseType
+  status: DuplicateCaseStatus
+  createdAt: number
+  detectedBy: string
+  /** Side A is always a CRM company; side B is a company or an incoming raw record. */
+  aCompanyId: number
+  b: { kind: 'COMPANY'; companyId: number } | { kind: 'RAW'; rawId: string }
+  evidence: DuplicateEvidence[]
+  score: number
+  decision: null | {
+    action: DuplicateAction
+    at: number
+    by: string
+    note: string | null
+    fields: Record<string, string> | null
+    result?: { companyId?: number; createdCompanyId?: number; archivedCompanyId?: number; changes?: NormalizeChange[] }
+    /** Idempotency key of the resolving request. */
+    key?: string | null
+    /** Frozen comparison at decision time (companies may be merged/archived later). */
+    snapshot: { a: unknown; b: unknown }
+  }
+}
+
+export interface ImportBatchRow {
+  row: number
+  rawId: string
+  label: string
+  outcome: ImportRowOutcome
+  message: string
+  companyId?: number | null
+  caseId?: string | null
+  /** Original CSV values, kept so failed rows can be downloaded. */
+  values?: Record<string, string>
+}
+
+export interface ImportBatch {
+  id: string
+  type: ImportBatchType
+  label: string
+  fileName: string | null
+  entity: string
+  source: string | null
+  license: string | null
+  delimiter: string | null
+  encoding: string | null
+  total: number
+  processed: number
+  created: number
+  linked: number
+  review: number
+  skipped: number
+  failed: number
+  status: ImportBatchStatus
+  fileError: string | null
+  createdAt: number
+  finishedAt: number | null
+  rows: ImportBatchRow[]
+  by: string
+  /** Idempotency key of the client request (TBD-24). */
+  key: string | null
+}
+
+export interface DatacenterData {
+  norms: Record<string, MockNormalized>
+  cases: DupCase[]
+  batches: ImportBatch[]
+  /** Pairs remembered as "not a duplicate" — they are skipped by later scans. */
+  notDup: string[]
 }

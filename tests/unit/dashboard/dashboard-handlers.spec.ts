@@ -79,9 +79,9 @@ describe('Dashboard mock handlers', () => {
     }
   })
 
-  it('V-T07-004: totalCompanies matches the seed count (86 companies)', () => {
+  it('V-T07-004: totalCompanies matches the seed count (95 companies after the T09 Data Center seed)', () => {
     const res = call(router, '/dashboard/overview', { days: '30' }) as { data: Record<string, unknown> }
-    expect(res.data.totalCompanies).toBe(86)
+    expect(res.data.totalCompanies).toBe(95)
   })
 
   // --- /dashboard/leads-trend ---
@@ -107,7 +107,7 @@ describe('Dashboard mock handlers', () => {
     const items = res.data.items as Array<{ count: number }>
     const sum = items.reduce((s, i) => s + i.count, 0)
     expect(sum).toBe(res.data.total as number)
-    expect(res.data.total as number).toBe(86)
+    expect(res.data.total as number).toBe(95)
   })
 
   // --- /dashboard/source-stats ---
@@ -120,7 +120,7 @@ describe('Dashboard mock handlers', () => {
 
   it('V-T07-009: source-stats total equals company count', () => {
     const res = call(router, '/dashboard/source-stats') as { data: Record<string, unknown> }
-    expect(res.data.total as number).toBe(86)
+    expect(res.data.total as number).toBe(95)
   })
 
   // --- /dashboard/grade-stats ---
@@ -129,7 +129,7 @@ describe('Dashboard mock handlers', () => {
     const items = res.data.items as Array<{ count: number }>
     const sum = items.reduce((s, i) => s + i.count, 0)
     expect(sum).toBe(res.data.total as number)
-    expect(res.data.total as number).toBe(86)
+    expect(res.data.total as number).toBe(95)
   })
 
   // --- /dashboard/conversion ---
@@ -151,7 +151,7 @@ describe('Dashboard mock handlers', () => {
     const stages = res.data.stages as Array<{ count: number }>
     const excluded = res.data.excluded as number
     // The first stage count + excluded should not exceed total companies
-    expect(stages[0].count + excluded).toBeLessThanOrEqual(86)
+    expect(stages[0].count + excluded).toBeLessThanOrEqual(95)
   })
 
   // --- /dashboard/followup-stats ---
@@ -242,7 +242,7 @@ describe('Dashboard mock handlers', () => {
       mockControls.forceEmpty = true
       expect((call(router, '/dashboard/overview') as { data: { totalCompanies: number } }).data.totalCompanies).toBe(0)
       mockControls.forceEmpty = false
-      expect((call(router, '/dashboard/overview') as { data: { totalCompanies: number } }).data.totalCompanies).toBe(86)
+      expect((call(router, '/dashboard/overview') as { data: { totalCompanies: number } }).data.totalCompanies).toBe(95)
     })
   })
 })

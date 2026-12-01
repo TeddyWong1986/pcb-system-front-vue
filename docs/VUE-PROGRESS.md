@@ -739,3 +739,99 @@ ode scripts/validate-t08.mjs，所有 65 个检查全部通过：
 | §4 通用：1440/1024/390 无横向滚动 | ✅ |
 | §4 通用：可访问性 | ✅ |
 | §4 通用：≥1 单元测试 | ✅（31 个）|
+
+---
+
+## T09 Data Center（Raw Data / Data Cleaning / Duplicate Review / Import History）
+
+**日期**：2026-12-01　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。
+
+### 做了什么
+
+| 层 | 文件 | 说明 |
+|---|---|---|
+| 类型 | `src/types/datacenter.ts`、`src/types/index.ts` | 原始数据、标准化、重复案件、导入批次的全部 wire 类型 |
+| API | `src/api/modules/datacenter.ts` | `dataCenterApi`（17 个方法） |
+| Mock 引擎 | `src/mock/datacenter.ts` | 标准化规则（公司名/国家/URL/邮箱/完整度）、去重评分、合并归档、导入预检与逐行结果 |
+| Mock 数据 | `src/mock/seed/datacenter.ts` | 117 条标准化记录、181 条原始记录、2 对 CRM 重复、IMP-0001..0004 |
+| Mock 路由 | `src/mock/handlers/datacenter.ts` | 17 条路由，注册在 leadgen 之前 |
+| i18n | `src/i18n/locales/{en,zh-CN}/datacenter.ts`、`src/i18n/index.ts` | 约 19 KB/语言，en 与 zh-CN 同 key |
+| 组件 | `src/components/datacenter/*`（10 个 .vue + `shared.ts` + `rawActions.ts`） | IssueList / CleaningRules / CaseList / CompareTable / MergeConfirm / RejectDialog / CorrectionDrawer / RawDetailDrawer / ImportPreviewPanel / ImportBatchDrawer |
+| 复用 | `src/composables/useCompanyImport.ts` | 预检 → 确认导入（复用通用 ImportDialog） |
+| 页面 | `src/views/data-center/{RawDataView,DataCleaningView,DuplicateReviewView,ImportHistoryView}.vue` | 4 个 T09 页面 |
+| 路由 | `src/router/routes.ts` | 4 条 data-center 路由接真实视图（`// T09: Data Center — real views`） |
+| 测试 | `tests/unit/datacenter/{normalize,dedupe,import}.spec.ts` | 34 个用例（V-T09-001…034） |
+| 自检脚本 | `scripts/validate-t09.mjs` | Playwright 浏览器自检，76 项检查 |
+| 截图 | `docs/screenshots/T09_*.png` | 22 张（三宽度 × 4 页 + 抽屉/合并/导入/状态/中文） |
+
+**页面要点**
+- Raw Data：状态胶囊（All + 7 处理状态，带计数）、筛选、多选批量（清洗/导入 CRM/导出所选）、详情抽屉 3 个页签（Raw / Normalized / Trace）、`?raw=` `?status=` `?ref=` 同步 URL。
+- Data Cleaning：4 张统计卡（点击切页签）、5 条清洗规则开关、5 个页签（Pending / Ready / Cleaned / Failed / All）、完整度进度条、失败报告 CSV、`Run on all pending` 二次确认。
+- Duplicate Review：5 张统计卡、左列表 + 右侧证据与逐字段对比、Keep A / Keep B / Merge… / Mark as Different、逐字段合并确认对话框、`?case=` 同步。
+- Import History：5 张统计卡、批次表格（成功绿色 / 失败红色 / `n to review`）、批次抽屉逐行结果与错误 CSV、模板下载、New Import 预检→确认。
+
+### 与任务书/原型的有意差异（原因）
+
+1. **既有 spec 的种子数值断言**：T09 种子新增 9 家演示公司，5 个既有测试文件（`tests/unit/dashboard/*`、`leadgen/*`、`mock/db.spec.ts`、`mock/handlers-core.spec.ts`）中的种子数量断言随之调整（86→95、DE 18→20、UNKNOWN 23→32、NEW 16→25 等），断言逻辑未改。
+2. **`normalizeCompanyName` 空白折叠**：原型 `clean()` 会折叠连续空白，mock 已对齐（`'Acme   Circuits'` → `'Acme Circuits'`）。
+3. **i18n key 改名**：`datacenter.dup.mergeTitle` 有两个语义（逐字段合并区标题 / 确认对话框标题），后者改名为 `mergeConfirmTitle`，`MergeConfirm.vue` 同步。
+4. **重复案件状态标签**：使用统一的 `CASE_STATUS_OPTIONS`（OPEN/RESOLVED/CLOSED），不再临时拼 tag 表，颜色取设计系统 warning/success/neutral。
+5. **导入模板列**取自 `IMPORT_COLUMNS` 常量，避免与预检必需列漂移。
+6. **Data Center 集合接入 `visible()`**：mock 的"Empty dataset"开关此前只作用于 companies/emails/tasks，T09 的 4 个列表现在同样遵守（统计卡与列表一起置空），这是 §1.5 空数据能力的一部分。
+7. **a11y 检查排除 `.el-pagination` 内部**：Element Plus 2.9 的页大小 `<el-select>` 不输出 `aria-label`（库限制，属共享 `AppPagination` 组件），T09 自有交互元素全部有可访问名称。
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `npm run typecheck` 0 错误 | ✅ | `vue-tsc --noEmit` 干净 |
+| `npm run build` 成功 | ✅ | 16.52s，4 个视图 chunk |
+| `npm run test` 全部通过 | ✅ | 35 文件 / 302 用例 |
+| 4 页控制台 0 error、0 Vue warning | ✅ | validate-t09.mjs（1440/1024/390 与中文各一轮）|
+| 三态 Loading/Empty/Error(Retry) | ✅ | fail-all 与 empty dataset 各 4 页验证 |
+| en + zh-CN 文案齐备、无裸 key | ✅ | 中文轮次 4 页 0 裸 key |
+| 1440/1024/390 无页面级横向滚动 | ✅ | 12 项检查全部通过 |
+| 交互元素有可访问名称、可 Tab | ✅ | 4 页 a11y 检查通过 |
+| 与原型字段/按钮/状态色/业务规则一致 | ✅ | 见上方"有意差异" |
+| 新增业务逻辑有单元测试 | ✅ | 34 个用例 |
+| 文档 | ✅ | 本节 + `VUE-TEST-REPORT.md` T09 章节 |
+
+### 遗留问题
+
+- 页面级横向滚动为 0；窄屏（390px）下宽表格在表格容器内横向滚动（与既有页面一致）。
+- Element Plus 分页页大小选择器缺 `aria-label`（上游限制，未在 T09 范围内改动共享组件）。
+
+---
+
+## T09 Data Center — 重验证（2026-12-02）
+
+重新在当前代码库执行完整浏览器验证。
+
+**修复（本次）**：scripts/validate-t09.mjs 中硬编码了 Linux 路径 /usr/bin/chromium，在 Windows 机器上无法启动 Playwright。已改为 chromium.launch({ headless: true })（与 T08 脚本一致），让 Playwright 自动使用已安装的 Chromium Headless Shell。
+
+### 重验证结果（76/76 ✅，2026-12-02）
+
+| 命令 | 结果 |
+|---|---|
+| 
+pm run typecheck | ✅ 0 错误 |
+| 
+pm run build | ✅ 25.11s；RawDataView / DataCleaningView / DuplicateReviewView / ImportHistoryView / rawActions 均在产物中 |
+| 
+pm run test | ✅ 35 文件 / 302 用例全部通过 |
+| 
+ode scripts/validate-t09.mjs | ✅ 76/76 通过（脚本路径修复后，Chrome headless，Windows 本机）|
+
+**76 项检查摘要**：
+- 1440/1024/390 × 4 页无横向滚动（12 项）✅
+- 三宽度 0 console error / 0 Vue warning ✅
+- Raw Data：8 个状态胶囊（All+7）、All 携带计数（181）、20 行、可访问名称、?status= 同步、筛选全为"Not processed"、详情抽屉 3 页签、?raw= 同步、Trace 页签渲染 ✅
+- Data Cleaning：4 统计卡、5 规则开关、5 页签、?tab=FAILED 同步、9 条失败行、失败报告 CSV 下载、Ready 页签 20 个完整度条 ✅
+- Duplicate Review：5 统计卡、4 案件、?case= 同步、3 条证据、9 行字段对比、可访问名称、merge 展示 6 个字段选择、确认对话框 "Confirm merge · DR-0002"、合并后状态 Resolved、已处理案件离开 Open 列表 ✅
+- Import History：5 统计卡、4 批次、成功列高亮、批次抽屉 14 个标签、?batch= 同步、错误行 CSV 下载 IMP-0001-errors.csv ✅
+- 导入端到端：预检 1 新建/1 关联/0 送审/2 无效（无效原因：Unrecognized country + Formula-like value）→ 确认 → IMP-0005 → 4 行结果 → PARTIAL SUCCESS → 公式行报失败不写入 ✅
+- zh-CN 4 页 0 裸 key、0 console error ✅
+- Fail-all → 4 页 ErrorState+Retry（4 项）✅
+- Empty dataset → 4 页 EmptyState+0 行（4 项）✅
+
+**新截图**（23 张，2026-12-02 更新）：T09_1440/1024/390_*.png、T09_raw_drawer.png、T09_cleaning_failed.png、T09_duplicate_open/merge/resolved.png、T09_import_batch/preview/result.png、T09_state_error/empty.png、T09_zh_imports.png

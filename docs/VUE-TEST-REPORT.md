@@ -353,3 +353,77 @@ ode scripts/check-t08-a11y.mjs，共 76 个检查，全部通过。
 | V-T08-R05 | npm run test 268/268 通过 | ✅ | |
 | V-T08-R06 | npm run typecheck 0 错误 | ✅ | |
 | V-T08-R07 | npm run build 成功 | ✅ | GlobalSearchView 38.91 kB |
+
+---
+
+## T09 Data Center — 测试报告（2026-12-01）
+
+### 1. 命令与结果
+
+| 命令 | 结果 |
+|---|---|
+| `npx vue-tsc --noEmit -p tsconfig.json` | **0 错误** |
+| `npx vite build` | **成功** 16.52s（`RawDataView` / `DataCleaningView` / `DuplicateReviewView` / `ImportHistoryView` / `rawActions` / `useCompanyImport` chunk 均在产物中） |
+| `npx vitest run` | **35 文件 / 302 用例全部通过**（原 32 文件/268 + 新增 3 文件/34） |
+| `node scripts/validate-t09.mjs` | **76/76 检查通过**（Chrome headless，1440 / 1024 / 390 + zh-CN + 三态） |
+
+### 2. 单元测试（V-T09-001 … 034）
+
+| 文件 | 用例 | 覆盖 |
+|---|---|---|
+| `tests/unit/datacenter/normalize.spec.ts` | V-T09-001…019（19） | 公司名（去空白/标题化/法人形式拆分/规则关闭只 trim）、`normKey`、国家（别名/ISO/未知→错误+建议不自动套用）、URL（补 https / 去 www / SSRF 拒绝 IP+localhost / ftp 与无点域名 warning）、邮箱（小写 VALID / 无效不修复 / FREEMAIL / DOMAIN_MISMATCH）、公式注入（`isFormulaLike`、含公式单元格的行 FAILED）、完整记录 CLEANED 且电话归一 `+49301234567`、未知国家 FAILED + suggestion |
+| `tests/unit/datacenter/dedupe.spec.ts` | V-T09-020…026（7） | 同名同国 55（strong + DOMAIN_DIFF）、同名异国 20（不 suspect）、域名根 25 + 名称 20 = 45 达阈值、同电话 20、邮箱域=对方网站域 45（strong）、FREEMAIL 不作域名证据、分数上限 99 |
+| `tests/unit/datacenter/import.spec.ts` | V-T09-027…034（8） | 预检 1 create / 1 link / 2 invalid（行号 [4,5]）、导入后 success+duplicates+failed+skipped === total 且 PARTIAL_SUCCESS、逐行结果 `['CREATED','LINKED','FAILED','FAILED']`、失败行不建公司、缺少 source/licence/必需列 → 400、CRM_PAIR MERGE → RESOLVED + B 归档 + 联系人累加、二次 resolve 409 / 同 key 重放成功、非法合并字段 400、已导入记录 `correctNormalized` → 409 |
+
+### 3. 浏览器自检（validate-t09.mjs，76 项）
+
+| 分组 | 检查项 | 结果 |
+|---|---|---|
+| 三宽度 | 1440 / 1024 / 390 × 4 页 = 12 项"无页面级横向滚动" | ✅ |
+| 控制台 | 三宽度各 0 console error / 0 Vue warning；中文轮 0/0；1440 全流程 0/0 | ✅ |
+| Raw Data | 8 个状态胶囊、All 带计数 181、20 行、可访问名称、`?status=` 同步、筛选结果全部"Not processed"、抽屉 3 页签、`?raw=` 同步、Trace 页签渲染关联与处理历史 | ✅ |
+| Data Cleaning | 4 统计卡、5 规则开关、5 页签、`?tab=FAILED` 同步、9 条失败记录带原因、失败报告 CSV 下载、Ready 页签 20 个完整度条 | ✅ |
+| Duplicate Review | 5 统计卡、4 案件、`?case=` 同步、3 条证据、9 行字段对比、可访问名称、逐字段合并 6 个选择、确认对话框 `Confirm merge · DR-0002`、合并后状态 Resolved、已处理案件离开 Open 列表 | ✅ |
+| Import History | 5 统计卡、4 批次、成功列高亮、批次抽屉逐行结果（14 个标签）、`?batch=` 同步、错误 CSV 下载 `IMP-0001-errors.csv` | ✅ |
+| 导入端到端 | 新建导入对话框 → 上传 4 行 CSV → 预检 **1 新建 / 1 关联 / 0 送审 / 2 无效**（无效原因 Unrecognized country、Formula-like value）→ 确认 → 打开 IMP-0005 → 4 行逐行结果 → **Partial success** → 公式行被拒绝写入 | ✅ |
+| i18n | zh-CN 4 页 0 裸 key、0 console error（截图 `T09_zh_imports.png`） | ✅ |
+| 三态 | `Fail all requests` 4 页均出现 ErrorState + Retry；`Empty dataset` 4 页均出现 EmptyState 且 0 行 | ✅ |
+
+### 4. 完成标准对照
+
+| 完成标准 | 结果 | 证据 |
+|---|---|---|
+| 导入含重复/格式错误/公式单元格的 CSV，结果分为新建/关联/送审/跳过/失败，计数与原型一致 | ✅ | 浏览器端 IMP-0005：预检 1/1/0/2，批次 Partial success（Created 1 / Linked 1 / Failed 2），逐行 Created / Linked to existing / Failed（Unrecognized country）/ Failed（Formula-like value）；单测 V-T09-027/028 |
+| 合并后被合并公司出现在归档中，联系人数量正确转移 | ✅ | 单测 V-T09-031：B 进入 `archived`（`mergedInto=A`、`archivedBy` 含案件号）、`kept.contacts = a.contacts + b.contacts`、companies 不再含 B；浏览器端 DR-0002 合并后状态 Resolved 并离开 Open 列表 |
+| 单元测试：标准化函数（域名、国家、公司名）、去重评分 | ✅ | normalize.spec.ts（19）+ dedupe.spec.ts（7） |
+
+### 5. 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| "Empty dataset" 对 Data Center 4 个列表无效（行仍在） | `src/mock/datacenter.ts` 的 rawPage / normalizedPage / duplicatePage / importPage 改用 `visible(...)` |
+| 自检脚本首次运行无浏览器 | `chromium.launch({ executablePath: '/usr/bin/chromium' })` |
+| 详情抽屉与更正抽屉共用 `.detail-drawer` 类导致选择器歧义（脚本侧） | 断言改用 `.el-drawer.open` |
+| a11y 判定未计入 `<label for>` 关联（脚本侧误报） | 检查器加入 `labels` / 占位符 / 祖先 `aria-label`，并排除 Element Plus 分页内部 |
+
+### 6. 截图
+
+`docs/screenshots/`：`T09_{1440,1024,390}_{raw,cleaning,duplicates,imports}.png`、`T09_raw_drawer.png`、`T09_cleaning_failed.png`、`T09_duplicate_open.png`、`T09_duplicate_merge.png`、`T09_duplicate_resolved.png`、`T09_import_batch.png`、`T09_import_preview.png`、`T09_import_result.png`、`T09_zh_imports.png`、`T09_state_error.png`、`T09_state_empty.png`。
+
+---
+
+## T09 Data Center — 重验证（2026-12-02）
+
+| 编号 | 用例 | 结果 | 备注 |
+|---|---|---|---|
+| V-T09-R01 | validate-t09.mjs 76/76（2026-12-02 重跑，Windows 本机） | ✅ | 修复脚本硬编码 /usr/bin/chromium 路径 |
+| V-T09-R02 | npm run typecheck 0 错误 | ✅ | |
+| V-T09-R03 | npm run build 成功（25.11s） | ✅ | |
+| V-T09-R04 | npm run test 302/302 通过 | ✅ | |
+| V-T09-R05 | 导入预检：1 新建/1 关联/0 送审/2 无效（Unrecognized country + Formula-like value） | ✅ | 完成标准 1 |
+| V-T09-R06 | 确认导入后 IMP-0005 生成，4 行结果，PARTIAL SUCCESS | ✅ | 完成标准 1 |
+| V-T09-R07 | 公式行报 Failed，不写入 CRM | ✅ | 完成标准 1 |
+| V-T09-R08 | 合并后 DR-0002 状态 Resolved，离开 Open 列表 | ✅ | 完成标准 2 |
+| V-T09-R09 | zh-CN 4 页 0 裸 key | ✅ | |
+| V-T09-R10 | Fail-all 4 页各自 ErrorState+Retry | ✅ | §4 通用标准 3 |
+| V-T09-R11 | Empty dataset 4 页各自 EmptyState | ✅ | §4 通用标准 3 |

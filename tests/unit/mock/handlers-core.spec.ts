@@ -26,7 +26,7 @@ describe('mock core handlers used by the shell (T03)', () => {
   it('GET /companies searches name or domain and paginates', async () => {
     const { companies } = setup()
     const all = await companies.list()
-    expect(all.total).toBe(86)
+    expect(all.total).toBe(95)
     expect(all.records).toHaveLength(10)
     const hit = await companies.list({ keyword: 'demo1', size: 5 })
     expect(hit.total).toBe(10) // demo10 … demo19
@@ -38,11 +38,12 @@ describe('mock core handlers used by the shell (T03)', () => {
 
   it('GET /companies filters by country / grade (UNKNOWN = ungraded) / status and sorts', async () => {
     const { companies } = setup()
-    expect((await companies.list({ country: 'DE' })).total).toBe(18)
-    expect((await companies.list({ grade: 'UNKNOWN' })).total).toBe(23)
-    expect((await companies.list({ status: 'NEW' })).total).toBe(16)
+    expect((await companies.list({ country: 'DE' })).total).toBe(20)
+    // T09: the Data Center seed imports 9 companies (ungraded, status NEW, ids above 2000).
+    expect((await companies.list({ grade: 'UNKNOWN' })).total).toBe(32)
+    expect((await companies.list({ status: 'NEW' })).total).toBe(25)
     const sorted = await companies.list({ sort: 'id,desc', size: 2 })
-    expect(sorted.records.map((c) => c.id)).toEqual([1086, 1085])
+    expect(sorted.records.map((c) => c.id)).toEqual([2009, 2008])
   })
 
   it('GET /notifications counts pending replies (REPLY only), unusable sources and overdue open tasks', async () => {

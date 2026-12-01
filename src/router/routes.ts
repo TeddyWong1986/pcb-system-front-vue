@@ -72,10 +72,19 @@ export const PAGES: PageDef[] = [
     component: () => import('@/views/lead-generation/DataSourcesView.vue')
   }),
 
-  p('rawData', '/data-center/raw', 'dataCenter', 4, 'T09'),
-  p('dataCleaning', '/data-center/cleaning', 'dataCenter', 4, 'T09'),
-  p('duplicateReview', '/data-center/duplicates', 'dataCenter', 4, 'T09'),
-  p('importHistory', '/data-center/imports', 'dataCenter', 4, 'T09'),
+  // T09: Data Center — real views
+  p('rawData', '/data-center/raw', 'dataCenter', 4, 'T09', {
+    component: () => import('@/views/data-center/RawDataView.vue')
+  }),
+  p('dataCleaning', '/data-center/cleaning', 'dataCenter', 4, 'T09', {
+    component: () => import('@/views/data-center/DataCleaningView.vue')
+  }),
+  p('duplicateReview', '/data-center/duplicates', 'dataCenter', 4, 'T09', {
+    component: () => import('@/views/data-center/DuplicateReviewView.vue')
+  }),
+  p('importHistory', '/data-center/imports', 'dataCenter', 4, 'T09', {
+    component: () => import('@/views/data-center/ImportHistoryView.vue')
+  }),
 
   p('companies', '/crm/companies', 'crm', 5, 'T10'),
   // Detail page: not in the sidebar (highlights Companies), not cached.

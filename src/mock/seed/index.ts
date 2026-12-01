@@ -5,6 +5,7 @@
 import type { MockData } from '../types'
 import { buildLeadgenSeed } from '../leadgen'
 import { seedCore } from './core'
+import { seedDatacenter } from './datacenter'
 
 export function seedAll(now: number = Date.now()): MockData {
   const core = seedCore(now)
@@ -12,12 +13,13 @@ export function seedAll(now: number = Date.now()): MockData {
   /* buildLeadgenSeed advances the S/T/R/C id counters in `lgSeq` while it replays the demo history. */
   const lgSeq: Record<string, number> = {}
   const leadgen = buildLeadgenSeed({ companies, seq: lgSeq, bump: () => undefined }, now)
-  return {
+  const data: MockData = {
     companies,
     archived: [],
     emails: core.emails,
     tasks: core.tasks,
     leadgen,
+    datacenter: { norms: {}, cases: [], batches: [], notDup: [] },
     seq: {
       company: Math.max(...companies.map((c) => c.id)),
       email: core.emails.length,
@@ -27,7 +29,12 @@ export function seedAll(now: number = Date.now()): MockData {
       T: lgSeq.T || 0,
       R: lgSeq.R || 0,
       C: lgSeq.C || 0,
-      IMP: 0
+      IMP: 0,
+      // T09: duplicate review cases (DR-####) and import batches (IMP-####).
+      DR: 0,
+      I: 0
     }
   }
+  seedDatacenter(data, now)
+  return data
 }

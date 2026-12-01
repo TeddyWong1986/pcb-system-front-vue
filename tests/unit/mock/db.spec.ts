@@ -43,7 +43,7 @@ describe('mock/db persistence (T02)', () => {
     const db = createMockDb({ ...base, storage: asStorage(storage) })
     expect(db.restored).toBe(false)
     expect(db.available).toBe(true)
-    expect(db.data.companies).toHaveLength(86)
+    expect(db.data.companies).toHaveLength(95)
     expect(storage.getItem(MOCK_STORAGE_KEY)).toBeNull()
   })
 
@@ -78,7 +78,7 @@ describe('mock/db persistence (T02)', () => {
     storage.setItem(MOCK_STORAGE_KEY, JSON.stringify(stale))
     const db = createMockDb({ ...base, storage: asStorage(storage) })
     expect(db.restored).toBe(false)
-    expect(db.data.companies).toHaveLength(86)
+    expect(db.data.companies).toHaveLength(95)
     expect(storage.getItem(MOCK_STORAGE_KEY)).toBeNull()
   })
 
@@ -87,7 +87,7 @@ describe('mock/db persistence (T02)', () => {
     storage.setItem(MOCK_STORAGE_KEY, '{not json')
     const db = createMockDb({ ...base, storage: asStorage(storage) })
     expect(db.restored).toBe(false)
-    expect(db.data.companies).toHaveLength(86)
+    expect(db.data.companies).toHaveLength(95)
   })
 
   it('saves on pagehide', () => {
@@ -109,7 +109,7 @@ describe('mock/db persistence (T02)', () => {
     expect(db.save()).toBe(false)
     expect(db.save()).toBe(false)
     expect(warn).toHaveBeenCalledTimes(1)
-    expect(db.data.companies).toHaveLength(86)
+    expect(db.data.companies).toHaveLength(95)
   })
 
   it('works without storage (blocked) — no persistence, no crash', () => {
@@ -126,8 +126,9 @@ describe('mock/db persistence (T02)', () => {
     const v = db.version
     db.reset()
     expect(storage.getItem(MOCK_STORAGE_KEY)).toBeNull()
-    expect(db.data.companies).toHaveLength(86)
-    expect(db.data.companies[0].companyName).toBe('[DEMO] Sample Electronics 01')
+    expect(db.data.companies).toHaveLength(95)
+    // T09 seeds imported companies at the head of the list, so assert on the core seed instead.
+    expect(db.data.companies.some((c) => c.companyName === '[DEMO] Sample Electronics 01')).toBe(true)
     expect(db.version).toBe(v + 1)
   })
 })
