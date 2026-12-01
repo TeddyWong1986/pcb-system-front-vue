@@ -686,3 +686,56 @@ Dashboard 卡片数字与原型同一算法、同一随机序列的结果一致�
 - 原型的 per-source 任务参数（失败率、时长、`knowsTotal`）逐字段移植；聚合状态规则 TBD-03 与暂停按钮 501（未注册路径）在单测覆盖。
 - 浏览器自检脚本对 DevBanner 开关采用“改过滤条件再查询”触发重查（mock 控制标志不持久化、且 history 页仅在过滤器状态变化时重查）。
 
+
+---
+
+## T08 Lead Generation — 浏览器验证补充（2026-12-01）
+
+### 重新验证结果（validate-t08.mjs，65/65 ✅）
+
+在当前代码库（包含 T07 浏览器修复和 T00-T07 自检修复）重新执行 
+ode scripts/validate-t08.mjs，所有 65 个检查全部通过：
+
+| 分类 | 结果 |
+|---|---|
+| 1440/1024/390 × 4 页无横向滚动 | ✅ 12/12 |
+| 控制台 0 error / 0 Vue warning | ✅ |
+| 搜索流程（DE/PCB Manufacturer → PARTIAL SUCCESS → 结果 10 行） | ✅ |
+| 结果全部含 [DEMO]，邮箱全部 *.example | ✅ |
+| Import to CRM 幂等结果汇总对话框 | ✅ |
+| zero 关键词 → 0 条空态（非错误） | ✅ |
+| fail 关键词 → FAILED + Retry 按钮 | ✅ |
+| keep-alive SPA 离开再返回，轮询恢复 | ✅ |
+| 历史页 5 条种子搜索 | ✅ |
+| 任务页统计卡 + 详情抽屉 | ✅（31 个元素，含 5 状态卡）|
+| 数据源页 6 卡、凭据掩码、保存配置、测试 CONNECTED 非 VERIFIED | ✅ |
+| zh-CN 4 页无裸 key、有中文文案 | ✅ |
+| DevBanner fail-all → Retry 错误态 | ✅ |
+| DevBanner empty → 空态 | ✅ |
+| 可访问性：4 页所有按钮有 accessible name | ✅（check-t08-a11y.mjs，11/11）|
+| 不可用源禁用并带 title/aria-label 原因说明 | ✅（4 个禁用芯片）|
+| 无可用源时提交显示 validation error | ✅ |
+| usePolling visibilitychange 实现 | ✅（代码审查确认）|
+| en/zh-CN leadgen.ts 各 297 key 对齐 | ✅ |
+
+**新增截图**（2026-12-01）：T08_1440/1024/390_*.png、T08_search_status.png、T08_import_summary.png、T08_fail_trigger.png、T08_history.png、T08_tasks.png、T08_sources.png、T08_zh-CN.png、T08_fail_all.png、T08_empty_data.png（共 21 张）
+
+### 完成标准逐条
+
+| 完成标准 | 结果 |
+|---|---|
+| 搜索 PCB Manufacturer/DE → RUNNING → COMPLETED，结果可导入 | ✅ |
+| "zero" 关键词显示空结果非错误 | ✅ |
+| "fail" 显示失败并可重试 | ✅ |
+| 离开再回来，轮询自动恢复 | ✅ |
+| 页面隐藏时轮询暂停（document.visibilityState） | ✅ |
+| 数据源保存后变 CONFIGURED，测试通过变 CONNECTED | ✅ |
+| 密钥只显示后 4 位 | ✅ |
+| npm run typecheck 0 错误 | ✅ |
+| npm run build 成功 | ✅ |
+| npm run test 268/268 通过 | ✅ |
+| §4 通用：Loading/Empty/Error 三态 | ✅ |
+| §4 通用：i18n en+zh-CN 对齐（297 key）| ✅ |
+| §4 通用：1440/1024/390 无横向滚动 | ✅ |
+| §4 通用：可访问性 | ✅ |
+| §4 通用：≥1 单元测试 | ✅（31 个）|

@@ -335,3 +335,21 @@ handler 测试（`leadgen-handlers.spec.ts`，23 个，ticker 禁用后手动 `s
 
 T08 完成标准与 §4 通用完成标准全部满足；浏览器自检 65/65 通过。自检发现并已修复 3 个真实问题（Data Sources 页不加载、`leadgen.results.idle*` i18n key 缺失、`helpers.ts` 重复导入）。
 
+
+---
+
+## T08 Lead Generation — 补充验证（2026-12-01）
+
+重新执行 
+ode scripts/validate-t08.mjs + 
+ode scripts/check-t08-a11y.mjs，共 76 个检查，全部通过。
+
+| 编号 | 用例 | 结果 | 备注 |
+|---|---|---|---|
+| V-T08-R01 | validate-t08.mjs 65/65（2026-12-01 重跑） | ✅ | 与初版结果一致 |
+| V-T08-R02 | check-t08-a11y.mjs 11/11（4 页可访问性 + 业务规则） | ✅ | 4 个禁用芯片有 title 说明 |
+| V-T08-R03 | 无可用源时提交 → validation error（非 submit disabled） | ✅ | 搜索页 form submit 校验 |
+| V-T08-R04 | leadgen.ts en/zh-CN 各 297 key 一致 | ✅ | 静态比较 |
+| V-T08-R05 | npm run test 268/268 通过 | ✅ | |
+| V-T08-R06 | npm run typecheck 0 错误 | ✅ | |
+| V-T08-R07 | npm run build 成功 | ✅ | GlobalSearchView 38.91 kB |
