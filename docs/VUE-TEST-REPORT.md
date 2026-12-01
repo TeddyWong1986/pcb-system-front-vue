@@ -221,9 +221,14 @@ V-012 ~ V-017、V-019、V-020 待本机执行 `npm run typecheck` / `npm run bui
 | V-T07-019 | npm run typecheck 0 错误 | 命令行 | ✅ | 同时修复 T05 ImportDialog 回归 |
 | V-T07-020 | npm run build 成功 | 命令行 | ✅ | DashboardView-*.js 36.68 kB, echarts-*.js 510.10 kB |
 | V-T07-021 | npm run check:no-mock 通过 | 命令行 | ✅ | 24 files scanned |
-| V-T07-022 | 各区块独立失败（DevBanner 全部失败验证） | 待浏览器验证 | ⏳ | |
-| V-T07-023 | 1440/1024/390 无页面级横向滚动 | 待浏览器验证 | ⏳ | |
-| V-T07-024 | 语言切换 en/zh-CN，无裸 key | 待浏览器验证 | ⏳ | |
+| V-T07-022 | 各区块独立失败（DevBanner 全部失败验证） | Playwright headless（check-devbanner2.mjs）| ✅ | 8 Retry buttons；KPI 1块+图表7块各自独立 |
+| V-T07-023 | 1440/1024/390 无页面级横向滚动 | Playwright headless（validate-t07.mjs）| ✅ | scrollWidth==clientWidth 三宽度全通过 |
+| V-T07-024 | 语言切换 en/zh-CN，无裸 key | Playwright headless（validate-t07.mjs）| ✅ | 仪表板/Dashboard，0 bare keys both |
+| V-T07-025 | 控制台 0 error、0 Vue warning（三宽度）| Playwright headless | ✅ | 1440/1024/390 全通过 |
+| V-T07-026 | 待处理回复提醒条文字正确、Open Inbox 按钮 | Playwright headless | ✅ | "7 customer replies waiting for manual handling..." |
+| V-T07-027 | Empty dataset 模式：趋势/活动/漏斗空态、提醒消失 | Playwright + DevBanner | ✅ | 截图 T07_empty_devbanner.png |
+| V-T07-028 | 所有按钮/链接有可访问名称；StatCard role=link；range aria-pressed | Playwright headless | ✅ | 115 focusable elements |
+| V-T07-029 | 修复 pendingAlert 文字错误（误用 followupApprovalNote） | 浏览器验证发现 → 直接修复 | ✅ | en/zh-CN dashboard.ts 各 79 key 对齐 |
 
 **产物大小（T07 build）**
 

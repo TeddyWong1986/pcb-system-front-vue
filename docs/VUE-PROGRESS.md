@@ -509,15 +509,55 @@ git commit -m "T02: API layer, mock framework and persistence"
 
 | 命令 | 结果 |
 |---|---|
-| 
-pm run typecheck | ✅ 0 错误 |
-| 
-pm run build | ✅ 成功 |
-| 
-pm run test | 18/18 dashboard 测试通过；6 个预存在失败（T03/T04/T05），T07 无新增失败 |
-| 
-pm run check:no-mock | ✅ 24 files scanned, no mock code |
+| `npm run typecheck` | ✅ 0 错误 |
+| `npm run build` | ✅ 成功（DashboardView-*.js 36.68 kB gzip 11.03 kB） |
+| `npm run test` | ✅ 268/268 通过（T07 完成后预存在的 6 个超时失败也被修复） |
+| `npm run check:no-mock` | ✅ 24 files scanned, no mock code |
 | 新增单元测试 | 18 个（V-T07-001 ~ V-T07-018），全部通过 |
+
+### 浏览器验证结果（Playwright headless，2026-12-01，35/35 ✅）
+
+| 检查项 | 1440px | 1024px | 390px | 结论 |
+|---|---|---|---|---|
+| 控制台 0 error | ✅ | ✅ | ✅ | 通过 |
+| 控制台 0 Vue warning | ✅ | ✅ | ✅ | 通过 |
+| 无页面级横向滚动 | ✅（1440=1440） | ✅（1024=1024） | ✅（390=390） | 通过 |
+| ≥5 KPI 卡片渲染 | ✅（9 张） | ✅（9 张） | ✅（9 张） | 通过 |
+| 截图已保存 | T07_1440.png | T07_1024.png | T07_390.png | 通过 |
+
+**i18n 语言切换**（via localStorage）：
+- en 模式：h1 = "Dashboard"，0 裸 key ✅
+- zh-CN 模式：h1 = "仪表板"，0 裸 key，页面含中文文本 ✅（截图 T07_zh-CN.png）
+- 切回 en：h1 = "Dashboard" ✅
+
+**DevBanner 失败模式**（Playwright 点击 el-checkbox）：
+- **Fail-all**：勾选 → Refresh → 8 个独立 Retry 按钮，KPI 行整体 1 个错误块，其余 7 个图表/数据卡各自独立错误 ✅（截图 T07_fail_all_devbanner.png）
+- **Empty dataset**：勾选 → Refresh → 趋势图空态 ✅、活动流空态 ✅、漏斗空态 ✅、待处理提醒消失（count=0）✅（截图 T07_empty_devbanner.png）
+
+**可访问性**：
+- 所有按钮/链接均有可访问名称（accessible name）✅
+- 7 张可点击 StatCard 有 `role="link"` ✅
+- 3 个 range 按钮有 `aria-pressed` ✅
+- 页面共 115 个可焦点元素 ✅
+
+**待处理回复提醒条**：
+- 种子数据 7 条未处理回复 → 提醒条显示 "7 customer replies waiting for manual handling. Automatic follow-ups for these contacts are stopped; AI never replies automatically." ✅
+- "Open Inbox" 按钮存在 ✅
+
+**区块独立失败**：
+- 拦截 /dashboard/grade-stats 返回 503 → KPI 卡片仍正常加载（9 张）✅，等级分布区块独立显示错误 ✅（截图 T07_block_independence.png）
+
+**修复的问题**（浏览器验证过程中发现）：
+- 待处理回复提醒文字错误：原来误用 `t('dashboard.followupApprovalNote')`（跟进面板的批准说明），改为独立的 `t('dashboard.pendingReply', count)` + `t('dashboard.pendingAlertSuffix')` 拼接，与原型文字一致。同步更新 en/zh-CN i18n，共 79 个 key，对齐 ✅
+
+**截图清单**：
+- docs/screenshots/T07_1440.png（1440px 正常态）
+- docs/screenshots/T07_1024.png（1024px 正常态）
+- docs/screenshots/T07_390.png（390px 正常态）
+- docs/screenshots/T07_zh-CN.png（中文模式）
+- docs/screenshots/T07_fail_all.png / T07_fail_all_devbanner.png（失败模式）
+- docs/screenshots/T07_empty_data.png / T07_empty_devbanner.png（空数据模式）
+- docs/screenshots/T07_block_independence.png（区块独立失败）
 
 
 
