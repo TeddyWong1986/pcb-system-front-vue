@@ -4,9 +4,11 @@ import { createI18n } from 'vue-i18n'
 import enCommon from './locales/en/common'
 import enMenu from './locales/en/menu'
 import enDashboard from './locales/en/dashboard'
+import enLeadgen from './locales/en/leadgen'
 import zhCNCommon from './locales/zh-CN/common'
 import zhCNMenu from './locales/zh-CN/menu'
 import zhCNDashboard from './locales/zh-CN/dashboard'
+import zhCNLeadgen from './locales/zh-CN/leadgen'
 
 export const SUPPORTED_LOCALES = [
   { value: 'en', label: 'English' },
@@ -24,8 +26,8 @@ function storedLocale(): AppLocale {
 }
 
 export const messages = {
-  en: { ...enCommon, ...enMenu, ...enDashboard },
-  'zh-CN': { ...zhCNCommon, ...zhCNMenu, ...zhCNDashboard }
+  en: { ...enCommon, ...enMenu, ...enDashboard, ...enLeadgen },
+  'zh-CN': { ...zhCNCommon, ...zhCNMenu, ...zhCNDashboard, ...zhCNLeadgen }
 }
 
 const i18n = createI18n({

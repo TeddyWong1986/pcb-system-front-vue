@@ -45,11 +45,13 @@ describe('mock core handlers used by the shell (T03)', () => {
     expect(sorted.records.map((c) => c.id)).toEqual([1086, 1085])
   })
 
-  it('GET /notifications counts pending replies (REPLY only) and overdue open tasks', async () => {
+  it('GET /notifications counts pending replies (REPLY only), unusable sources and overdue open tasks', async () => {
     const { dashboard } = setup()
     const items = await dashboard.listNotifications()
+    // T08: 4 of the 6 demo sources are NOT_CONFIGURED / BLOCKED (prototype /notifications handler).
     expect(items.map((n) => [n.kind, n.count, n.route])).toEqual([
       ['PENDING_REPLIES', 7, '/email/inbox'],
+      ['SOURCES_UNUSABLE', 4, '/lead-generation/sources'],
       ['OVERDUE_FOLLOWUPS', 11, '/followup/overdue']
     ])
   })
@@ -63,10 +65,12 @@ describe('mock core handlers used by the shell (T03)', () => {
     expect(items.find((n) => n.kind === 'PENDING_REPLIES')?.count).toBe(7)
   })
 
-  it('empty-data mode returns no companies and no notifications', async () => {
+  it('empty-data mode returns no companies and only the source notification', async () => {
     const { companies, dashboard } = setup()
     mockControls.forceEmpty = true
     expect((await companies.list()).total).toBe(0)
-    expect(await dashboard.listNotifications()).toEqual([])
+    // Data sources are configuration, not records — the prototype keeps counting them.
+    const items = await dashboard.listNotifications()
+    expect(items.map((n) => n.kind)).toEqual(['SOURCES_UNUSABLE'])
   })
 })

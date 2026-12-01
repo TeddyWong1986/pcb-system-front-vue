@@ -264,3 +264,69 @@ V-012 ~ V-017、V-019、V-020 待本机执行 `npm run typecheck` / `npm run bui
 | V-SC-019 | `VITE_USE_MOCK=false npm run build` + `check:no-mock` | 本机 | ✅ | 24 files scanned |
 | V-SC-020 | 与原型同种子核对 Dashboard 不依赖时钟的卡片与分布 | 独立重放原型 `mock.js` 生成器（Python）对照页面 | ✅ | 公司 86 / 联系人 128 / 新增 14 / 合格 27 / 活跃商机 20；国家、来源、等级、漏斗、待处理回复逐一相同 |
 | V-SC-021 | 邮件类指标（Sent / Accepted / Replied / Reply Rate） | 同种子对照 | ⚠️ 说明 | 依赖页面加载时刻 `now`，原型自身刷新也会变；同一时刻算法一致，故不写“完全一致” |
+
+---
+
+## T08 Lead Generation（2026-11-30）
+
+### 单元测试（`tests/unit/leadgen/`，31 个新用例）
+
+handler 测试（`leadgen-handlers.spec.ts`，23 个，ticker 禁用后手动 `stepTasks` 保证确定性）：
+
+| 编号 | 用例 | 结果 | 备注 |
+|---|---|---|---|
+| V-T08-001 | GET /sources：6 源、能力标签、凭据掩码（仅后 4 位）、无 demo 调节参数泄漏 | ✅ | `••••3f2a` |
+| V-T08-002 | PUT /sources/:id/config 校验（provider/license 必填、credential≥8、rateLimit 1–600） | ✅ | |
+| V-T08-003 | POST /sources/:id/test：NOT_CONFIGURED→400；LINKEDIN 保持 BLOCKED；成功最多 CONNECTED、永不 VERIFIED | ✅ | |
+| V-T08-004 | 不可用源（NOT_CONFIGURED/BLOCKED/disabled）选入搜索 → 409 + 每源原因 | ✅ | |
+| V-T08-005 | POST /search 校验（country/keyword/limit/sources 必填） | ✅ | |
+| V-T08-006 | 每选中源创建一个任务（TBD-03） | ✅ | |
+| V-T08-007 | 幂等重放：同 `Idempotency-Key` 返回同一 search | ✅ | |
+| V-T08-008 | 关键词含 `zero` → 0 条结果（正常空态，不伪造） | ✅ | |
+| V-T08-009 | 关键词含 `fail` → 任务 FAILED → retry 尝试 2 → 完成，尝试/日志保留 | ✅ | |
+| V-T08-010 | retry 状态保护（非 FAILED/PARTIAL → 409） | ✅ | |
+| V-T08-011 | 协作取消：cancelRequested → 下个检查点停止，已存记录保留 | ✅ | |
+| V-T08-012 | 聚合状态：全 FAILED→FAILED；混合→PARTIAL_SUCCESS（TBD-03） | ✅ | |
+| V-T08-013 | GET /crawl-tasks 统计 + 过滤器（状态/源/搜索） | ✅ | |
+| V-T08-014 | 种子历史 S-0001…S-0005 状态与 stored 数 | ✅ | 164 结果 |
+| V-T08-015 | 日志脱敏（credential/secret 掩码） | ✅ | |
+| V-T08-016 | 导入结果 CREATED（新公司） | ✅ | |
+| V-T08-017 | ALREADY_IMPORTED（幂等重导） | ✅ | |
+| V-T08-018 | LINKED_EXISTING（同域名关联来源） | ✅ | |
+| V-T08-019 | SENT_TO_REVIEW（疑似重复送审核，不自动合并） | ✅ | |
+| V-T08-020 | ALREADY_IN_REVIEW | ✅ | |
+| V-T08-021 | POST /imports 批次 IMP-xxxx（最小实现，T09 接历史页） | ✅ | |
+| V-T08-022 | 404（未知 search/task/raw）与 forceEmpty（数据空、源配置保留） | ✅ | |
+| V-T08-023 | 未注册路径（暂停任务）→ 501 明确不可用 | ✅ | TBD-03 |
+
+组件测试（`leadgen-components.spec.ts`，8 个）：SourceChips 不可用源禁用 + 原因 tooltip + 切换 emit；TaskProgress 百分比 / 不确定条（无 %）/ Queued；helpers（dur、errMsg 错误包、isRunning、idem 唯一性）。全部 ✅。
+
+### 浏览器自检（Playwright Chrome，`scripts/validate-t08.mjs` — 65/65 通过）
+
+| 编号 | 用例 | 结果 | 备注 |
+|---|---|---|---|
+| V-T08-B01 | 1440/1024/390 × 4 页无页面级横向滚动 | ✅ | `scrollWidth == clientWidth` |
+| V-T08-B02 | 全流程 0 控制台错误 / 0 Vue warning（含 zh-CN） | ✅ | |
+| V-T08-B03 | 搜索页 6 个源芯片；不可用源禁用（4 个） | ✅ | 业务规则即规则本身 |
+| V-T08-B04 | DE / PCB Manufacturer 搜索 → 任务到终态（PARTIAL_SUCCESS）→ 结果表 10 行 | ✅ | 截图 T08_1440_search.png |
+| V-T08-B05 | 结果全部带 `[DEMO]` 标记、邮箱全部 `*.example`，无真实样式行 | ✅ | |
+| V-T08-B06 | 勾选行 → Import to CRM → 确认 → 幂等结果汇总对话框 | ✅ | T08_import_summary.png |
+| V-T08-B07 | `zero` 关键词 → 0 条结果 + 空态（无错误） | ✅ | |
+| V-T08-B08 | `fail` 关键词 → FAILED 可见 + 重试按钮可用 | ✅ | T08_fail_trigger.png |
+| V-T08-B09 | SPA 离开再返回，轮询恢复、任务推进到终态（keep-alive） | ✅ | |
+| V-T08-B10 | 历史页 5 条种子搜索列出 | ✅ | |
+| V-T08-B11 | 任务页 ≥5 统计卡、任务行、详情抽屉可开 | ✅ | |
+| V-T08-B12 | 数据源页 6 卡、凭据仅 `••••` + 后 4 位、无明文 key | ✅ | 修复“卡片不渲染”后通过 |
+| V-T08-B13 | 保存配置 → CONFIGURED/CONNECTED；测试后卡片无 VERIFIED | ✅ | |
+| V-T08-B14 | zh-CN 全部 4 页无裸 key、有中文文案 | ✅ | 修复 `idle*` 缺失后通过 |
+| V-T08-B15 | DevBanner 全部失败 → history 出现 Retry 错误态 | ✅ | T08_fail_all.png |
+| V-T08-B16 | DevBanner 空数据 → history 空态 | ✅ | T08_empty_data.png |
+| V-T08-B17 | `npm run typecheck` 0 错误 | ✅ | |
+| V-T08-B18 | `npm run test` 全部通过 | ✅ | 32 文件 / 268 用例 |
+| V-T08-B19 | `npm run build` 成功 | ✅ | GlobalSearchView 38.91 kB |
+| V-T08-B20 | `npm run check:no-mock` 通过 | ✅ | 54 files scanned |
+
+### 结论
+
+T08 完成标准与 §4 通用完成标准全部满足；浏览器自检 65/65 通过。自检发现并已修复 3 个真实问题（Data Sources 页不加载、`leadgen.results.idle*` i18n key 缺失、`helpers.ts` 重复导入）。
+

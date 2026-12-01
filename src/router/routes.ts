@@ -58,10 +58,19 @@ export const PAGES: PageDef[] = [
     component: () => import('@/views/dashboard/DashboardView.vue')
   }),
 
-  p('globalSearch', '/lead-generation/search', 'leadGen', 3, 'T08'),
-  p('searchHistory', '/lead-generation/history', 'leadGen', 3, 'T08'),
-  p('crawlTasks', '/lead-generation/tasks', 'leadGen', 3, 'T08'),
-  p('dataSources', '/lead-generation/sources', 'leadGen', 3, 'T08'),
+  // T08: Lead Generation — real views
+  p('globalSearch', '/lead-generation/search', 'leadGen', 3, 'T08', {
+    component: () => import('@/views/lead-generation/GlobalSearchView.vue')
+  }),
+  p('searchHistory', '/lead-generation/history', 'leadGen', 3, 'T08', {
+    component: () => import('@/views/lead-generation/SearchHistoryView.vue')
+  }),
+  p('crawlTasks', '/lead-generation/tasks', 'leadGen', 3, 'T08', {
+    component: () => import('@/views/lead-generation/CrawlTasksView.vue')
+  }),
+  p('dataSources', '/lead-generation/sources', 'leadGen', 3, 'T08', {
+    component: () => import('@/views/lead-generation/DataSourcesView.vue')
+  }),
 
   p('rawData', '/data-center/raw', 'dataCenter', 4, 'T09'),
   p('dataCleaning', '/data-center/cleaning', 'dataCenter', 4, 'T09'),

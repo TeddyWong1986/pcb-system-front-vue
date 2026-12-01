@@ -356,6 +356,16 @@ export default {
         FAILED: 'FAILED',
         CANCELLED: 'CANCELLED'
       },
+      // T08: import status of a collected search result (prototype pages-leadgen.js RES_STATUS).
+      resultStatus: {
+        NEW: 'New candidate',
+        IN_CRM: 'Already in CRM',
+        SUSPECTED: 'Suspected duplicate',
+        IMPORTED: 'Imported',
+        LINKED: 'Linked to existing',
+        IN_REVIEW: 'In duplicate review',
+        REJECTED: 'Rejected in Data Center'
+      },
       processingStatus: {
         RAW: 'Not processed',
         NORMALIZED: 'Normalized',

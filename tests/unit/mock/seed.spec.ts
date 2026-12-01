@@ -87,6 +87,32 @@ describe('mock/seed/core — prototype parity (T02)', () => {
   it('seedAll sets id counters after the seed', () => {
     const all = seedAll(NOW)
     expect(all.archived).toEqual([])
-    expect(all.seq).toEqual({ company: 1086, email: 169, task: 38 })
+    // T08: S/T/R/C are the leadgen counters (5 seeded searches, 6 tasks, 164 results, 146 new
+    // candidates); R is shared with file imports. IMP counts import batches (starts at 0).
+    expect(all.seq).toEqual({ company: 1086, email: 169, task: 38, S: 5, T: 6, R: 164, C: 146, IMP: 0 })
+  })
+
+  it('T08: seeds the demo search history like the prototype', () => {
+    const all = seedAll(NOW)
+    const lg = all.leadgen
+    expect(lg.searches).toHaveLength(5)
+    expect(lg.ctasks).toHaveLength(6)
+    expect(lg.results).toHaveLength(164)
+    expect(lg.raws).toHaveLength(164)
+    expect(lg.sources).toHaveLength(6)
+    expect(lg.searches.every((s) => s.id.startsWith('S-'))).toBe(true)
+    expect(lg.ctasks.every((t) => t.id.startsWith('T-'))).toBe(true)
+    // Demo triggers in the seeded history: GB search fails, PL search is cancelled, NL search finds nothing.
+    const statusOf = Object.fromEntries(lg.ctasks.map((t) => [t.searchId, t.status]))
+    expect(statusOf).toEqual({
+      'S-0001': 'COMPLETED',
+      'S-0002': 'PARTIAL_SUCCESS',
+      'S-0003': 'FAILED',
+      'S-0004': 'CANCELLED',
+      'S-0005': 'COMPLETED'
+    })
+    expect(lg.ctasks.find((t) => t.searchId === 'S-0005')?.stored).toBe(0)
+    // Every candidate is a demo fixture on an *.example domain.
+    expect(lg.results.every((r) => r.companyName.startsWith('[DEMO] ') && r.domain.endsWith('.example'))).toBe(true)
   })
 })

@@ -349,6 +349,16 @@ export default {
         FAILED: '失败',
         CANCELLED: '已取消'
       },
+      // T08：搜索结果候选的导入状态（原型 pages-leadgen.js RES_STATUS）。
+      resultStatus: {
+        NEW: '新候选',
+        IN_CRM: '已在 CRM 中',
+        SUSPECTED: '疑似重复',
+        IMPORTED: '已导入',
+        LINKED: '已关联现有公司',
+        IN_REVIEW: '重复审核中',
+        REJECTED: '数据中心已拒绝'
+      },
       processingStatus: {
         RAW: '未处理',
         NORMALIZED: '已标准化',

@@ -1,0 +1,267 @@
+{
+  "timestamp": "2026-12-01T02:15:26.592Z",
+  "passed": 65,
+  "failed": 0,
+  "results": [
+    {
+      "ok": true,
+      "msg": "1440px /lead-generation/search: no horizontal scroll (1440<=1440)"
+    },
+    {
+      "ok": true,
+      "msg": "1440px /lead-generation/history: no horizontal scroll (1440<=1440)"
+    },
+    {
+      "ok": true,
+      "msg": "1440px /lead-generation/tasks: no horizontal scroll (1440<=1440)"
+    },
+    {
+      "ok": true,
+      "msg": "1440px /lead-generation/sources: no horizontal scroll (1440<=1440)"
+    },
+    {
+      "ok": true,
+      "msg": "1440px leadgen pages: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "1440px leadgen pages: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "1024px /lead-generation/search: no horizontal scroll (1024<=1024)"
+    },
+    {
+      "ok": true,
+      "msg": "1024px /lead-generation/history: no horizontal scroll (1024<=1024)"
+    },
+    {
+      "ok": true,
+      "msg": "1024px /lead-generation/tasks: no horizontal scroll (1024<=1024)"
+    },
+    {
+      "ok": true,
+      "msg": "1024px /lead-generation/sources: no horizontal scroll (1024<=1024)"
+    },
+    {
+      "ok": true,
+      "msg": "1024px leadgen pages: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "1024px leadgen pages: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "390px /lead-generation/search: no horizontal scroll (390<=390)"
+    },
+    {
+      "ok": true,
+      "msg": "390px /lead-generation/history: no horizontal scroll (390<=390)"
+    },
+    {
+      "ok": true,
+      "msg": "390px /lead-generation/tasks: no horizontal scroll (390<=390)"
+    },
+    {
+      "ok": true,
+      "msg": "390px /lead-generation/sources: no horizontal scroll (390<=390)"
+    },
+    {
+      "ok": true,
+      "msg": "390px leadgen pages: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "390px leadgen pages: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "Search page: 6 source chips rendered"
+    },
+    {
+      "ok": true,
+      "msg": "Search page: 4 unusable source(s) disabled"
+    },
+    {
+      "ok": true,
+      "msg": "Search flow: tasks reached terminal status \"PARTIAL SUCCESS\""
+    },
+    {
+      "ok": true,
+      "msg": "Search flow: results table has 10 row(s)"
+    },
+    {
+      "ok": true,
+      "msg": "Search flow: 10 [DEMO] demo markers visible (no real-looking rows)"
+    },
+    {
+      "ok": true,
+      "msg": "Search flow: no real-looking emails (all *.example)"
+    },
+    {
+      "ok": true,
+      "msg": "Search flow: import summary shows idempotent outcomes"
+    },
+    {
+      "ok": true,
+      "msg": "search flow: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "search flow: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "search flow: no bare i18n keys"
+    },
+    {
+      "ok": true,
+      "msg": "zero trigger: search completed"
+    },
+    {
+      "ok": true,
+      "msg": "zero trigger: 0 results with empty state (no error)"
+    },
+    {
+      "ok": true,
+      "msg": "zero trigger: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "zero trigger: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "fail trigger: search reached terminal status"
+    },
+    {
+      "ok": true,
+      "msg": "fail trigger: FAILED status visible"
+    },
+    {
+      "ok": true,
+      "msg": "fail trigger: retry available (1 retry button(s))"
+    },
+    {
+      "ok": true,
+      "msg": "fail trigger: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "fail trigger: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "Polling resume: after leaving and returning, tasks progressed to terminal status"
+    },
+    {
+      "ok": true,
+      "msg": "polling resume: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "polling resume: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "History: 5 seeded searches listed"
+    },
+    {
+      "ok": true,
+      "msg": "history: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "history: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "history: no bare i18n keys"
+    },
+    {
+      "ok": true,
+      "msg": "Tasks: 31 status stat cards rendered"
+    },
+    {
+      "ok": true,
+      "msg": "Tasks: 6 task rows listed"
+    },
+    {
+      "ok": true,
+      "msg": "Tasks: task detail drawer opens"
+    },
+    {
+      "ok": true,
+      "msg": "tasks: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "tasks: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "tasks: no bare i18n keys"
+    },
+    {
+      "ok": true,
+      "msg": "Sources: 6 source cards rendered"
+    },
+    {
+      "ok": true,
+      "msg": "Sources: credential masked (only last 4 chars visible)"
+    },
+    {
+      "ok": true,
+      "msg": "Sources: no raw API keys in the page"
+    },
+    {
+      "ok": true,
+      "msg": "Sources: configuration saved, capability shown as CONFIGURED/CONNECTED"
+    },
+    {
+      "ok": true,
+      "msg": "Sources: after test, status is CONNECTED (never VERIFIED)"
+    },
+    {
+      "ok": true,
+      "msg": "sources: 0 console errors"
+    },
+    {
+      "ok": true,
+      "msg": "sources: 0 Vue warnings"
+    },
+    {
+      "ok": true,
+      "msg": "sources: no bare i18n keys"
+    },
+    {
+      "ok": true,
+      "msg": "i18n zh-CN: search page shows Chinese text"
+    },
+    {
+      "ok": true,
+      "msg": "i18n zh-CN search: no bare i18n keys"
+    },
+    {
+      "ok": true,
+      "msg": "i18n zh-CN /lead-generation/history: no bare i18n keys"
+    },
+    {
+      "ok": true,
+      "msg": "i18n zh-CN /lead-generation/tasks: no bare i18n keys"
+    },
+    {
+      "ok": true,
+      "msg": "i18n zh-CN /lead-generation/sources: no bare i18n keys"
+    },
+    {
+      "ok": true,
+      "msg": "Fail-all mode: error states visible on history page (1 retry buttons)"
+    },
+    {
+      "ok": true,
+      "msg": "Empty mode: empty states visible (1 blocks)"
+    }
+  ]
+}

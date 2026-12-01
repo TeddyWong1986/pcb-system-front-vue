@@ -9,10 +9,13 @@ import type { MockRouter } from '../adapter'
 import { registerAuthHandlers } from './auth'
 import { registerCoreHandlers } from './core'
 import { registerDashboardHandlers } from './dashboard'
+import { registerLeadgenHandlers } from './leadgen'
 
 export function registerHandlers(router: MockRouter): void {
   registerCoreHandlers(router)
   registerAuthHandlers(router)
   // T07: Dashboard endpoints and activities feed
   registerDashboardHandlers(router)
+  // T08: sources, searches, crawl tasks, raw records, imports
+  registerLeadgenHandlers(router)
 }

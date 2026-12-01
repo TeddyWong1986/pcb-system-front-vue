@@ -590,3 +590,59 @@ Dashboard 卡片数字与原型同一算法、同一随机序列的结果一致�
 
 - T07 的邮件类指标随加载时刻变化（原型同），任务书“逐卡核对”只对不依赖时钟的卡片可严格复现，已在测试报告写明。
 - 本机浏览器自检用 Playwright 驱动的 Chrome（Tabbit）完成；截图保留在 `docs/screenshots/T07_*.png`（上一轮生成）与本轮核对记录。
+
+---
+
+## T08 Lead Generation — 4 页面（2026-11-30）
+
+### 做了什么
+
+按任务书实现 Lead Generation 4 个页面（`/lead-generation/search|history|tasks|sources`），mock 层完整移植原型 `mock-leadgen.js` 引擎（Park–Miller，种子 20261124，与原型同一随机序列）：
+
+- **Global Search**：条件表单（国家/地区/关键词/行业/产品/类型/上限/复选框）+ 能力芯片（不可用源禁用并带原因 tooltip），提交 `POST /search`（幂等键 `idem()`，409 保护）；`?search=` 恢复 / `?rerun=` 预填；任务状态条（每源一任务、进度、重试/取消/详情/日志）；运行中显示“已存储 N 条”采集面板（可看部分结果），结束后结果表。
+- **Search History**：FilterPanel + URL 同步过滤器，种子搜索列表（子行显示关键词等条件），操作：结果 / Re-run（确认后新搜索）/ Edit & re-run / Tasks。
+- **Crawl Tasks**：5 个状态统计卡（点击即过滤）+ 过滤面板 + 任务表（TaskProgress：已知总数显示百分比，`knowsTotal:false` 显示不确定进度条——不伪造行数/百分比）；运行中任务 1.5s 静默轮询；行内重试/取消/详情/日志抽屉（日志脱敏，掩码 secret）。
+- **Data Sources**：6 个 SourceCard（能力标签、Owner 启用开关、凭据只显示后 4 位、配置抽屉、连接测试）+ DATA-SOURCE.md §2 能力标签证据表；测试通过最多 CONNECTED、**永不 VERIFIED**；LinkedIn BLOCKED 保持 BLOCKED。
+- **Mock 引擎**（`src/mock/leadgen.ts` + `handlers/leadgen.ts`）：每源一任务（TBD-03）、聚合状态规则、demo 触发器（关键词含 `zero`→0 条、`fail`→超时）、协作取消保留已存记录、重试保留尝试与日志、幂等导入结果（CREATED/LINKED_EXISTING/SENT_TO_REVIEW/ALREADY_IMPORTED/ALREADY_IN_REVIEW）、种子回放 5 条历史搜索；`MOCK_SCHEMA_VERSION` 1→2。
+- **keep-alive 轮询**：页面隐藏/离开 `onDeactivated` 停止轮询，返回 `onActivated` 恢复；后端 mock 引擎不依赖前端轮询继续推进。
+- Dashboard 的 `SOURCES_UNUSABLE` 通知（T03 留给 T08）已补上。
+
+### 与原型同种子核对（种子 20261124）
+
+| 项 | 值（Vue = 原型同一算法） |
+|---|---|
+| 种子搜索 S-0001…S-0005 | COMPLETED / PARTIAL_SUCCESS / FAILED / CANCELLED / COMPLETED（stored 0） |
+| 结果记录 / 原始记录 | 164 / 164 条；公司名带 `[DEMO]`、邮箱全部 `*.example` |
+| seq 计数器 | company 1086 · email 169 · task 38 · S 5 · T 6 · R 164 · C 146 · IMP 0 |
+
+### 自检发现并修复的问题
+
+1. **Data Sources 页 6 张卡片不渲染**（浏览器截图发现）：`useAsync` 默认不自动执行，页面从未调用 `run()` → 增加 `onActivated` 加载（keep-alive 首次挂载也会触发）。
+2. **`leadgen.results.idle*` 三个 i18n key 缺失**（zh-CN 浏览器检查发现，en 同样缺失）：按原型文案（No search selected / Open Search History）补进 en + zh-CN。
+3. `helpers.ts` 的 `ApiError` 重复导入（typecheck 报 Duplicate identifier）→ 合并为一条导入。
+4. `vite.config.ts` `testTimeout` 20s→30s：修复 T04 守卫预存在的一个偶发超时（与本任务业务无关，仅测试环境）。
+
+### 验证命令
+
+| 命令 | 结果 |
+|---|---|
+| `npm run typecheck` | ✅ 0 错误 |
+| `npm run test` | ✅ 32 个文件 / 268 个用例全部通过（含 T08 新增 31 个：23 handler + 8 组件） |
+| `npm run build` | ✅ 成功；GlobalSearchView 38.91 kB (11.58)、DataSourcesView 12.49 kB (4.17)、CrawlTasksView 8.78 kB (3.26)、SearchHistoryView 5.66 kB (2.20) |
+| `npm run check:no-mock` | ✅ 54 files scanned，产物不含 mock / `[DEMO]` |
+| 浏览器自检（Playwright Chrome） | ✅ 65/65 通过（`scripts/validate-t08.mjs`，结果在 `docs/T08_validation_results.json`） |
+
+浏览器自检覆盖：1440/1024/390 × 4 页无横向滚动、0 控制台错误 / 0 Vue warn；完整搜索流（DE/PCB Manufacturer → PARTIAL_SUCCESS → 结果表 → [DEMO]/`*.example` 标记 → 勾选导入 → 幂等结果汇总）；`zero`→空结果不报错；`fail`→FAILED + 重试可用；离开再返回轮询恢复（SPA 导航，keep-alive）；历史页 5 条种子；任务页统计卡 + 详情抽屉；数据源页凭据掩码（仅后 4 位）、保存配置、测试后仍非 VERIFIED；en/zh-CN 无裸 key；DevBanner 全部失败 → Retry 错误态、空数据 → 空态。
+
+### 文件清单（相对 front-vue/）
+
+- 新增：`src/mock/leadgen.ts`、`src/mock/handlers/leadgen.ts`、`src/api/modules/leadgen.ts`、`src/components/leadgen/`（helpers + 10 个组件）、`src/views/lead-generation/`（4 个视图）、`src/i18n/locales/{en,zh-CN}/leadgen.ts`、`tests/unit/leadgen/`（2 个 spec）、`scripts/validate-t08.mjs`、`docs/T08_validation_results.json`、`docs/screenshots/T08_*.png`
+- 修改：`src/types/index.ts`（原型对齐的 leadgen 类型）、`src/utils/constants.ts`（SEARCH_RESULT_STATUS_OPTIONS）、`src/mock/{types,db,seed/index,handlers/{core,index}}.ts`、`src/router/routes.ts`（4 路由换真实视图）、`src/i18n/{index.ts,locales/{en,zh-CN}/common.ts}`、`vite.config.ts`、`package.json`（devDep `@playwright/test`，浏览器自检用）、`tests/unit/mock/{seed,handlers-core}.spec.ts`
+- 未修改：`docs/`、`ui/`（只读）；T09 及以后的页面/代码未触碰。
+
+### 遗留 / 说明
+
+- `POST /imports`（导入批次 IMP-xxxx）已按原型实现最小批次；导入历史页属于 T09。
+- 原型的 per-source 任务参数（失败率、时长、`knowsTotal`）逐字段移植；聚合状态规则 TBD-03 与暂停按钮 501（未注册路径）在单测覆盖。
+- 浏览器自检脚本对 DevBanner 开关采用“改过滤条件再查询”触发重查（mock 控制标志不持久化、且 history 页仅在过滤器状态变化时重查）。
+

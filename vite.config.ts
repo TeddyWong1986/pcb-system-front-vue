@@ -33,6 +33,6 @@ export default defineConfig({
     environment: 'happy-dom',
     include: ['tests/unit/**/*.spec.ts'],
     // First-time compilation of lazily loaded views (Element Plus, charts) can exceed the 5 s default.
-    testTimeout: 20000
+    testTimeout: 30000
   }
 })

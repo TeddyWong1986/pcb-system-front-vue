@@ -15,8 +15,8 @@ import type { MockData } from './types'
 import { seedAll } from './seed'
 
 export const MOCK_STORAGE_KEY = 'pcb.mock.v2'
-/** Bump whenever a task changes the seed or the stored shape. */
-export const MOCK_SCHEMA_VERSION = 1
+/** Bump whenever a task changes the seed or the stored shape. T08 added `leadgen` → v2. */
+export const MOCK_SCHEMA_VERSION = 2
 export const SAVE_THROTTLE_MS = 1500
 
 export type PersistWarning = 'STORAGE_UNAVAILABLE_OR_FULL'
@@ -76,7 +76,15 @@ function isSnapshot(value: unknown, schema: number): value is MockSnapshot {
   const v = value as Record<string, unknown>
   if (v.schema !== schema || typeof v.data !== 'object' || v.data === null) return false
   const d = v.data as Record<string, unknown>
-  return Array.isArray(d.companies) && Array.isArray(d.emails) && Array.isArray(d.tasks)
+  // T08: `leadgen` carries the source / search / task collections — its absence means the
+  // snapshot predates the collection and cannot be merged (schema check catches the version).
+  return (
+    Array.isArray(d.companies) &&
+    Array.isArray(d.emails) &&
+    Array.isArray(d.tasks) &&
+    typeof d.leadgen === 'object' &&
+    d.leadgen !== null
+  )
 }
 
 export function createMockDb(options: MockDbOptions = {}): MockDb {

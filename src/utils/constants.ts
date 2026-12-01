@@ -27,6 +27,7 @@ import type {
   ProcessingStatus,
   QuotationStatus,
   RfqStatus,
+  SearchResultStatus,
   SendJobStatus,
   SmtpStatus,
   SourceCapability,
@@ -236,6 +237,20 @@ export const CRAWL_STATUS_OPTIONS: EnumOption<CrawlStatus>[] = opts<CrawlStatus>
   ['FAILED', 'danger'],
   ['CANCELLED', 'neutral']
 ])
+
+/** Import status of a collected candidate (prototype pages-leadgen.js `RES_STATUS`). */
+export const SEARCH_RESULT_STATUS_OPTIONS: EnumOption<SearchResultStatus>[] = opts<SearchResultStatus>(
+  'resultStatus',
+  [
+    ['NEW', 'neutral'],
+    ['IN_CRM', 'info'],
+    ['SUSPECTED', 'warning'],
+    ['IMPORTED', 'success'],
+    ['LINKED', 'success'],
+    ['IN_REVIEW', 'warning'],
+    ['REJECTED', 'neutral']
+  ]
+)
 
 /**
  * Raw-data processing status, 7 values (prototype pages-datacenter.js `PROC`, mock-datacenter.js).

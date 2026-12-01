@@ -349,97 +349,235 @@ export interface CompanySourceRef {
 
 // ---------- Lead Generation ----------
 
-export interface DataSourceConfig {
-  id: number
-  sourceType: SourceType
-  name: string
-  type: 'SEARCH_API' | 'DATA_PROVIDER' | 'CRAWLER' | 'IMPORT'
-  capability: SourceCapability
-  enabled: boolean
-  reason?: string | null
-  description: string
-  capabilities?: string[]
-  lastRunAt?: string | null
-  lastResult?: string | null
-}
+// T08: shapes follow prototype mock-leadgen.js / pages-leadgen.js (string ids "S-0001", "T-0004",
+// "R-000001", "RAW-000001", "IMP-0001" — TBD-03/07/21). The previous numeric-id drafts were
+// unused anywhere and are replaced by these.
 
-export interface SearchFormPayload {
+/** Import status of a collected candidate (prototype pages-leadgen.js `RES_STATUS`). */
+export type SearchResultStatus =
+  | 'NEW'
+  | 'IN_CRM'
+  | 'SUSPECTED'
+  | 'IMPORTED'
+  | 'LINKED'
+  | 'IN_REVIEW'
+  | 'REJECTED'
+
+/** Outcome of one idempotent `POST /raw-data/{id}/import` (prototype mock-leadgen.js). */
+export type RawImportOutcome =
+  | 'CREATED'
+  | 'LINKED_EXISTING'
+  | 'SENT_TO_REVIEW'
+  | 'ALREADY_IMPORTED'
+  | 'ALREADY_IN_REVIEW'
+
+/** Search request body of `POST /search` (API-SPEC §4; region/industry/product noted as spec gap). */
+export interface SearchCriteria {
   keyword: string
-  countryCode?: string
-  region?: string
-  industry?: string
-  product?: string
-  companyType?: string
-  sources: SourceType[]
-  websiteRequired: boolean
-  emailRequired: boolean
+  country: string
+  region?: string | null
+  industry?: string | null
+  product?: string | null
+  companyType?: string | null
   limit: number
+  sources: string[]
+  filters: { websiteRequired: boolean; emailRequired: boolean }
+  /** Client-generated; the same key replays the previous response (TBD-07). */
+  idempotencyKey?: string
 }
 
-export interface SearchResultItem {
-  id: number
+/** One data source row of `GET /sources` (capability label + Owner enable switch). */
+export interface DataSourceView {
+  id: string
+  name: string
+  type: string
+  capability: SourceCapability
+  provider: string | null
+  license: string | null
+  /** Encrypted reference; the value itself is never stored or returned (SECURITY §3). */
+  credentialRef: string | null
+  /** Last 4 characters only ("••••xxxx"). */
+  credentialHint: string | null
+  rateLimit: number | null
+  scope: string
+  lastTestAt: number | null
+  lastTestResult: string | null
+  lastTestMessage: string | null
+  /** Auditable block / not-configured reason (DATA-SOURCE §2). */
+  reason: string | null
+  note: string
+  enabled: boolean
+  /** enabled && capability ∈ CONFIGURED / CONNECTED / VERIFIED. */
+  usable: boolean
+  lastRunAt: number | null
+  lastRunStatus: CrawlStatus | null
+  taskCount: number
+}
+
+/** Body of `PUT /sources/{id}/config` (candidate endpoint). */
+export interface SourceConfigPayload {
+  provider: string
+  license: string
+  /** Sent only when changed; stored as an encrypted reference, shown masked. */
+  credential?: string
+  rateLimit?: number | null
+  scope?: string
+}
+
+/** Body of `PUT /sources/{id}/enabled`. */
+export interface SourceEnabledPayload {
+  enabled: boolean
+}
+
+/** One crawl task of a search (prototype mock-leadgen.js `taskView`). */
+export interface CrawlTaskView {
+  id: string
+  searchId: string
+  source: string
+  sourceName: string
+  keyword: string
+  countryCode: string
+  countryName: string
+  limit: number
+  status: CrawlStatus
+  attempt: number
+  found: number
+  stored: number
+  duplicates: number
+  failed: number
+  /** Filtered out post-search (e.g. email required) — semantics TBD-14/21. */
+  filtered: number
+  /** False = the source cannot report a total → indeterminate progress (no fake %). */
+  knowsTotal: boolean
+  target: number | null
+  /** null when the total is unknown; 0–100 otherwise. */
+  progress: number | null
+  createdAt: number
+  startedAt: number | null
+  finishedAt: number | null
+  error: string | null
+  /** Cooperative cancel: worker stops at the next checkpoint; stored records are kept. */
+  cancelRequested: boolean
+}
+
+/** Aggregated search (prototype `searchView`): status rule is TBD-03. */
+export interface SearchSummary {
+  id: string
+  keyword: string
+  countryCode: string
+  countryName: string
+  region: string | null
+  industry: string | null
+  product: string | null
+  companyType: string | null
+  limit: number
+  sources: string[]
+  filters: { websiteRequired: boolean; emailRequired: boolean }
+  createdAt: number
+  /** RUNNING | all-equal | PARTIAL_SUCCESS (prototype `aggregate`). */
+  status: CrawlStatus
+  resultCount: number
+  taskIds: string[]
+  idempotencyKey: string | null
+}
+
+/** Response of `POST /search` and `GET /searches/{id}`. */
+export interface SearchWithTasks {
+  search: SearchSummary
+  tasks: CrawlTaskView[]
+  /** true when the idempotency key replayed an existing search. */
+  replayed?: boolean
+}
+
+/** One candidate row of `GET /searches/{id}/results` (candidate endpoint). */
+export interface SearchResultRecord {
+  id: string
+  rawId: string
+  taskId: string
+  searchId: string
+  source: string
   companyName: string
   countryCode: string
-  countryName?: string
-  website?: string | null
-  email?: string | null
-  industry?: string | null
-  companyType?: string | null
-  sourceType: SourceType
+  countryName: string
+  region: string | null
+  website: string | null
+  domain: string
+  /** null = not provided by the source — emails are never guessed. */
+  email: string | null
+  industry: string
+  companyType: string
+  collectedAt: number
+  /** Share of key fields present — demo algorithm (TBD-17). */
   completeness: number
-  collectedAt: string
-  demo?: boolean
-}
-
-export interface SearchExecution {
-  taskId: number
-  status: 'RUNNING' | 'COMPLETED' | 'FAILED' | 'NOT_CONFIGURED'
-  resultCount: number
-  demo: boolean
-  unconfiguredSources: SourceType[]
-  message?: string
-}
-
-export interface SearchHistoryItem {
-  id: number
-  keyword: string
-  countryCode?: string
-  sources: SourceType[]
-  resultCount: number
-  status: 'RUNNING' | 'COMPLETED' | 'FAILED' | 'NOT_CONFIGURED'
-  taskId?: number
-  searchedAt: string
-}
-
-export interface CrawlTask {
-  id: number
-  taskName: string
-  sourceType: SourceType
-  keyword: string
-  countryCode: string
-  status: CrawlStatus
-  progress: number
-  totalFound: number
-  importedCount: number
-  duplicateCount: number
-  failedCount: number
-  startedAt?: string | null
-  finishedAt?: string | null
-  createdAt: string
+  status: SearchResultStatus
+  companyId: number | null
 }
 
 export interface CrawlTaskStats {
   total: number
+  pending: number
   running: number
   completed: number
+  partial: number
   failed: number
   cancelled: number
 }
 
-export interface CrawlLogItem {
-  time: string
+export interface CrawlTasksPage extends PageResult<CrawlTaskView> {
+  stats: CrawlTaskStats
+}
+
+/** One log line of `GET /crawl-tasks/{id}/logs` (credentials masked, SECURITY §3). */
+export interface CrawlTaskLog {
+  at: number
   level: 'INFO' | 'WARN' | 'ERROR'
-  message: string
+  attempt: number
+  msg: string
+}
+
+export interface CrawlLogsResponse {
+  attempts: number[]
+  lines: CrawlTaskLog[]
+}
+
+/** Raw record of `GET /raw-data/{id}` — kept unchanged; normalization never overwrites it. */
+export interface RawRecordView {
+  id: string
+  resultId: string
+  taskId: string
+  searchId: string
+  provider: string | null
+  sourceType: string
+  sourceUrl: string
+  providerRecordId: string | null
+  keyword: string
+  collectedAt: number
+  licenseBasis: string | null
+  idempotencyKey: string
+  processingStatus: ProcessingStatus
+  payload: Record<string, unknown>
+}
+
+/** Response of one `POST /raw-data/{id}/import` (idempotent). */
+export interface RawImportResult {
+  outcome: RawImportOutcome
+  companyId?: number
+  similarCompanyId?: number
+}
+
+/** Minimal import batch (candidate `POST /imports`) — T09 extends it into IMP- batches. */
+export interface ImportBatch {
+  id: string
+  type: string
+  label: string
+  total: number
+  createdAt: number
+}
+
+export interface ImportBatchPayload {
+  type: string
+  label: string
+  total: number
 }
 
 // ---------- Data Center ----------

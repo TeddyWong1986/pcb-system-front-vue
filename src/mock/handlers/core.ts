@@ -83,8 +83,21 @@ export function registerCoreHandlers(router: MockRouter): void {
         tone: 'warning'
       })
     }
-    // T08: "N data sources not usable (NOT_CONFIGURED / BLOCKED)" → /lead-generation/sources (id 2)
-    // once the data-source records exist in the mock database.
+    // T08: sources now exist in the mock database (prototype mock.js /notifications handler).
+    const notUsable = getMockDb().data.leadgen.sources.filter(
+      (s) => s.capability === 'NOT_CONFIGURED' || s.capability === 'BLOCKED'
+    ).length
+    if (notUsable) {
+      items.push({
+        id: 2,
+        kind: 'SOURCES_UNUSABLE',
+        count: notUsable,
+        title: `${notUsable} data source${notUsable > 1 ? 's' : ''} not usable (not configured / blocked)`,
+        sub: 'Data Sources',
+        route: '/lead-generation/sources',
+        tone: 'danger'
+      })
+    }
     if (overdue) {
       items.push({
         id: 3,
