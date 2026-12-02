@@ -102,7 +102,7 @@ describe('mock/seed/core — prototype parity (T02)', () => {
       DR: 4,
       I: 4,
       CT: 128,
-      TR: 113,
+      TR: 114,
       AI: 14,
       AC: 0
     })

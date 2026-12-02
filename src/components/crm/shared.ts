@@ -60,6 +60,18 @@ export const CRM_INDUSTRIES = [
 /** Prototype `CRM().SIZES`. */
 export const CRM_SIZES = ['1–10', '11–50', '51–200', '201–500', '501–1,000', '1,000+'] as const
 
+/** Prototype `CRM().TITLES` — the job titles the demo contacts actually carry (highest priority first). */
+export const CRM_TITLES = [
+  'Purchasing Manager',
+  'Procurement Manager',
+  'Purchasing Director',
+  'Supply Chain Manager',
+  'Sourcing Manager',
+  'Hardware Engineer',
+  'Engineering Manager',
+  'CEO / Founder'
+] as const
+
 /** Revenue currencies offered by the prototype form (no default is assumed). */
 export const REVENUE_CURRENCIES = ['EUR', 'USD', 'GBP', 'PLN', 'SEK', 'CZK'] as const
 

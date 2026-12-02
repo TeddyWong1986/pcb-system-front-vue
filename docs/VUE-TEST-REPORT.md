@@ -498,3 +498,55 @@ ode scripts/check-t08-a11y.mjs，共 76 个检查，全部通过。
 |---|---|
 | 双标签页并发编辑 409 的浏览器端复现 | 每个页面实例持有独立内存 mock 库，同源双标签页无法共享写入；规则由 V-T10-009 覆盖，UI 冲突提示由 `CompanyFormDialog` 的 conflict 分支渲染 |
 | 自动回复/退信的浏览器展示 | 演示种子不含这类入站邮件（与原型一致，Phase 6/T13 由 IMAP 同步产生）；规则由 V-T10-018 覆盖 |
+
+## T11 CRM ②：Contacts + Lead Pipeline + Trade Records + Customer Timeline — 测试报告（2026-12-02）
+
+### 1. 执行命令
+
+| 命令 | 结果 |
+|---|---|
+| `npm run typecheck` | ✅ 0 错误 |
+| `npm run build` | ⚠️ 被沙箱拒绝（清理 `dist/assets` 时需授权，用户取消；未重试）。改用 `npx vite build --outDir .build-t11 --emptyOutDir` 验证：✅ 22.99s，`ContactsView` / `LeadPipelineView` / `TradeRecordsView` / `CustomerTimelineView` 各自成 chunk |
+| `npm run test` | ✅ 37 文件 / 334 用例全部通过 |
+| `node scripts/validate-t11.mjs` | ✅ 77/77 通过（Chrome headless，1440/1024/390 + zh-CN + 三态） |
+
+### 2. 单元测试（`tests/unit/crm/crm-t11.spec.ts`，12 个）
+
+| 编号 | 用例 | 结果 | 备注 |
+|---|---|---|---|
+| V-T11-001 | 联系人列表返回 128 条活动记录与 5 项统计 | ✅ | 可联系 + 未验证 + 已阻止 + 无邮箱 = 128 |
+| V-T11-002 | 按可达性筛选不猜测邮箱 | ✅ | `contactability=NO_EMAIL` 的行 `email` 全为 null |
+| V-T11-003 | 「无邮箱」「其他职位」「已归档」「关键词」筛选 | ✅ | 无邮箱行 `emailStatus` 也为 null；OTHER 排除已知职位 |
+| V-T11-004 | 按公司筛选 | ✅ | 行均属该公司 |
+| V-T11-005 | 贸易记录 114 条 / 未关联 6 / 已关联 108 / 币种清单 / 金额未知 | ✅ | 与原型 `GET /customs/records` 一致 |
+| V-T11-006 | 未关联、PCB 证据、HS 前缀筛选 | ✅ | |
+| V-T11-007 | 联系人导入预览：域名匹配、未知公司 / 非法邮箱 / 公式注入被拒 | ✅ | 4 行 → 1 可建、3 无效 |
+| V-T11-008 | 导入联系人状态 UNVERIFIED、来源 CSV_IMPORT、按幂等键重放 | ✅ | 重放不新增记录，返回同一批次号 |
+| V-T11-009 | 导入缺来源或许可依据 → 400 | ✅ | |
+| V-T11-010 | 关联需证据；重复关联同公司 409；取消关联需理由并写历史 | ✅ | history 同时保留关联证据与取消理由；未关联记录再取消 → 409 |
+| V-T11-011 | 海关导入按 `importer_domain` 关联、未知进口商保持未关联 | ✅ | 3 行 → 1 关联 / 1 未关联 / 1 失败；HS 8473 → VERIFY、金额缺失为 null |
+| V-T11-012 | 有金额无币种的行无效（不设默认币种） | ✅ | 预览 `valid=0`，错误信息提到 Currency |
+
+### 3. 浏览器自检（`scripts/validate-t11.mjs`，77 项）
+
+| 分组 | 检查 | 结果 |
+|---|---|---|
+| 三宽度 | 1440/1024/390 × 4 页无页面级横向滚动、0 console error、0 Vue warning（18 项） | ✅ |
+| Contacts | 5 统计卡、2 状态胶囊、4 筛选、10 数据列、10 行、总数 128、可访问名称、「无邮箱」卡筛选写入 `?contactability=NO_EMAIL` 且 10 行全部显示 "No email"、Add Contact 需选公司（未选被拒）、导入对话框列出 `company_domain`/`full_name` | ✅ |
+| Pipeline | 5 列、Replied 列锁定、73 张卡、销售阶段 5 项、可访问名称、拖拽 New Lead→Contacted 并即时保存、"Move to" 中 Replied 禁用、方向键把卡移回 New Lead、失败（fail next）后卡片回到原列并提示回滚 | ✅ |
+| Trade Records | 5 统计卡、NOT_CONFIGURED + 币种说明、6 筛选、11 数据列、总数 114、未关联 6、可访问名称、未关联筛选写入 `?link=UNLINKED` 且返回 6 行、记录抽屉（HS + demo 声明）、关联对话框（名称不足以关联的提示、空表单被拒） | ✅ |
+| Customer Timeline | 最近更新 8 家、选择后 `?company=` 写入、阶段条 9 段、8 个分类胶囊 + 8 个事件、Clear 回到最近列表 | ✅ |
+| i18n | zh-CN 4 个页面 + 时间线公司视图 0 裸 key、0 console error、0 Vue warning | ✅ |
+| 三态 | fail-all → 4 页 ErrorState+Retry；empty dataset → 4 页 EmptyState 且 0 行 / 0 卡 | ✅ |
+
+### 4. 截图（`docs/screenshots/`）
+
+`T11_{1440,1024,390}_{contacts,pipeline,trade-records,timeline}.png`、`T11_contacts_no_email.png`、`T11_pipeline.png`、`T11_trade_unlinked.png`、`T11_trade_link.png`、`T11_timeline_company.png`、`T11_zh.png`、`T11_state_error.png`、`T11_state_empty.png`。
+
+### 5. 未覆盖项
+
+| 项 | 原因 |
+|---|---|
+| 拖拽的浏览器自动化使用合成 `DragEvent` | Playwright 的 `dragTo` 走鼠标事件，HTML5 `dragstart`/`drop` 不稳定；脚本用 `DataTransfer` 派发原生事件（与真实拖拽走同一套 handler），并用「仅下一次请求失败」验证回滚 |
+| 导入「执行」全流程（选文件 → 预览 → 提交）的浏览器验证 | 需构造真实 CSV 文件上传；规则由 V-T11-007/008/011/012 在处理器层覆盖，页面只做了对话框打开与列名校验 |
+| 贸易记录「更换公司」后旧公司的证据清理 | 原型与当前实现都把证据留在记录 history（不删除），跨公司归属规则属 TBD-28/15 |

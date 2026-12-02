@@ -921,3 +921,78 @@ ode scripts/validate-t09.mjs | ✅ 76/76 通过（脚本路径修复后，Chrome
 - 409 冲突的浏览器端验证无法在同源 mock 下构造（每个页面实例持有独立内存库），已由单测 V-T10-009 覆盖规则，UI 冲突提示与 `stale` 重载路径通过类型与代码路径保证；接入真实 API 后可补双标签页 E2E。
 - 跨公司同邮箱（TBD-28）、阶段映射（TBD-18）、评分阈值（TBD-16）仍为 TBD，UI 仅提示不裁决。
 - 详情页公司信息卡字段较多，移动端页面较长（无横向滚动）；如需折叠交互留待后续统一设计。
+
+## T11 CRM ②：Contacts + Lead Pipeline + Trade Records + Customer Timeline（2026-12-02）
+
+**日期**：2026-12-02　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。
+
+### 做了什么
+
+| 层 | 文件 | 说明 |
+|---|---|---|
+| 类型 | `src/types/crm.ts` | 联系人列表统计/导入预览/导入结果、贸易记录统计/详情/关联载荷/导入预览与结果 |
+| API | `src/api/modules/contacts.ts`（重写）、`src/api/modules/trade.ts`（新增） | 联系人 `list/get/importPreview/batchImport`；贸易记录 `list/get/link/importPreview/importRecords`（导入与关联均带幂等键） |
+| Mock 处理器 | `src/mock/handlers/crm.ts`、`src/mock/handlers/trade.ts`（新增）、`handlers/index.ts` | `GET /contacts`（stats + 6 个筛选 + 排序）、`GET /contacts/{id}`、`POST /contacts/import-preview`、`POST /contacts/batch-import`；`/customs/records`、`/customs/records/{id}`、`/customs/records/{id}/link`、`/customs/import-preview`、`/customs/import` |
+| Mock 数据 | `src/mock/seed/crm.ts` | **修正**贸易记录种子：`seedTrades` 之前先 `sort(id)`，把 T08 生成的 2001–2006 公司排到末尾，导致用 6 家核心公司顶替 → 113 条；改为与原型一致的 `data.companies` 顺序（T08 公司在最前）后为 **114 条（6 条未关联）**，与原型逐条一致 |
+| 组件 | `src/components/crm/ContactImportPreview.vue`、`TradeImportPreview.vue`、`TradeRecordDrawer.vue`、`TradeLinkDialog.vue`、`PipelineCard.vue`（新增）；`ContactFormDialog.vue`、`shared.ts`（修改） | 两个导入预览面板、贸易记录抽屉、关联/取消关联对话框、看板卡片；`ContactFormDialog` 支持不预置公司时表单内选公司；`shared.ts` 补 `CRM_TITLES`（消除表单内重复常量） |
+| 页面 | `src/views/crm/ContactsView.vue`、`LeadPipelineView.vue`、`TradeRecordsView.vue`、`CustomerTimelineView.vue`（新增） | 4 个页面 |
+| 路由 | `src/router/routes.ts` | 4 条路由接真实视图；`customerTimeline` 设 `keepAlive: false`（`?company=` 切换即重载） |
+| i18n | `src/i18n/locales/{en,zh-CN}/crm.ts` | `crm.contacts.*`（含 `tabActive/tabArchived`）、`crm.tradeRecords.*`、`crm.pipeline.*`（含 `emptyHint`）、`crm.customerTimeline.*`，en 与 zh-CN 同 key |
+| 测试 | `tests/unit/crm/crm-t11.spec.ts`（新增）、`tests/unit/mock/seed.spec.ts` | 12 个 T11 用例（V-T11-001…012）；种子断言 `TR: 113 → 114` |
+| 自检脚本 | `scripts/validate-t11.mjs`（新增） | Playwright 浏览器自检，77 项检查 |
+| 截图 | `docs/screenshots/T11_*.png` | 三宽度 × 4 页 + 无邮箱/未关联/关联/看板/时间线/中文/三态 |
+
+**页面要点**
+- Contacts：5 张统计卡（总数 + 可联系 / 未验证 / 已阻止 / 无邮箱，点击按 contactability 筛选，写入 URL）、Active/Archived 切换、4 个筛选（关键词 / 职位 / 邮箱状态（含「无邮箱」）/ 来源）、公司筛选胶囊（从 Companies 页 `?companyId=` 进入，可清除）、10 列表格、多选导出与批量归档、Add Contact（无预置公司时表单内选择公司）、CSV 导入（`company_domain` + `full_name`，预览 + 幂等批次）、导出。
+- Lead Pipeline：5 列（New Lead / Contacted / Replied / Qualified / Disqualified）、拖拽 + 原生 `<select>` "Move to"（Tab / 方向键 / Enter，Replied 与当前列禁用）、乐观更新 + 失败回滚 + 版本冲突整板重载、Disqualified 选择 LOST / NURTURE / DO_NOT_CONTACT 并填原因、底部销售阶段统计与商机入口。
+- Trade Records：NOT_CONFIGURED 横幅、5 张统计卡（总数含币种清单 / 已关联 / 未关联 / HS 8534 / 金额未知）、6 个筛选、11 列表格、未关联筛选、记录抽屉（HS、路线、数量/重量/金额未知显示、批次、历史）、手动关联（需证据）/ 取消关联（需原因）、CSV 导入（按 `importer_domain` 关联）。
+- Customer Timeline：公司选择器 + 最近更新 8 家公司、阶段条 + 分值/状态标签、完整时间线（分类胶囊、按天分组、可跳转引用记录），与详情页 Activity Timeline 复用同一组件。
+
+### T11 完成标准
+
+| 完成标准 | 结果 | 证据 |
+|---|---|---|
+| 拖拽与键盘 Move 两种方式都能改状态，失败时卡片回到原列 | ✅ | 浏览器：拖拽 New Lead→Contacted（13→14）并即时保存；键盘在聚焦的下拉上用方向键把卡片移回 New Lead；「仅下一次请求失败」后拖到 Qualified 卡片回到原列并提示 "Not saved — card moved back. Mock adapter: simulated 503" |
+| 联系人邮箱从不自动猜测；无邮箱的联系人显示 "No email" | ✅ | 单测 V-T11-001/002：`contactability=NO_EMAIL` 的行 `email` 全为 null；浏览器：点击「无邮箱」卡后 10 行全部显示 "No email"；导入预览对无邮箱行给警告「No email — stored as “No email”, never guessed」 |
+| 与原型相同种子：联系人 128、贸易记录 114（含 6 条未关联） | ✅ | 单测 V-T11-001（128，四类相加 = 128）、V-T11-005（114 / 6 / 108）；浏览器：联系人总数卡 128、贸易记录总数卡 114、未关联卡 6，且未关联筛选返回 6 行；30 家关联公司与原型逐 id 一致（1002…1034 + 2001…2006） |
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `npm run typecheck` 0 错误 | ✅ | `vue-tsc --noEmit` 干净 |
+| `npm run build` 成功 | ⚠️ | `npm run build` 在清理 `dist/assets` 时被沙箱拒绝执行（用户已取消授权，未重试）；改用 `npx vite build --outDir .build-t11 --emptyOutDir` 验证生产打包成功（22.99s，4 个新页面各自成 chunk），产物已移出仓库 |
+| `npm run test` 全部通过 | ✅ | 37 文件 / 334 用例 |
+| 控制台 0 error、0 Vue warning | ✅ | validate-t11.mjs：1440/1024/390 与中文各一轮 |
+| 三态 Loading/Empty/Error(Retry) | ✅ | 4 个页面在 fail-all 下均 ErrorState+Retry，空数据下均 EmptyState 且 0 行/0 卡 |
+| en + zh-CN 文案齐备、无裸 key | ✅ | 中文轮次 4 页 + 时间线公司视图 0 裸 key |
+| 1440/1024/390 无页面级横向滚动 | ✅ | 12 项检查（看板在 1024 改为两列换行布局，见「有意差异」） |
+| 交互元素有可访问名称、可 Tab | ✅ | 4 个页面 a11y 检查通过 |
+| 与原型字段/按钮/状态色/业务规则一致 | ✅ | 见「有意差异」 |
+| 新增业务逻辑有单元测试 | ✅ | 12 个 T11 用例（联系人列表/导入、贸易记录列表/关联/导入） |
+| 文档 | ✅ | 本节 + `VUE-TEST-REPORT.md` T11 章节 |
+
+### 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| 贸易记录种子 113 ≠ 原型 114 | 用 Playwright 直接读原型的 `GET /customs/records`（114 / 未关联 6）与其公司池（24 家核心 + 2001–2006），定位到 `seedTrades` 的 `sort((a,b)=>a.id-b.id)` 把 T08 公司挤出前 30。去掉排序、改为 `data.companies` 顺序后逐条一致 |
+| 1024px 下看板出现页面级横向滚动（1269 > 1024） | 原方案让 5 列在容器内横向滚动，溢出仍被记为文档宽度；改为 ≤1200px 两列换行、≤640px 单列，彻底消除页面级滚动 |
+| 键盘 Move 菜单（`el-dropdown`）方向键可移动高亮，但 Enter 不触发选择 | 换成原生 `<select>`（Tab 到达、方向键切换、Enter 确认，`disabled` 表达「当前列 / Replied 不可选」），去掉自定义键盘逻辑，代码更少 |
+| `crm.contacts.fKeywordHint` 中有裸 `@`（`purchasing@`），vue-i18n 报 "Invalid linked format"，整个 i18n 加载失败并连带 AppLayout / 路由守卫测试超时 | 文案改为 "e.g. an email, a name or CT-00012" / "例如邮箱、姓名或 CT-00012"，避免特殊字符 |
+| 空数据下看板只显示 5 个空列，没有 EmptyState | 增加 `rows.length === 0` 的 EmptyState（含 `emptyHint` 文案） |
+| 时间线「最近更新」列表失败时静默变空 | 增加 `recentError` + ErrorState(Retry) 与 LoadingState，满足三态要求 |
+
+### 有意差异（原因）
+
+1. **看板窄屏改为两列换行**：1440 五列；1024 / 390 用两列 / 单列纵向堆叠，避免页面级横向滚动（任务书 §4.5 要求），拖拽与 Move 菜单照常可用。
+2. **Move 菜单用原生 `<select>`**：原型是自绘下拉；原生控件天然可键盘操作与被读屏识别，且不引入 teleport/裁剪问题，交互语义一致（Replied 与当前列不可选）。
+3. **联系人页的公司筛选以「胶囊 + ×」呈现**：交付的是可清除的当前公司，而不是把公司放进 4 个筛选框中（与原型 `drawChip` 一致），这样从 Companies 页跳转过来时筛选状态更直观。
+4. **Trade Records 取消关联在处理器层不强制原因**：与原型 mock 行为一致（原型仅在对话框层强制）；UI 侧仍要求 ≥3 字符原因，并在 history 中记录。
+5. **导入预览面板抽成组件**（`ContactImportPreview` / `TradeImportPreview`），而不是在页面内拼 HTML，页面行数控制在 400 行以内。
+
+### 遗留问题
+
+- 客户时间线复用了详情页的 `CompanyTimelineTab`（传入已加载的 `CompanyDetail`），因此进入某公司时会请求一次详情 + 一次时间线；如需进一步减少请求，可让该组件只接受 `companyId`（会改动 T10 组件接口，本任务未做）。
+- 贸易记录「数量单位」缺失时保留记录但不参与聚合（与原型一致），聚合规则本身仍属 TBD-15。
+- 跨公司同邮箱（TBD-28）、线索状态与销售阶段映射（TBD-18）、HS 归类版本（TBD-15）仍为 TBD，UI 只提示不裁决。

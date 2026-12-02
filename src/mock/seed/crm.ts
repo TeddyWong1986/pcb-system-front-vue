@@ -187,8 +187,10 @@ function mkTrade(
 
 function seedTrades(data: MockData): void {
   const now = Date.now()
-  const core = data.companies.filter((c) => c.id <= CORE_LAST_ID).sort((a, b) => a.id - b.id)
-  const pool = core.filter((c) =>
+  // Same pool as the prototype: the companies in `data.companies` order (the T08 lead-generation
+  // companies sit in front of the 86 core ones), first 30 whose type can buy / make PCBs. Sorting by
+  // id would swap six of them for core companies and change the demo counts (114 / 6 unlinked).
+  const pool = data.companies.filter((c) =>
     ['PCB Manufacturer', 'PCBA Manufacturer', 'EMS Provider', 'OEM', 'ODM', 'PCB Buyer', 'Electronics Manufacturer'].includes(c.companyType)
   )
   pool.slice(0, 30).forEach((c, ix) => {
@@ -209,7 +211,7 @@ function seedTrades(data: MockData): void {
   })
   const r = hrand('unlinked')
   ;[3, 7, 11, 15, 19].forEach((i) => {
-    const c: MockCompany | undefined = core[i]
+    const c: MockCompany | undefined = data.companies[i]
     if (!c) return
     data.crm.trades.push(
       mkTrade(data, r, {

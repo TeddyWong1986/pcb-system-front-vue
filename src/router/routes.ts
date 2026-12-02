@@ -96,10 +96,21 @@ export const PAGES: PageDef[] = [
     keepAlive: false,
     component: () => import('@/views/crm/CompanyDetailView.vue')
   }),
-  p('contacts', '/crm/contacts', 'crm', 5, 'T11'),
-  p('leadPipeline', '/crm/pipeline', 'crm', 5, 'T11'),
-  p('tradeRecords', '/crm/trade-records', 'crm', 5, 'T11'),
-  p('customerTimeline', '/crm/timeline', 'crm', 5, 'T11'),
+  // T11: CRM ② Contacts + Lead Pipeline + Trade Records + Customer Timeline — real views
+  p('contacts', '/crm/contacts', 'crm', 5, 'T11', {
+    component: () => import('@/views/crm/ContactsView.vue')
+  }),
+  p('leadPipeline', '/crm/pipeline', 'crm', 5, 'T11', {
+    component: () => import('@/views/crm/LeadPipelineView.vue')
+  }),
+  p('tradeRecords', '/crm/trade-records', 'crm', 5, 'T11', {
+    component: () => import('@/views/crm/TradeRecordsView.vue')
+  }),
+  // `?company=` switches the customer: not cached so each selection reloads.
+  p('customerTimeline', '/crm/timeline', 'crm', 5, 'T11', {
+    keepAlive: false,
+    component: () => import('@/views/crm/CustomerTimelineView.vue')
+  }),
 
   p('emailAccounts', '/email/accounts', 'email', 6, 'T12'),
   p('emailTemplates', '/email/templates', 'email', 6, 'T12'),

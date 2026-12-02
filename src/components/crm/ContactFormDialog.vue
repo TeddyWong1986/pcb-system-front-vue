@@ -9,9 +9,16 @@
     @closed="reset"
   >
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="form" @submit.prevent>
-      <el-form-item :label="t('crm.contacts.company')" class="form__full">
+      <el-form-item :label="t('crm.contacts.company')" class="form__full" :error="companyError">
         <div class="form__company">
-          <StatusTag :value="companyName" :label="companyName" tone="info" />
+          <CompanySelector
+            v-if="companyId == null"
+            :model-value="picked?.id ?? null"
+            :placeholder="t('crm.contacts.companyPlaceholder')"
+            :label="t('crm.contacts.company')"
+            @select="onPickCompany"
+          />
+          <StatusTag v-if="resolvedCompanyName" :value="resolvedCompanyName" :label="resolvedCompanyName" tone="info" />
         </div>
       </el-form-item>
       <el-form-item :label="t('crm.contacts.firstName')">
@@ -83,14 +90,16 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { contactsApi } from '@/api/modules/contacts'
 import { toApiError } from '@/api/errors'
 import StatusTag from '@/components/common/StatusTag.vue'
-import { CONTACT_SOURCE_OPTIONS } from './shared'
+import CompanySelector from '@/components/common/CompanySelector.vue'
+import { CONTACT_SOURCE_OPTIONS, CRM_TITLES } from './shared'
 import { EMAIL_VERIFICATION_OPTIONS, MANUAL_EMAIL_STATUSES } from '@/utils/constants'
-import type { ContactRow, ContactSource, EmailVerificationStatus } from '@/types'
+import type { CompanyListItem, ContactRow, ContactSource, EmailVerificationStatus } from '@/types'
 
 const props = defineProps<{
   modelValue: boolean
-  companyId: number
-  companyName: string
+  /** Pre-selected company (company detail / `?companyId=`); omitted = pick one in the form (T11). */
+  companyId?: number | null
+  companyName?: string
   /** null = create. */
   contact?: ContactRow | null
 }>()
@@ -102,8 +111,18 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const formRef = ref<FormInstance>()
 const saving = ref(false)
+const picked = ref<CompanyListItem | null>(null)
+const companyError = ref('')
 
-const CRM_TITLES = ['Purchasing Manager', 'Procurement Manager', 'Purchasing Director', 'Supply Chain Manager', 'Sourcing Manager', 'Hardware Engineer', 'Engineering Manager', 'CEO / Founder']
+/** A new contact needs a company; an existing contact keeps the one it belongs to. */
+const needsCompanyPick = computed(() => !props.contact && props.companyId == null)
+const resolvedCompanyId = computed(() => props.companyId ?? props.contact?.companyId ?? picked.value?.id ?? null)
+const resolvedCompanyName = computed(() => props.companyName ?? props.contact?.companyName ?? picked.value?.companyName ?? '')
+
+function onPickCompany(company: CompanyListItem | null): void {
+  picked.value = company
+  companyError.value = ''
+}
 
 interface FormState {
   firstName: string
@@ -156,7 +175,10 @@ function fill(x: ContactRow | null | undefined): void {
 watch(
   () => [props.modelValue, props.contact] as const,
   ([open]) => {
-    if (open) fill(props.contact ?? null)
+    if (!open) return
+    fill(props.contact ?? null)
+    picked.value = null
+    companyError.value = ''
   },
   { immediate: true }
 )
@@ -188,11 +210,15 @@ function reset(): void {
 }
 
 async function submit(): Promise<void> {
+  if (needsCompanyPick.value && resolvedCompanyId.value == null) {
+    companyError.value = t('crm.contacts.errCompany')
+    return
+  }
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
   saving.value = true
   const payload = {
-    companyId: props.companyId,
+    companyId: Number(resolvedCompanyId.value),
     firstName: form.firstName.trim(),
     lastName: form.lastName.trim(),
     fullName: form.fullName.trim(),

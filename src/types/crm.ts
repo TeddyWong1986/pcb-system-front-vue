@@ -13,6 +13,7 @@ import type {
   FollowupTaskState,
   LeadGrade,
   LeadStatus,
+  PageResult,
   SourceType,
   TimelineCategory
 } from './index'
@@ -142,6 +143,63 @@ export interface ContactPage {
   size: number
 }
 
+/** Contact stats of the Contacts page (prototype `GET /contacts` `stats`). */
+export interface ContactStats {
+  total: number
+  contactable: number
+  unverified: number
+  blocked: number
+  noEmail: number
+  archived: number
+}
+
+export interface ContactListPage extends ContactPage {
+  stats: ContactStats
+}
+
+export interface ContactImportIssue {
+  row: number
+  message: string
+}
+
+export interface ContactImportSample {
+  row: number
+  fullName: string
+  company: string
+  email: string | null
+  jobTitle: string | null
+}
+
+/**
+ * `POST /contacts/import-preview` (prototype `ctPrev`).
+ * Contacts are matched to companies by exact website domain only — never by name, never created.
+ */
+export interface ContactImportPreview {
+  rows: number
+  create: number
+  invalid: ContactImportIssue[]
+  warnings: ContactImportIssue[]
+  sample: ContactImportSample[]
+}
+
+export interface ContactImportPayload {
+  fileName: string
+  headers?: string[]
+  rows: Record<string, string>[]
+  delimiter?: string
+  source: string
+  license: string
+  idempotencyKey: string
+}
+
+export interface ContactImportResult {
+  id: string
+  created: number
+  failed: number
+  status?: string
+  replayed?: boolean
+}
+
 export interface ContactPayload {
   companyId: number
   firstName?: string
@@ -205,6 +263,85 @@ export interface CompanyTradePage {
   page: number
   size: number
   summary: CompanyTradeSummary
+}
+
+/** Stats of the Trade Records page (prototype `GET /customs/records` `stats`). */
+export interface TradeRecordStats {
+  total: number
+  linked: number
+  unlinked: number
+  pcbHs: number
+  unknownValue: number
+  /** Currencies present on the records — never summed together. */
+  currencies: string[]
+}
+
+export interface TradeRecordListPage extends PageResult<TradeRecordRow> {
+  stats: TradeRecordStats
+}
+
+export interface TradeRecordHistoryEntry {
+  at: number
+  event: string
+  reason?: string | null
+}
+
+/** `GET /customs/records/{id}`: row + link / unlink history. */
+export interface TradeRecordDetail extends TradeRecordRow {
+  history: TradeRecordHistoryEntry[]
+}
+
+/** `POST /customs/records/{id}/link`: companyId null = unlink. */
+export interface TradeLinkPayload {
+  companyId: number | null
+  reason: string
+}
+
+export interface TradeImportIssue {
+  row: number
+  message: string
+}
+
+export interface TradeImportSample {
+  row: number
+  importer: string
+  hs: string
+  date: string
+  value: string
+  link: string
+}
+
+/**
+ * `POST /customs/import-preview`. A record is linked only when `importer_domain` equals a company
+ * domain — matching by importer name is never automatic (DATA-SOURCE §10).
+ */
+export interface TradeImportPreview {
+  rows: number
+  valid: number
+  linked: number
+  unlinked: number
+  invalid: TradeImportIssue[]
+  warnings: TradeImportIssue[]
+  sample: TradeImportSample[]
+}
+
+export interface TradeImportPayload {
+  fileName: string
+  headers?: string[]
+  rows: Record<string, string>[]
+  delimiter?: string
+  source: string
+  license: string
+  idempotencyKey: string
+}
+
+export interface TradeImportResult {
+  id: string
+  status: string
+  linked: number
+  unlinked: number
+  failed: number
+  replayed?: boolean
 }
 
 /** One email of the company email history (prototype `GET /companies/{id}/emails`). */

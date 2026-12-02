@@ -12,11 +12,12 @@
  * - Contacts are never created without an active company, and emails are never guessed.
  */
 import type { MockRequest, MockRouter } from '../adapter'
-import type { CompanyRow, ContactPayload, LeadStatus } from '@/types'
+import type { CompanyRow, ContactImportPayload, ContactPayload, LeadStatus } from '@/types'
 import type { MockCompany, MockContact, MockData } from '../types'
 import { getMockDb } from '../db'
 import { visible } from '../state'
 import { clean, fail, ok, paginate } from '../util'
+import { newBatch } from '../datacenter'
 import {
   CONTACT_SOURCE_LABEL,
   CRM_TITLES,
@@ -27,6 +28,7 @@ import {
   applyStatus,
   cancelTasksOnArchive,
   companyView,
+  contactability,
   contactView,
   decorateCrm,
   detailOf,
@@ -392,6 +394,127 @@ export function registerCrmHandlers(router: MockRouter): void {
 
   // ---------------------------------------------------------------- contacts (T10: company detail only)
 
+  router.register('GET', /^\/contacts$/, (req) => {
+    const data = db()
+    const q = req.query
+    const archived = flag(q.archived)
+    const stats = contactStats(data)
+    let rows = visible(data.crm.contacts)
+      .filter((x) => (archived ? x.archived : !x.archived))
+      .map((x) => contactView(data, x))
+    const keyword = clean(q.keyword).toLowerCase()
+    if (keyword) {
+      rows = rows.filter(
+        (r) =>
+          r.id.toLowerCase().includes(keyword) ||
+          r.fullName.toLowerCase().includes(keyword) ||
+          (r.email ?? '').toLowerCase().includes(keyword) ||
+          r.companyName.toLowerCase().includes(keyword)
+      )
+    }
+    const companyId = clean(q.companyId)
+    if (companyId) rows = rows.filter((r) => r.companyId === Number(companyId))
+    const jobTitle = clean(q.jobTitle)
+    if (jobTitle) {
+      rows = rows.filter((r) => (jobTitle === 'OTHER' ? !(CRM_TITLES as readonly string[]).includes(r.jobTitle ?? '') : r.jobTitle === jobTitle))
+    }
+    const status = clean(q.status)
+    if (status) rows = rows.filter((r) => (status === 'NONE' ? !r.email : r.emailStatus === status))
+    const source = clean(q.source)
+    if (source) rows = rows.filter((r) => r.source === source)
+    const contactability = clean(q.contactability)
+    if (contactability) rows = rows.filter((r) => r.contactability.state === contactability)
+    const sorted = sortRows(rows, clean(q.sort), 'fullName,asc')
+    return ok({ ...paginate(sorted, q.page, q.size, 10), stats })
+  })
+
+  router.register('GET', /^\/contacts\/(CT-\d+)$/, (req) => {
+    const data = db()
+    const x = getContact(data, req.params[0])
+    return ok({ ...contactView(data, x), history: x.history })
+  })
+
+  router.register('POST', /^\/contacts\/import-preview$/, (req) => {
+    const data = db()
+    const rows = importRows(payload(req))
+    return ok(contactImportPreview(data, rows))
+  })
+
+  router.register('POST', /^\/contacts\/batch-import$/, (req) => {
+    const data = db()
+    const q = payload(req)
+    const rows = importRows(q)
+    if (!clean(q.source) || !clean(q.license)) throw fail(400, 'source and licence basis are required')
+    const key = clean(q.idempotencyKey) || null
+    const replayed = key ? data.datacenter.batches.find((b) => b.key === key) : undefined
+    if (replayed) return ok({ id: replayed.id, created: replayed.created, failed: replayed.failed, status: replayed.status, replayed: true })
+    const at = Date.now()
+    const batch = newBatch(
+      data,
+      {
+        type: 'FILE_CSV',
+        label: clean(q.fileName) || 'contacts.csv',
+        fileName: clean(q.fileName) || 'contacts.csv',
+        source: clean(q.source),
+        license: clean(q.license),
+        delimiter: clean(q.delimiter) || ',',
+        total: rows.length,
+        key
+      },
+      at
+    )
+    batch.entity = 'Contacts'
+    const seen = new Set<string>()
+    rows.forEach((row, i) => {
+      const no = i + 2
+      const error = contactRowError(data, row, seen)
+      if (error) {
+        batch.failed += 1
+        batch.rows.push({ row: no, rawId: '', label: clean(row.full_name) || `row ${no}`, outcome: 'FAILED', message: error, values: row })
+        batch.processed += 1
+        return
+      }
+      const company = data.companies.find((c) => c.domain === rowDomain(row.company_domain))
+      if (!company) return // contactRowError already rejected this case
+      const firstName = clean(row.first_name) || null
+      const lastName = clean(row.last_name) || null
+      const fullName = clean(row.full_name) || [firstName, lastName].filter(Boolean).join(' ')
+      const email = clean(row.email).toLowerCase() || null
+      seen.add(`${company.id}${email}`)
+      data.seq.CT = (data.seq.CT ?? 0) + 1
+      const contact: MockContact = {
+        id: `CT-${String(data.seq.CT).padStart(5, '0')}`,
+        companyId: company.id,
+        firstName,
+        lastName,
+        fullName,
+        jobTitle: clean(row.job_title) || null,
+        department: clean(row.department) || null,
+        email,
+        emailStatus: email ? 'UNVERIFIED' : null,
+        phone: clean(row.phone) || null,
+        linkedinUrl: null,
+        country: company.countryCode,
+        source: 'CSV_IMPORT',
+        sourceUrl: `upload:${batch.fileName}#row=${no}`,
+        createdAt: at,
+        updatedAt: at,
+        archived: false,
+        version: 1,
+        history: [{ at, event: `Imported from ${batch.fileName} (${batch.id})` }]
+      }
+      data.crm.contacts.push(contact)
+      batch.created += 1
+      batch.processed += 1
+      batch.rows.push({ row: no, rawId: '', label: fullName, outcome: 'CREATED', message: `Contact ${contact.id} added to company #${company.id}`, companyId: company.id })
+      syncCompany(data, company)
+    })
+    batch.finishedAt = at
+    batch.status = !batch.failed ? 'COMPLETED' : batch.created ? 'PARTIAL_SUCCESS' : 'FAILED'
+    bump()
+    return ok({ id: batch.id, created: batch.created, failed: batch.failed, status: batch.status })
+  })
+
   router.register('POST', /^\/contacts$/, (req) => {
     const data = db()
     const q = payload(req) as unknown as ContactPayload
@@ -494,6 +617,98 @@ export function registerCrmHandlers(router: MockRouter): void {
     return ok(contactView(data, x))
   })
 }
+
+// ---------------------------------------------------------------- contact list + import (T11)
+
+function contactStats(data: MockData): {
+  total: number
+  contactable: number
+  unverified: number
+  blocked: number
+  noEmail: number
+  archived: number
+} {
+  const active = visible(data.crm.contacts).filter((x) => !x.archived)
+  const states = active.map((x) => contactability(data, x).state)
+  return {
+    total: active.length,
+    contactable: states.filter((s) => s === 'OK').length,
+    unverified: states.filter((s) => s === 'UNVERIFIED').length,
+    blocked: states.filter((s) => s === 'BLOCKED').length,
+    noEmail: states.filter((s) => s === 'NO_EMAIL').length,
+    archived: data.crm.contacts.filter((x) => x.archived).length
+  }
+}
+
+type ImportRow = Record<string, string>
+
+/** Prototype formula-injection guard for imported cells (`=`, `@`, or `+` / `-` before a non-digit). */
+const FORMULA_LIKE = /^[=@]|^[+\-][^\d\s]/
+
+function importRows(q: Record<string, unknown>): ImportRow[] {
+  const rows = Array.isArray(q.rows) ? q.rows : null
+  if (!rows || !rows.length) throw fail(400, 'No data rows')
+  return rows.map((r) => (r !== null && typeof r === 'object' ? (r as ImportRow) : {}))
+}
+
+/** Contacts match a company by exact website domain only — never by name, never created here. */
+function rowDomain(value: unknown): string {
+  return clean(value)
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .split('/')[0]
+}
+
+function formulaColumn(row: ImportRow): string | null {
+  const hit = Object.entries(row).find(([, v]) => FORMULA_LIKE.test(String(v ?? '').trim()))
+  return hit ? hit[0] : null
+}
+
+function contactRowError(data: MockData, row: ImportRow, seen: Set<string>): string | null {
+  const bad = formulaColumn(row)
+  if (bad) return `Formula-like value in “${bad}”`
+  const domain = rowDomain(row.company_domain)
+  const company = data.companies.find((c) => c.domain === domain)
+  if (!company) return `No active company with domain “${domain || '—'}” — contacts are never auto-created without a company`
+  const name = clean(row.full_name) || [clean(row.first_name), clean(row.last_name)].filter(Boolean).join(' ')
+  if (!name) return 'Name missing'
+  const email = clean(row.email).toLowerCase()
+  if (email && !isEmail(email)) return `Invalid email “${row.email}”`
+  if (email && (seen.has(`${company.id}${email}`) || data.crm.contacts.some((x) => !x.archived && x.companyId === company.id && x.email === email))) {
+    return `${email} already exists for this company`
+  }
+  return null
+}
+
+function contactImportPreview(data: MockData, rows: ImportRow[]): {
+  rows: number
+  create: number
+  invalid: { row: number; message: string }[]
+  warnings: { row: number; message: string }[]
+  sample: { row: number; fullName: string; company: string; email: string | null; jobTitle: string | null }[]
+} {
+  const out = { rows: rows.length, create: 0, invalid: [] as { row: number; message: string }[], warnings: [] as { row: number; message: string }[], sample: [] as { row: number; fullName: string; company: string; email: string | null; jobTitle: string | null }[] }
+  const seen = new Set<string>()
+  rows.forEach((row, i) => {
+    const no = i + 2
+    const error = contactRowError(data, row, seen)
+    if (error) {
+      out.invalid.push({ row: no, message: error })
+      return
+    }
+    const company = data.companies.find((c) => c.domain === rowDomain(row.company_domain))
+    if (!company) return
+    const email = clean(row.email).toLowerCase() || null
+    if (email) seen.add(`${company.id}${email}`)
+    out.create += 1
+    const fullName = clean(row.full_name) || [clean(row.first_name), clean(row.last_name)].filter(Boolean).join(' ')
+    if (!email) out.warnings.push({ row: no, message: 'No email — stored as “No email”, never guessed' })
+    if (out.sample.length < 6) out.sample.push({ row: no, fullName, company: company.companyName, email, jobTitle: clean(row.job_title) || null })
+  })
+  return out
+}
+
 
 // ---------------------------------------------------------------- contact validation
 

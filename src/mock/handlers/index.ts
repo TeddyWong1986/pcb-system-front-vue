@@ -12,6 +12,7 @@ import { registerDatacenterHandlers } from './datacenter'
 import { registerCoreHandlers } from './core'
 import { registerDashboardHandlers } from './dashboard'
 import { registerLeadgenHandlers } from './leadgen'
+import { registerTradeHandlers } from './trade'
 
 export function registerHandlers(router: MockRouter): void {
   // T10: CRM registers first so its full GET /companies (filters, stats, archived switch) replaces
@@ -25,6 +26,8 @@ export function registerHandlers(router: MockRouter): void {
   // T09: Data Center owns the raw-record + import-batch endpoints (full import pipeline) and
   // registers before T08 so its richer views win over the T08 minimal placeholders.
   registerDatacenterHandlers(router)
+  // T11: Trade Records page (`/customs/*`) — company tabs stay in crm.ts.
+  registerTradeHandlers(router)
   // T08: sources, searches, crawl tasks, raw records, imports
   registerLeadgenHandlers(router)
 }
