@@ -835,3 +835,89 @@ ode scripts/validate-t09.mjs | ✅ 76/76 通过（脚本路径修复后，Chrome
 - Empty dataset → 4 页 EmptyState+0 行（4 项）✅
 
 **新截图**（23 张，2026-12-02 更新）：T09_1440/1024/390_*.png、T09_raw_drawer.png、T09_cleaning_failed.png、T09_duplicate_open/merge/resolved.png、T09_import_batch/preview/result.png、T09_state_error/empty.png、T09_zh_imports.png
+
+---
+
+## T10 CRM ①：Companies + Company Detail（2026-12-02）
+
+**日期**：2026-12-02　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。
+
+### 做了什么
+
+| 层 | 文件 | 说明 |
+|---|---|---|
+| 类型 | `src/types/crm.ts`（新增）、`src/types/index.ts` | 公司行/详情/统计、联系人、贸易记录、邮件历史、来源、时间线、AI 分析、写操作载荷与结果；`CompanyCreatePayload` 从 `index.ts` 迁入（原占位定义与 T10 冲突，已删除并注明） |
+| Mock 引擎 | `src/mock/crm.ts`（新增） | 原型 `mock-crm.js` 的确定性演示字段、状态机 `applyStatus`（REPLIED 422 / 原因必填 / WON·LOST·DNC 取消、NURTURE 暂停）、归档取消任务、合并转移、阶段映射、时间线、邮件历史、来源、贸易汇总、联系人可达性 |
+| Mock 数据 | `src/mock/seed/crm.ts`（新增）、`src/mock/seed/index.ts` | 128 位联系人（仅核心 86 家，邮箱不猜）、113 条贸易记录（含 5 条仅名称、1 条未知进口商）、14 次 AI 分析、`seq.CT/TR/AI/AC` 计数；schema 3→4 |
+| Mock 路由 | `src/mock/handlers/crm.ts`（新增）、`handlers/index.ts` | 公司列表/新建/详情/编辑（乐观锁）/归档/恢复、5 个页签 + AI 历史 + 跟进只读、联系人增改归档恢复；**先于 core 注册**，完整 `GET /companies` 取代 T03 的搜索版，T09 导入端点不受影响 |
+| API | `src/api/modules/companies.ts`（重写）、`contacts.ts`（新增） | `companiesApi`（list/get/create/update/archive/restore/contacts/trade-records/emails/sources/timeline/followups/analyses）、`contactsApi` |
+| i18n | `src/i18n/locales/{en,zh-CN}/crm.ts`、`src/i18n/index.ts` | `crm.enum.*` / `crm.companies.*` / `crm.form.*` / `crm.status.*` / `crm.detail.*` / `crm.info.*` / 8 个页签文案，en 与 zh-CN 同 key |
+| 组件 | `src/components/crm/*`（12 个 .vue + `shared.ts` + `crm-tabs.css`） | CompanyFormDialog / StatusChangeDialog / ArchiveCompanyDialog / ContactFormDialog / CompanyStageBar / CompanyInfoCard / CompanyDetailHeader + 8 个页签组件 |
+| 页面 | `src/views/crm/CompaniesView.vue`、`CompanyDetailView.vue`（新增） | 列表页与详情页 |
+| 路由 | `src/router/routes.ts` | `companies`、`companyDetail` 接真实视图（`// T10: CRM ① …`） |
+| 测试 | `tests/unit/crm/crm-handlers.spec.ts`（新增）、`tests/unit/mock/seed.spec.ts` | 20 个 T10 用例（V-T10-001…020）；种子 seq 断言加入 CT/TR/AI/AC |
+| 自检脚本 | `scripts/validate-t10.mjs` | Playwright 浏览器自检，75 项检查 |
+| 截图 | `docs/screenshots/T10_*.png` | 三宽度 × 2 页 + 表单/原因/归档/时间线/跟进/中文/三态 |
+
+**页面要点**
+- Companies：5 张统计卡（总数 + A/B/C/D，点击按等级筛选）、Active/Archived 切换、7 个筛选（全部进 URL）、10 列表格（名称/国家/域名/联系人数/等级/状态/来源/最近联系/下次跟进/操作）、多选导出与批量归档、新建/编辑表单（来源说明必填、域名查重 409、版本冲突提示）、导入复用 T09 管线、导出。
+- Company Detail：头部（等级、分数、状态、来源、开放跟进、阶段条；编辑 / 加联系人 / 发邮件（T12 前禁用）/ 状态下拉 / 归档）、公司信息卡、8 个页签（`?tab=`，每个页签独立异步组件按需加载）。
+- 页签：Overview（业务概况 + PCB 证据 + 等级/分数 + 关键联系人 + 最近活动）、Contacts（可达性徽章、共享邮箱提示、增改归档）、Trade Records（4 项汇总、按币种分列不求和、HS 8534 才计 PCB）、Email History（6 项计数、SMTP ≠ 送达、自动回复与退信不计回复）、Follow-up（只读，任务动作归 T14）、Data Sources（原始记录链接、种子记录说明）、AI Analysis（分数分解、证据、缺失信息、demo fixture 标注）、Activity Timeline（分类胶囊 + 按天分组 + 引用跳转）。
+- 归档公司：只读横幅、仅保留 Restore / Open #merged，从列表与选择器消失，恢复后重新可编辑。
+
+### T10 完成标准
+
+| 完成标准 | 结果 | 证据 |
+|---|---|---|
+| 手动把状态改为 REPLIED 被拒绝 | ✅ | 单测 V-T10-004（422）；浏览器：状态下拉中 REPLIED 为 disabled（aria-disabled/class 校验通过） |
+| LOST 不填原因被拒绝 | ✅ | 单测 V-T10-005（400）；浏览器：原因对话框 Confirm 后出现 "A reason is required" |
+| WON 取消跟进任务 | ✅ | 单测 V-T10-006（stopState=CANCELLED、任务全部 CANCELLED）；浏览器：LOST 后 Follow-up 页签出现 Cancelled 任务 |
+| 两个页签编辑同一公司，后保存 409 + 刷新提示 | ✅ | 单测 V-T10-009：v1 保存成功→v2，旧版本再存 409 且值未被覆盖；UI 在 CompanyFormDialog 中渲染 conflict 提示 + "Reload latest"（emit `stale` 后详情重载） |
+| 归档公司只读且可恢复，从列表/搜索/选择器消失 | ✅ | 单测 V-T10-011/012；浏览器：归档后横幅 + 仅 Restore、活动列表搜索 0 行、归档页签可见、恢复后 Edit 回归 |
+| 邮件历史区分自动回复（不算回复）与退信 | ✅ | 单测 V-T10-018：注入 AUTO_REPLY + BOUNCE + 1 封真实回复后 replies 仅 +1、pending +1、delivered 恒为 null；UI 用不同标签与说明渲染三类 |
+| 发邮件按钮 T12 前禁用并提示 | ✅ | 浏览器：Send Email disabled，title = "The email composer arrives with T12"（DO_NOT_CONTACT 时提示 DNC） |
+| 8 个页签、`?tab=`、每个页签懒加载 | ✅ | 浏览器：8 个 tab、`?tab=trade-records` 写入 URL、首次点击才请求 `CompanyTradeTab` chunk；构建产物中 8 个页签各自成 chunk |
+| Mock：联系人 CT-、贸易 TR-、AI 快照 AI-、活动、时间线、状态规则、乐观锁版本、来源说明必填 | ✅ | `src/mock/crm.ts` + `handlers/crm.ts`；联系人/贸易记录 ID 前缀与序号计数在单测 V-T10-013/017 校验 |
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `npm run typecheck` 0 错误 | ✅ | `vue-tsc --noEmit` 干净 |
+| `npm run build` 成功 | ✅ | 56.84s；`CompaniesView` / `CompanyDetailView` / 8 个页签各自 chunk |
+| `npm run test` 全部通过 | ✅ | 36 文件 / 322 用例 |
+| 控制台 0 error、0 Vue warning | ✅ | validate-t10.mjs：1440/1024/390 与中文各一轮 |
+| 三态 Loading/Empty/Error(Retry) | ✅ | 列表与详情在 fail-all / empty dataset 下各自呈现 ErrorState+Retry / EmptyState |
+| en + zh-CN 文案齐备、无裸 key | ✅ | 中文轮次 3 个视图 0 裸 key |
+| 1440/1024/390 无页面级横向滚动 | ✅ | 6 项检查通过（含修复后 390px 列表页） |
+| 交互元素有可访问名称、可 Tab | ✅ | 列表页、详情页 a11y 检查通过 |
+| 与原型字段/按钮/状态色/业务规则一致 | ✅ | 见"有意差异" |
+| 新增业务逻辑有单元测试 | ✅ | 20 个 T10 用例 |
+| 文档 | ✅ | 本节 + `VUE-TEST-REPORT.md` T10 章节 |
+
+### 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| 390px 下公司列表出现页面级横向滚动（671 > 390） | 根因是表格单元格内 `.sr-only` 绝对定位元素逃出滚动容器（无定位祖先），把文档撑宽。`DataTable.vue` 的 `.table-wrap` 加 `position: relative`（1 行共享修复，所有列表受益）；两个 CRM 页面的 `.card` 加 `min-width: 0` |
+| 按钮图标与文字贴在一起（Element Plus 把图标与文字包在同一个 `<span>`，`gap` 加在 button 上无效） | 两个 CRM 页面对 `:deep(.el-button > span)` 设 `inline-flex; gap: 4px` |
+| `CompanyCreatePayload` 同名类型冲突：`types/index.ts` 旧占位定义（`products?: string[]`）遮蔽了 `types/crm.ts` 的新定义 | 删除旧占位定义（仅 T10 使用），由 `export * from './crm'` 提供 |
+| `shared.ts` 从 `@/utils/format` 导入不存在的 `DAY` | 改为组件内常量（`86_400_000`），不依赖 mock 层 |
+| `SOURCE_TYPE_OPTIONS` 缺少 `tagType`，不能直接喂 `StatusTag` | 来源标签改用 `common.enums.sourceType.*` 翻译 + outline 色调 |
+| 种子测试 `all.seq` 断言失败 | 加入 T10 计数 `CT:128 / TR:113 / AI:14 / AC:0` 并注明用途 |
+
+### 有意差异（原因）
+
+1. **详情页 8 个页签各自懒加载**：任务书要求"每个页签懒加载"，实现为 `defineAsyncComponent` + `v-if` 当前页签，切页签会重新取数，避免展示编辑后的旧快照。
+2. **页签内小列表用原生表格**：邮件历史 / 跟进 / 来源 / 时间线数据量小且原型即为分组列表，使用 `.crm-table` 而非 `DataTable`，避免无意义的分页器；联系人 / 贸易记录仍有服务端分页。
+3. **Send Email 与 New follow-up task 保持禁用**：分别归 T12 / T14，禁用并给出提示，不伪造入口。
+4. **演示数据不含自动回复/退信**：与原型核心种子一致（自动回复由 IMAP 同步产生，Phase 6/T13）；UI 与后端规则已就绪，单测通过注入记录验证"自动回复不计回复"。
+5. **来源说明必填**：新建公司要求 `sourceNote`（数据必须有来源）；编辑时来源字段不在表单内（来源由原始记录与合并产生）。
+6. **联系人邮箱查重仅限同一公司**：跨公司同邮箱允许并提示（TBD-28），不擅自合并。
+7. **归档公司详情仍可访问**：与原型的软删除一致（便于查看历史与恢复），但列表、搜索、选择器均不再返回。
+
+### 遗留问题
+
+- 409 冲突的浏览器端验证无法在同源 mock 下构造（每个页面实例持有独立内存库），已由单测 V-T10-009 覆盖规则，UI 冲突提示与 `stale` 重载路径通过类型与代码路径保证；接入真实 API 后可补双标签页 E2E。
+- 跨公司同邮箱（TBD-28）、阶段映射（TBD-18）、评分阈值（TBD-16）仍为 TBD，UI 仅提示不裁决。
+- 详情页公司信息卡字段较多，移动端页面较长（无横向滚动）；如需折叠交互留待后续统一设计。

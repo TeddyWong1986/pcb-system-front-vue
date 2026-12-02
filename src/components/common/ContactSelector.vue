@@ -48,13 +48,13 @@ import type { ContactOption } from './types'
 
 const props = defineProps<{
   companyId: number | null | undefined
-  modelValue: number | null | undefined
+  modelValue: string | number | null | undefined
   label?: string
   disabled?: boolean
   loader?: (companyId: number) => Promise<ContactOption[]>
 }>()
 const emit = defineEmits<{
-  'update:modelValue': [value: number | null]
+  'update:modelValue': [value: string | number | null]
   select: [contact: ContactOption | null]
 }>()
 
@@ -103,7 +103,7 @@ watch(
 )
 
 function onChange(value: unknown): void {
-  const id = typeof value === 'number' ? value : null
+  const id = typeof value === 'number' || typeof value === 'string' ? value : null
   emit('update:modelValue', id)
   emit('select', id === null ? null : (options.value.find((c) => c.id === id) ?? null))
 }

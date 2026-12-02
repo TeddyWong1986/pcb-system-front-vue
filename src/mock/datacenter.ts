@@ -48,6 +48,7 @@ import { DEMO_COMPANY_TYPES, DEMO_COUNTRIES } from './seed/core'
 import type { DatacenterData, DupCase, ImportBatch, ImportBatchRow, MockCompany, MockData, MockNormalized, MockRawRecord } from './types'
 import { visible } from './state'
 import { DAY, clean, fail, pad, paginate, toInt } from './util'
+import { transferCrmOnMerge } from './crm'
 
 export const RULE_VERSION = 'norm-rules v0.1 (demo · algorithm TBD-08)'
 export const RULES_DEFAULT: NormalizeRules = { name: true, country: true, url: true, email: true, completeness: true }
@@ -734,8 +735,8 @@ export function archiveCompany(data: MockData, company: MockCompany, into: MockC
   })
   into.extraSources = into.extraSources ?? []
   into.extraSources.push(...(company.extraSources ?? []), { companyId: company.id, source: company.source, at, how: 'merged company' })
-  /* Contact count transfers; re-pointing the contact records themselves is TBD-08/28. */
-  into.contacts += company.contacts
+  /* T10: contact records and trade records move to the survivor; the contact count is re-derived. */
+  transferCrmOnMerge(data, company.id, into.id, at)
 }
 
 export function createCase(

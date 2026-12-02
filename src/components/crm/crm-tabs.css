@@ -1,0 +1,144 @@
+/*
+ * Shared surfaces of the company detail tabs (T10).
+ * Loaded once by CompanyDetailView; every selector is namespaced under `.crm-tab` so nothing leaks
+ * into other pages, and the eight tabs do not repeat the same layout CSS.
+ */
+.crm-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.crm-tab__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 32px;
+}
+.crm-tab__sp {
+  flex: 1;
+}
+.crm-tab .small {
+  font-size: 12px;
+}
+.crm-tab .muted {
+  color: var(--pcb-text-secondary);
+}
+.crm-tab .link {
+  color: var(--pcb-primary);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.crm-tab .link:hover {
+  text-decoration: underline;
+}
+.crm-tab .mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+}
+.crm-tab .ellipsis {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-tab .sub-h {
+  margin: 16px 0 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.crm-tab .sub-h:first-child {
+  margin-top: 0;
+}
+/* 4–6 compact counters (prototype `.mini-stats`). */
+.crm-mini {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--pcb-border);
+  border-radius: var(--radius);
+  background: #f9fafb;
+}
+.crm-mini > div {
+  min-width: 0;
+}
+.crm-mini span {
+  display: block;
+  font-size: 12px;
+  color: var(--pcb-text-secondary);
+}
+.crm-mini b {
+  display: block;
+  margin-top: 2px;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.crm-mini b.tight {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+/* Definition list (prototype `.kv`). */
+.crm-kv {
+  display: grid;
+  grid-template-columns: minmax(120px, 160px) minmax(0, 1fr);
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 13px;
+}
+.crm-kv dt {
+  color: var(--pcb-text-secondary);
+}
+.crm-kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Plain table for short, unpaged lists. */
+.crm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: #fff;
+}
+.crm-table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12.5px;
+  color: var(--pcb-text-secondary);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--pcb-border);
+  white-space: nowrap;
+}
+.crm-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: top;
+}
+.crm-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.crm-table .nw {
+  white-space: nowrap;
+}
+.crm-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--pcb-border);
+  border-radius: var(--radius);
+}
+@media (max-width: 640px) {
+  .crm-kv {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px 0;
+  }
+  .crm-kv dd {
+    margin-bottom: 8px;
+  }
+}

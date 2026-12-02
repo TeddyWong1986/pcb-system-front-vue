@@ -86,9 +86,16 @@ export const PAGES: PageDef[] = [
     component: () => import('@/views/data-center/ImportHistoryView.vue')
   }),
 
-  p('companies', '/crm/companies', 'crm', 5, 'T10'),
+  // T10: CRM ① Companies + Company Detail — real views
+  p('companies', '/crm/companies', 'crm', 5, 'T10', {
+    component: () => import('@/views/crm/CompaniesView.vue')
+  }),
   // Detail page: not in the sidebar (highlights Companies), not cached.
-  p('companyDetail', '/crm/companies/:id', 'crm', 5, 'T10', { menu: false, keepAlive: false }),
+  p('companyDetail', '/crm/companies/:id', 'crm', 5, 'T10', {
+    menu: false,
+    keepAlive: false,
+    component: () => import('@/views/crm/CompanyDetailView.vue')
+  }),
   p('contacts', '/crm/contacts', 'crm', 5, 'T11'),
   p('leadPipeline', '/crm/pipeline', 'crm', 5, 'T11'),
   p('tradeRecords', '/crm/trade-records', 'crm', 5, 'T11'),

@@ -89,7 +89,23 @@ describe('mock/seed/core — prototype parity (T02)', () => {
     expect(all.archived).toEqual([])
     // T08: S/T/R/C are the leadgen counters (5 seeded searches, 6 tasks, 164 results, 146 new
     // candidates); R is shared with file imports. IMP counts import batches (starts at 0).
-    expect(all.seq).toEqual({ company: 1086, email: 169, task: 38, S: 5, T: 6, R: 181, C: 146, IMP: 0, DR: 4, I: 4 })
+    // T10: CT/TR/AI/AC are the CRM counters (contacts, trade records, AI analyses, activities).
+    expect(all.seq).toEqual({
+      company: 1086,
+      email: 169,
+      task: 38,
+      S: 5,
+      T: 6,
+      R: 181,
+      C: 146,
+      IMP: 0,
+      DR: 4,
+      I: 4,
+      CT: 128,
+      TR: 113,
+      AI: 14,
+      AC: 0
+    })
   })
 
   it('T08: seeds the demo search history like the prototype', () => {

@@ -194,6 +194,9 @@ function onPageChange(page: number, size: number): void {
   overflow-x: auto;
   border: 1px solid var(--pcb-border);
   border-radius: var(--radius);
+  /* Containing block for absolutely positioned helpers (.sr-only inside cells); without it they
+     escape the scroll container and widen the page on narrow screens. */
+  position: relative;
 }
 .dt {
   width: 100%;

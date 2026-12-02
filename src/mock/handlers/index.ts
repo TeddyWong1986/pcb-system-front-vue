@@ -7,12 +7,17 @@
  */
 import type { MockRouter } from '../adapter'
 import { registerAuthHandlers } from './auth'
+import { registerCrmHandlers } from './crm'
 import { registerDatacenterHandlers } from './datacenter'
 import { registerCoreHandlers } from './core'
 import { registerDashboardHandlers } from './dashboard'
 import { registerLeadgenHandlers } from './leadgen'
 
 export function registerHandlers(router: MockRouter): void {
+  // T10: CRM registers first so its full GET /companies (filters, stats, archived switch) replaces
+  // the T03 search-only version in core.ts. `/companies/{id}` uses a digits-only pattern, so the
+  // T09 import endpoints (/companies/import-preview …) are untouched.
+  registerCrmHandlers(router)
   registerCoreHandlers(router)
   registerAuthHandlers(router)
   // T07: Dashboard endpoints and activities feed

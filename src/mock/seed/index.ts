@@ -5,6 +5,7 @@
 import type { MockData } from '../types'
 import { buildLeadgenSeed } from '../leadgen'
 import { seedCore } from './core'
+import { seedCrm } from './crm'
 import { seedDatacenter } from './datacenter'
 
 export function seedAll(now: number = Date.now()): MockData {
@@ -20,6 +21,7 @@ export function seedAll(now: number = Date.now()): MockData {
     tasks: core.tasks,
     leadgen,
     datacenter: { norms: {}, cases: [], batches: [], notDup: [] },
+    crm: { contacts: [], trades: [], analyses: [], activities: [] },
     seq: {
       company: Math.max(...companies.map((c) => c.id)),
       email: core.emails.length,
@@ -32,9 +34,16 @@ export function seedAll(now: number = Date.now()): MockData {
       IMP: 0,
       // T09: duplicate review cases (DR-####) and import batches (IMP-####).
       DR: 0,
-      I: 0
+      I: 0,
+      // T10: CRM ids (CT- / TR- / AI- / AC-).
+      CT: 0,
+      TR: 0,
+      AI: 0,
+      AC: 0
     }
   }
   seedDatacenter(data, now)
+  // T10: CRM records run last — the Data Center seed renames / imports companies first.
+  seedCrm(data)
   return data
 }

@@ -292,22 +292,7 @@ export interface Company {
   updatedAt: string
 }
 
-export interface CompanyCreatePayload {
-  companyName: string
-  legalName?: string
-  website?: string
-  countryCode: string
-  city?: string
-  address?: string
-  industry?: string
-  companyType?: string
-  employeeSize?: string
-  description?: string
-  products?: string[]
-  sourceType?: SourceType
-  leadGrade?: LeadGrade
-  leadStatus?: LeadStatus
-}
+// T10: company create/update payloads moved to types/crm.ts (re-exported below).
 
 export interface Contact {
   id: number
@@ -1209,3 +1194,5 @@ export interface TestConnectionResult {
 
 // Data Center (T09) shapes live in their own module and are re-exported here.
 export * from './datacenter'
+// CRM (T10) shapes live in their own module and are re-exported here.
+export * from './crm'

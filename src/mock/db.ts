@@ -15,8 +15,8 @@ import type { MockData } from './types'
 import { seedAll } from './seed'
 
 export const MOCK_STORAGE_KEY = 'pcb.mock.v2'
-/** Bump whenever a task changes the seed or the stored shape. T09 added `datacenter` → v3. */
-export const MOCK_SCHEMA_VERSION = 3
+/** Bump whenever a task changes the seed or the stored shape. T09 added `datacenter` → v3; T10 `crm` → v4. */
+export const MOCK_SCHEMA_VERSION = 4
 export const SAVE_THROTTLE_MS = 1500
 
 export type PersistWarning = 'STORAGE_UNAVAILABLE_OR_FULL'
@@ -79,6 +79,7 @@ function isSnapshot(value: unknown, schema: number): value is MockSnapshot {
   // T08: `leadgen` carries the source / search / task collections — its absence means the
   // snapshot predates the collection and cannot be merged (schema check catches the version).
   // T09: same for `datacenter` (normalized layer, review cases, import batches).
+  // T10: `crm` (contacts, trade records, analyses, activities).
   return (
     Array.isArray(d.companies) &&
     Array.isArray(d.emails) &&
@@ -86,7 +87,9 @@ function isSnapshot(value: unknown, schema: number): value is MockSnapshot {
     typeof d.leadgen === 'object' &&
     d.leadgen !== null &&
     typeof d.datacenter === 'object' &&
-    d.datacenter !== null
+    d.datacenter !== null &&
+    typeof d.crm === 'object' &&
+    d.crm !== null
   )
 }
 

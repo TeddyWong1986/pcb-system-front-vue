@@ -54,7 +54,8 @@ export interface DateRangeValue {
 }
 
 export interface ContactOption {
-  id: number
+  /** Contact ids are strings ("CT-00001") since T10; number kept for older callers. */
+  id: string | number
   name: string
   email: string | null
   /** Set when the contact cannot be emailed / selected (reason shown). */

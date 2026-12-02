@@ -427,3 +427,74 @@ ode scripts/check-t08-a11y.mjs，共 76 个检查，全部通过。
 | V-T09-R09 | zh-CN 4 页 0 裸 key | ✅ | |
 | V-T09-R10 | Fail-all 4 页各自 ErrorState+Retry | ✅ | §4 通用标准 3 |
 | V-T09-R11 | Empty dataset 4 页各自 EmptyState | ✅ | §4 通用标准 3 |
+
+---
+
+## T10 CRM ①：Companies + Company Detail — 测试报告（2026-12-02）
+
+### 1. 执行命令
+
+| 命令 | 结果 |
+|---|---|
+| `npm run typecheck` | ✅ 0 错误 |
+| `npm run build` | ✅ 56.84s；`CompaniesView`、`CompanyDetailView` 与 8 个页签组件均为独立 chunk（懒加载证据） |
+| `npm run test` | ✅ 36 文件 / 322 用例全部通过 |
+| `node scripts/validate-t10.mjs` | ✅ 75/75 通过（Chrome headless，1440/1024/390 + zh-CN + 三态） |
+
+### 2. 单元测试（`tests/unit/crm/crm-handlers.spec.ts`，20 个）
+
+| 编号 | 用例 | 结果 | 备注 |
+|---|---|---|---|
+| V-T10-001 | `GET /companies` 统计与种子一致、只返回活动记录 | ✅ | total/archived 与库一致；A+B+C+D+unknown = total |
+| V-T10-002 | 归档公司仅在 `archived=1` 时列出 | ✅ | 归档后活动列表不含该 id，归档列表带 `archiveReason` |
+| V-T10-003 | `GET /companies/{id}` 返回详情 + stage + version；不存在 404 | ✅ | |
+| V-T10-004 | 手动设 REPLIED → 422 | ✅ | 状态未被写入 |
+| V-T10-005 | LOST 无原因 → 400；有原因 → 任务全部 CANCELLED | ✅ | `stopState=CANCELLED`，`stopReason='Lead status → LOST'` |
+| V-T10-006 | WON 取消开放跟进 | ✅ | `stopped>0` 且任务全部 CANCELLED |
+| V-T10-007 | NURTURE 暂停而非取消 | ✅ | `stopState=PAUSED` |
+| V-T10-008 | 离开 DO_NOT_CONTACT 需要原因 | ✅ | 无原因 400；有原因成功 |
+| V-T10-009 | 陈旧版本保存 → 409 且不覆盖新值 | ✅ | 后保存者 409；库中保留先保存者的值 |
+| V-T10-010 | 手工改等级需要原因并记入 history | ✅ | 无原因 400；有原因 changes 含 leadGrade |
+| V-T10-011 | 归档为软删除（邮件/联系人/贸易记录保留）且可恢复 | ✅ | 归档前后计数一致；恢复后回到活动列表 |
+| V-T10-012 | 归档公司不可编辑、不可重复归档 | ✅ | PUT/DELETE 均 409 |
+| V-T10-013 | 新联系人邮箱状态 UNVERIFIED；无邮箱则不猜 | ✅ | `CT-#####` 编号；email null → emailStatus null |
+| V-T10-014 | 同公司重复邮箱 → 409 | ✅ | |
+| V-T10-015 | 改邮箱后状态重置为 UNVERIFIED | ✅ | 先置 VALID，改邮箱后回到 UNVERIFIED |
+| V-T10-016 | BOUNCED 不能手工设置或清除 | ✅ | 手工设 BOUNCED → 400；已 BOUNCED 改为 VALID → 409 |
+| V-T10-017 | 贸易记录按币种分列、仅 HS 8534 计 PCB | ✅ | 分币种求和 = 记录金额总和 |
+| V-T10-018 | 自动回复/退信不计回复，delivered 恒为 null | ✅ | 注入 AUTO_REPLY + BOUNCE + 1 真实回复：replies 仅 +1、pending +1 |
+| V-T10-019 | 时间线分类计数 = 事件总数，可按分类过滤 | ✅ | |
+| V-T10-020 | 跟进任务只读列表（状态/停止原因） | ✅ | 归档/状态变更后的结果可读 |
+
+### 3. 浏览器自检（`scripts/validate-t10.mjs`，75 项）
+
+| 分组 | 检查 | 结果 |
+|---|---|---|
+| 三宽度 | 1440/1024/390 × 列表页与详情页无页面级横向滚动、0 console error、0 Vue warning（12 项） | ✅ |
+| Companies | 5 统计卡、2 状态胶囊、7 筛选、10 数据列、10 行、可访问名称、等级卡筛选写入 `?grade=A` 且结果全为 A、归档页签写入 `?archived=1`、新建对话框打开、缺少来源说明被拒绝 | ✅ |
+| Detail | 头部渲染、8 个页签、默认页签不写入 URL、Send Email 禁用且提示 T12、阶段条、可访问名称 | ✅ |
+| 懒加载 | 点击 Trade Records 后 URL 写入 `?tab=trade-records`，并首次请求 `CompanyTradeTab` chunk | ✅ |
+| Trade | 4 项汇总、记录行、币种不求和说明 | ✅ |
+| Email | 6 项计数、SMTP ≠ 送达说明、delivered 显示 N/A | ✅ |
+| Contacts | 联系人行 + 可达性徽章、无来源被拒绝、新增后出现在列表 | ✅ |
+| Sources | 主来源说明、来源记录行或种子记录说明 | ✅ |
+| AI | 分数分解或空状态、fixture/TBD 标注 | ✅ |
+| Timeline | 8 个分类胶囊、11 个事件按天分组 | ✅ |
+| Overview | PCB business match 区块 | ✅ |
+| 状态规则 | REPLIED 禁选、LOST 打开原因对话框、无原因被拒绝、改为 LOST 成功 | ✅ |
+| 跟进 | 停止/关闭分区、LOST 后任务为 Cancelled | ✅ |
+| 归档/恢复 | 归档确认、只读横幅、仅 Restore、活动列表搜索 0 行、归档页签可见、恢复后 Edit 回归 | ✅ |
+| URL 状态 | 浏览器后退离开 Contacts、前进回到 `?tab=contacts` | ✅ |
+| i18n | zh-CN 列表/详情/时间线 0 裸 key、0 console error | ✅ |
+| 三态 | fail-all → 列表 ErrorState+Retry、详情 ErrorState；empty dataset → 两页 EmptyState 且 0 行 | ✅ |
+
+### 4. 截图（`docs/screenshots/`）
+
+`T10_{1440,1024,390}_companies.png`、`T10_{1440,1024,390}_detail.png`、`T10_company_form.png`、`T10_detail_overview.png`、`T10_timeline.png`、`T10_status_reason.png`、`T10_followup.png`、`T10_archived.png`、`T10_zh_detail.png`、`T10_state_error.png`、`T10_state_empty.png`。
+
+### 5. 未覆盖项
+
+| 项 | 原因 |
+|---|---|
+| 双标签页并发编辑 409 的浏览器端复现 | 每个页面实例持有独立内存 mock 库，同源双标签页无法共享写入；规则由 V-T10-009 覆盖，UI 冲突提示由 `CompanyFormDialog` 的 conflict 分支渲染 |
+| 自动回复/退信的浏览器展示 | 演示种子不含这类入站邮件（与原型一致，Phase 6/T13 由 IMAP 同步产生）；规则由 V-T10-018 覆盖 |

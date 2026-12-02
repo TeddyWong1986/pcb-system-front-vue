@@ -4,10 +4,12 @@
  * Later tasks add their collections to `MockData` (and bump MOCK_SCHEMA_VERSION in db.ts).
  */
 import type {
+  ContactSource,
   DuplicateAction,
   DuplicateCaseStatus,
   DuplicateCaseType,
   DuplicateEvidence,
+  EmailVerificationStatus,
   FollowupTaskState,
   ImportBatchStatus,
   ImportBatchType,
@@ -19,6 +21,7 @@ import type {
   NormalizeIssue,
   NormalizeRules,
   NormalizedFields,
+  PcbRelevance,
   ProcessingStatus,
   RawEvent,
   RawOriginal,
@@ -60,6 +63,25 @@ export interface MockCompany {
   rawIds?: string[]
   extraSources?: MockSourceLink[]
   history?: MockCompanyEvent[]
+  // ---------- T10: detail fields (prototype mock-crm.js `decorate`) ----------
+  legalName?: string | null
+  region?: string | null
+  city?: string | null
+  address?: string | null
+  employeeSize?: string | null
+  annualRevenue?: number | null
+  revenueCurrency?: string | null
+  revenuePeriod?: string | null
+  revenueSource?: string | null
+  products?: string | null
+  description?: string | null
+  pcbRelated?: boolean | null
+  /** Latest analysis score (derived, null = no analysis). */
+  leadScore?: number | null
+  /** Optimistic lock (T10): every edit increments it. */
+  version?: number
+  updatedAt?: string
+  archiveReason?: string | null
 }
 
 /** One additional source found for an existing company (T09 import pipeline). */
@@ -85,6 +107,11 @@ export interface MockOutboundEmail {
   bounced: boolean
   /** Epoch ms. */
   at: number
+  // T10: subject / recipient / send job (email history tab).
+  subject?: string | null
+  to?: string | null
+  contactId?: string | null
+  jobId?: number | null
 }
 
 export interface MockInboundEmail {
@@ -95,6 +122,10 @@ export interface MockInboundEmail {
   /** Absent on seed records = REPLY (prototype `!e.kind || e.kind === 'REPLY'`). */
   kind?: InboundKind
   at: number
+  subject?: string | null
+  from?: string | null
+  contactId?: string | null
+  bouncedAddress?: string | null
 }
 
 export type MockEmail = MockOutboundEmail | MockInboundEmail
@@ -111,6 +142,9 @@ export interface MockTask {
   countryCode: string
   /** Absent on seed records = PENDING (prototype `!t.state || t.state === 'PENDING'`). */
   state?: FollowupTaskState
+  // T10: why a task was stopped (status change / archive).
+  stopReason?: string | null
+  stoppedAt?: number | null
 }
 
 // ---------- Lead Generation (T08; prototype mock-leadgen.js internal records) ----------
@@ -268,8 +302,119 @@ export interface MockData {
   leadgen: LeadgenData
   /** T09: normalized versions, duplicate review cases, import batches, "not a duplicate" memory. */
   datacenter: DatacenterData
+  /** T10: contacts, trade records, AI analysis snapshots, activities (prototype `R.crm`). */
+  crm: CrmData
   /** Id counters per entity prefix, so new ids continue after a reload (prototype `M._seq`). */
   seq: Record<string, number>
+}
+
+// ---------- CRM (T10; prototype mock-crm.js internal records) ----------
+
+export interface MockContact {
+  /** "CT-00001". */
+  id: string
+  companyId: number
+  firstName: string | null
+  lastName: string | null
+  fullName: string
+  jobTitle: string | null
+  department: string | null
+  /** null = no business email on record — addresses are never guessed. */
+  email: string | null
+  emailStatus: EmailVerificationStatus | null
+  phone: string | null
+  linkedinUrl: string | null
+  country: string
+  source: ContactSource
+  sourceUrl: string | null
+  createdAt: number
+  updatedAt: number
+  archived: boolean
+  version: number
+  history: MockCompanyEvent[]
+}
+
+export interface MockTrade {
+  /** "TR-000001". */
+  id: string
+  importer: string
+  exporter: string | null
+  buyer: string | null
+  supplier: string | null
+  hsCode: string
+  hsVersion: string
+  description: string | null
+  pcbRelevance: PcbRelevance
+  shipmentDate: string
+  quantity: number | null
+  quantityUnit: string | null
+  weight: number | null
+  weightUnit: string | null
+  value: number | null
+  currency: string | null
+  originCountry: string | null
+  destinationCountry: string | null
+  provider: string
+  sourceRecordId: string | null
+  companyId: number | null
+  linkedBy: 'IMPORTER_DOMAIN' | 'MANUAL' | null
+  linkedAt: number | null
+  importedAt: number
+  importId: string | null
+  history: { at: number; event: string; reason?: string | null }[]
+}
+
+export interface MockAnalysisFactor {
+  key: string
+  label: string
+  weight: number
+  score: number | null
+}
+
+export interface MockAnalysis {
+  /** "AI-00001". */
+  id: string
+  companyId: number
+  createdAt: number
+  model: string
+  promptVersion: string
+  type: 'COMPANY_ANALYSIS'
+  result: {
+    businessOverview: string
+    pcbRelevance: string
+    pcbaRelevance: string
+    potentialProducts: string[]
+    purchasingEvidence: { kind: 'TRADE' | 'URL'; id: string; text: string }[]
+    outreachAngle: string
+    missingInformation: string[]
+    evidence: { kind: 'TRADE' | 'URL'; id: string; text: string }[]
+  }
+  score: {
+    total: number
+    knownWeight: number
+    breakdown: MockAnalysisFactor[]
+  }
+  confidence: 'High' | 'Medium' | 'Low'
+}
+
+/** One entry of the company activity feed (prototype `crm.activities`). */
+export interface MockActivity {
+  /** "AC-00001". */
+  id: string
+  companyId: number
+  type: 'CRM' | 'STATUS' | 'GRADE' | 'CONTACT' | 'TRADE' | 'MERGE' | 'AI' | 'EMAIL' | 'FOLLOWUP'
+  title: string
+  detail: string | null
+  ref: { kind: string; id: string | number } | null
+  at: number
+  by: string
+}
+
+export interface CrmData {
+  contacts: MockContact[]
+  trades: MockTrade[]
+  analyses: MockAnalysis[]
+  activities: MockActivity[]
 }
 
 // ---------- Data Center (T09; prototype mock-datacenter.js internal records) ----------
