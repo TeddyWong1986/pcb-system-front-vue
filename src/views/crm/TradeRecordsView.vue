@@ -121,10 +121,10 @@
     <ImportDialog
       v-model="importOpen"
       :title="t('crm.tradeRecords.importTitle')"
-      :required-columns="IMPORT_REQUIRED_COLUMNS"
-      :header-aliases="IMPORT_ALIASES"
-      :template-columns="IMPORT_COLUMNS"
-      :template-rows="IMPORT_TEMPLATE_ROWS"
+      :required-columns="TRADE_IMPORT_REQUIRED"
+      :header-aliases="TRADE_IMPORT_ALIASES"
+      :template-columns="TRADE_IMPORT_COLUMNS"
+      :template-rows="TRADE_IMPORT_TEMPLATE"
       template-name="customs-import-template.csv"
       :on-preview="onPreview"
       :on-confirm="onConfirm"
@@ -159,6 +159,13 @@ import ImportDialog from '@/components/common/ImportDialog.vue'
 import TradeRecordDrawer from '@/components/crm/TradeRecordDrawer.vue'
 import TradeLinkDialog from '@/components/crm/TradeLinkDialog.vue'
 import TradeImportPreview from '@/components/crm/TradeImportPreview.vue'
+import {
+  TRADE_IMPORT_ALIASES,
+  TRADE_IMPORT_COLUMNS,
+  TRADE_IMPORT_REQUIRED,
+  TRADE_IMPORT_TEMPLATE,
+  tradeImportPayload
+} from '@/components/crm/csvImport'
 import { RELEVANCE_OPTIONS, moneyText } from '@/components/crm/shared'
 import { useTable, type RowKey } from '@/composables/useTable'
 import { useQuerySync } from '@/composables/useQuerySync'
@@ -346,65 +353,9 @@ function exportSelected(keys: RowKey[]): void {
 const importOpen = ref(false)
 const preview = ref<Preview | null>(null)
 
-const IMPORT_REQUIRED_COLUMNS = ['importer', 'hs_code', 'shipment_date']
-const IMPORT_COLUMNS = [
-  'record_id',
-  'importer',
-  'importer_domain',
-  'exporter',
-  'hs_code',
-  'product_description',
-  'shipment_date',
-  'quantity',
-  'quantity_unit',
-  'trade_value',
-  'currency',
-  'origin_country',
-  'destination_country'
-]
-const IMPORT_ALIASES: Record<string, string> = {
-  buyer: 'importer',
-  supplier: 'exporter',
-  hs: 'hs_code',
-  date: 'shipment_date',
-  product: 'product_description',
-  description: 'product_description',
-  value: 'trade_value',
-  importer_website: 'importer_domain'
-}
-const IMPORT_TEMPLATE_ROWS = [
-  {
-    record_id: 'V-0001',
-    importer: '[DEMO] Example Circuits GmbH',
-    importer_domain: 'example-circuits.example',
-    exporter: '[DEMO] Example PCB Co., Ltd',
-    hs_code: '853400',
-    product_description: 'Printed circuit boards, multilayer',
-    shipment_date: '2026-10-15',
-    quantity: '5000',
-    quantity_unit: 'PCS',
-    trade_value: '12500',
-    currency: 'USD',
-    origin_country: 'CN',
-    destination_country: 'DE'
-  }
-]
-
-function payloadOf(ctx: ImportContext) {
-  return {
-    fileName: ctx.fileName,
-    headers: ctx.headers,
-    rows: ctx.rows,
-    delimiter: ctx.delimiter,
-    source: ctx.source,
-    license: ctx.license,
-    idempotencyKey: ctx.key
-  }
-}
-
 async function onPreview(ctx: ImportContext): Promise<ImportPreview> {
   try {
-    preview.value = await tradeApi.importPreview(payloadOf(ctx))
+    preview.value = await tradeApi.importPreview(tradeImportPayload(ctx))
     return { canImport: preview.value.valid > 0, message: t('crm.tradeRecords.importHint'), tone: 'info' }
   } catch (e: unknown) {
     preview.value = null
@@ -414,7 +365,7 @@ async function onPreview(ctx: ImportContext): Promise<ImportPreview> {
 
 async function onConfirm(ctx: ImportContext): Promise<boolean> {
   try {
-    const res = await tradeApi.importRecords(payloadOf(ctx))
+    const res = await tradeApi.importRecords(tradeImportPayload(ctx))
     ElMessage({
       type: res.failed ? 'warning' : 'success',
       message: t('crm.tradeRecords.imported', { id: res.id, linked: res.linked, unlinked: res.unlinked, failed: res.failed })

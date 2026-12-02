@@ -111,10 +111,10 @@
     <ImportDialog
       v-model="importOpen"
       :title="t('crm.contacts.importTitle')"
-      :required-columns="IMPORT_REQUIRED_COLUMNS"
-      :header-aliases="IMPORT_ALIASES"
-      :template-columns="IMPORT_COLUMNS"
-      :template-rows="IMPORT_TEMPLATE_ROWS"
+      :required-columns="CONTACT_IMPORT_REQUIRED"
+      :header-aliases="CONTACT_IMPORT_ALIASES"
+      :template-columns="CONTACT_IMPORT_COLUMNS"
+      :template-rows="CONTACT_IMPORT_TEMPLATE"
       template-name="contact-import-template.csv"
       :on-preview="onPreview"
       :on-confirm="onConfirm"
@@ -150,6 +150,13 @@ import ExportDialog from '@/components/common/ExportDialog.vue'
 import ImportDialog from '@/components/common/ImportDialog.vue'
 import ContactFormDialog from '@/components/crm/ContactFormDialog.vue'
 import ContactImportPreview from '@/components/crm/ContactImportPreview.vue'
+import {
+  CONTACT_IMPORT_ALIASES,
+  CONTACT_IMPORT_COLUMNS,
+  CONTACT_IMPORT_REQUIRED,
+  CONTACT_IMPORT_TEMPLATE,
+  contactImportPayload
+} from '@/components/crm/csvImport'
 import { CONTACT_SOURCE_OPTIONS, CONTACTABILITY_TONE, CRM_TITLES } from '@/components/crm/shared'
 import { useTable, type RowKey } from '@/composables/useTable'
 import { useQuerySync } from '@/composables/useQuerySync'
@@ -396,35 +403,9 @@ async function archiveSelected(keys: RowKey[]): Promise<void> {
 const importOpen = ref(false)
 const preview = ref<Preview | null>(null)
 
-const IMPORT_REQUIRED_COLUMNS = ['company_domain', 'full_name']
-const IMPORT_COLUMNS = ['company_domain', 'full_name', 'first_name', 'last_name', 'job_title', 'department', 'email', 'phone']
-const IMPORT_ALIASES: Record<string, string> = {
-  name: 'full_name',
-  fullname: 'full_name',
-  domain: 'company_domain',
-  website: 'company_domain',
-  company_website: 'company_domain',
-  title: 'job_title',
-  position: 'job_title',
-  mail: 'email',
-  e_mail: 'email'
-}
-const IMPORT_TEMPLATE_ROWS = [
-  {
-    company_domain: 'demo01.example',
-    full_name: '[DEMO] Example Buyer',
-    first_name: '',
-    last_name: '',
-    job_title: 'Purchasing Manager',
-    department: 'Purchasing',
-    email: 'purchasing@demo01.example',
-    phone: ''
-  }
-]
-
 async function onPreview(ctx: ImportContext): Promise<ImportPreview> {
   try {
-    preview.value = await contactsApi.importPreview(payloadOf(ctx))
+    preview.value = await contactsApi.importPreview(contactImportPayload(ctx))
     return { canImport: preview.value.create > 0, message: t('crm.contacts.importHint'), tone: 'info' }
   } catch (e: unknown) {
     preview.value = null
@@ -434,7 +415,7 @@ async function onPreview(ctx: ImportContext): Promise<ImportPreview> {
 
 async function onConfirm(ctx: ImportContext): Promise<boolean> {
   try {
-    const res = await contactsApi.batchImport(payloadOf(ctx))
+    const res = await contactsApi.batchImport(contactImportPayload(ctx))
     ElMessage({
       type: res.failed ? 'warning' : 'success',
       message: t('crm.contacts.importDone', { id: res.id, created: res.created, failed: res.failed })
@@ -446,20 +427,7 @@ async function onConfirm(ctx: ImportContext): Promise<boolean> {
     return false
   }
 }
-
-function payloadOf(ctx: ImportContext) {
-  return {
-    fileName: ctx.fileName,
-    headers: ctx.headers,
-    rows: ctx.rows,
-    delimiter: ctx.delimiter,
-    source: ctx.source,
-    license: ctx.license,
-    idempotencyKey: ctx.key
-  }
-}
 </script>
-
 <style scoped>
 .crm-contacts {
   display: flex;
