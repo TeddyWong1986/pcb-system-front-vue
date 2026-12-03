@@ -550,3 +550,77 @@ ode scripts/check-t08-a11y.mjs，共 76 个检查，全部通过。
 | 拖拽的浏览器自动化使用合成 `DragEvent` | Playwright 的 `dragTo` 走鼠标事件，HTML5 `dragstart`/`drop` 不稳定；脚本用 `DataTransfer` 派发原生事件（与真实拖拽走同一套 handler），并用「仅下一次请求失败」验证回滚 |
 | 导入「执行」全流程（选文件 → 预览 → 提交）的浏览器验证 | 需构造真实 CSV 文件上传；规则由 V-T11-007/008/011/012 在处理器层覆盖，页面只做了对话框打开与列名校验 |
 | 贸易记录「更换公司」后旧公司的证据清理 | 原型与当前实现都把证据留在记录 history（不删除），跨公司归属规则属 TBD-28/15 |
+
+## T12 Email ①：Email Accounts + Email Templates + 写信组件 — 测试报告（2026-12-02）
+
+### 1. 执行命令
+
+| 命令 | 结果 |
+|---|---|
+| `npx vue-tsc --noEmit -p tsconfig.json` | ✅ 0 错误 |
+| `npm run build` | ✅ `✓ built in 56.27s`；`EmailAccountsView` 15.23 kB、`EmailTemplatesView` 12.32 kB、`useEmailComposer` 0.20 kB |
+| `npm run check:no-mock` | ✅ 149 个文件扫描，无 mock 代码或演示数据泄漏 |
+| `npm run check:bundle` | ✅ echarts chunk 无未注册图表类型 |
+| `npx vitest run` | ✅ 38 文件 / 361 用例全部通过 |
+| `node scripts/validate-t12.mjs` | ✅ 53/53 通过（Chrome headless，1440/1024/390 + zh-CN + 三态） |
+
+### 2. 单元测试（`tests/unit/email/email-t12.spec.ts`，27 个）
+
+| 编号 | 用例 | 结果 | 备注 |
+|---|---|---|---|
+| V-T12-001 | 种子账号 2 个，AC-1 双 CONNECTED、AC-2 SMTP AUTH_FAILED | ✅ | 与原型一致 |
+| V-T12-002 | 账号响应不含 `password` 字段 | ✅ | 只回 `credentialHint` |
+| V-T12-003 | SMTP 与 IMAP 分别测试，互不影响 | ✅ | 只测 SMTP 时 IMAP 仍为原状态 |
+| V-T12-004 | 修改 SMTP 主机 → 两个状态均为 NOT_TESTED 且 `retestRequired` | ✅ | **完成标准 3** |
+| V-T12-005 | 仅改名称不重置状态 | ✅ | 连接参数未变 |
+| V-T12-006 | 停用账号会暂停其 QUEUED 任务 | ✅ | 任务变 PAUSED，无残留 QUEUED |
+| V-T12-007 | SSRF：`127.0.0.1` 主机被拒 400 | ✅ | |
+| V-T12-008 | `precheck` 返回固定九项且无阻断 | ✅ | account/limit/company/recipient/suppression/validity/reply/duplicate/content |
+| V-T12-009 | 同一收件人 + 主题 7 天内重复 → `duplicate` 阻断 | ✅ | **完成标准 2** |
+| V-T12-010 | 被抑制地址 → `suppression` 阻断并给出原因 | ✅ | **完成标准 2** |
+| V-T12-011 | 同公司未处理回复 → `reply` 阻断 | ✅ | **完成标准 2** |
+| V-T12-012 | 未知变量、未解析变量 → `content` 阻断 | ✅ | |
+| V-T12-013 | `approved:false` 与缺省 `approved` 均 422，且不创建任务 | ✅ | **完成标准 1** |
+| V-T12-014 | 审批通过后任务为 QUEUED，事件 `['APPROVED','QUEUED']` | ✅ | |
+| V-T12-015 | 同一幂等键重放返回同一任务 + `replayed: true` | ✅ | |
+| V-T12-016 | 预检阻断时发送返回 409 | ✅ | |
+| V-T12-017 | `scheduleAt` 在过去 → 400 | ✅ | |
+| V-T12-018 | 模板列表 8 条 + 分类计数 + 变量清单 | ✅ | |
+| V-T12-019 | 未知变量 / 花括号不配对 / `<script>` 均 400 | ✅ | |
+| V-T12-020 | 只有主题或正文变化才升版本 | ✅ | 改名称不升版本 |
+| V-T12-021 | 版本冲突 409 | ✅ | |
+| V-T12-022 | 被活动引用的模板删除 → 409 | ✅ | |
+| V-T12-023 | 有发送历史的模板 → `{deleted:false, disabled:true}` 且 `enabled=false` | ✅ | |
+| V-T12-024 | 复制模板 → v1 且名称含 `(copy)` | ✅ | |
+| V-T12-025 | 预览渲染变量并报告 `unknown` / `missing` | ✅ | |
+| V-T12-026 | IMAP 未连接时同步 → 409 | ✅ | |
+| V-T12-027 | 同步任务可按 id 查询 | ✅ | |
+
+### 3. 浏览器自检（`scripts/validate-t12.mjs`，53 项）
+
+| 分组 | 检查 | 结果 |
+|---|---|---|
+| 三宽度 | 1440/1024/390 × 2 页无页面级横向滚动、0 console error、0 Vue warning（12 项） | ✅ |
+| Email Accounts | 2 个种子账号、AC-1 双 CONNECTED、AC-2 SMTP AUTH FAILED、凭据掩码 `••••a1b2` / `••••9x7q`、8 个数据列、Test SMTP 提示 `AUTH FAILED — 535 5.7.8 …`、Test IMAP 成功、编辑抽屉、密码占位符 `Set (••••a1b2) — leave blank to keep`、重测提示、改主机后两个状态均 NOT TESTED、重测后恢复双 CONNECTED | ✅ |
+| Email Templates | 8 个模板、All + 6 分类胶囊、编辑器显示版本/Uses/预览、未知变量标记为阻止保存、保存未知变量被拒（`Unknown variable(s): {{unknown_var}} …`）、改正文 → `Saved as v2`、分类过滤返回 1 条 | ✅ |
+| 写信组件 | 公司详情页 Send Email 可用、对话框打开、审批勾选存在、页脚 `Queued ≠ sent`、九项检查 + 人工审批行共 10 行、未勾选时提交禁用、勾选后可提交 | ✅ |
+| i18n | zh-CN 两页 + 模板编辑器 0 裸 key、0 console error、0 Vue warning | ✅ |
+| 三态 | fail-all → 两页 ErrorState+Retry；empty dataset → 两页 EmptyState 且 0 行 / 0 项 | ✅ |
+
+### 4. 端到端发送（手工脚本验证，脚本已删除）
+
+公司详情 → Send Email → 选择 `purchasing@demo01.example` → 主题 + 含 `{{contact_name}}` 的正文 → 预览渲染为 `Hello [DEMO] Contact 1001-A, …` 且提示 `All variables resolved` → 勾选审批 → 提示 `100131 queued for purchasing@demo01.example — not sent yet. The SMTP result appears in Sent Emails.` → 对话框关闭。
+检查行实测：Daily limit ok、Company warn（`Company is LOST - default marketing stopped; make sure this email is not marketing`）、Recipient ok、Suppression ok、Address validity warn（`Address is UNVERIFIED - sending policy TBD-06/11`）、Pending replies ok、Duplicate guard ok、Content ok、Human approval。
+
+### 5. 截图（`docs/screenshots/`）
+
+`T12_accounts_{1440,1024,390}.png`、`T12_templates_{1440,1024,390}.png`、`T12_accounts_retest.png`、`T12_templates_editor.png`、`T12_composer.png`、`T12_zh.png`、`T12_state_error.png`、`T12_state_empty.png`。
+
+### 6. 未覆盖项
+
+| 项 | 原因 |
+|---|---|
+| 未审批发送的 422 用单元测试覆盖而非浏览器 | mock adapter 只拦截应用内的 axios 实例，脚本直接 `window.fetch` 打不到 mock；422 规则由 V-T12-013 在处理器层覆盖 |
+| 同步收件箱的完整轮询结果断言 | 脚本只验证 409 分支与任务可查询；成功路径需要等待 worker 两拍（约 1.4s）并依赖随机生成的回复数量，规则由 V-T12-027 覆盖 |
+| OAuth 2.0 登录流程 | TBD-20，`authType` 仅作为选项存在 |
+| Inbox 跳转 | T13 才实现收件箱页面 |

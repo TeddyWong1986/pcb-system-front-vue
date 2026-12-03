@@ -23,6 +23,7 @@
           <component :is="Component" v-if="Component && !route.meta.keepAlive" :key="route.fullPath" />
         </router-view>
       </main>
+      <EmailComposer />
     </div>
   </div>
 </template>
@@ -39,6 +40,7 @@ import { useAppStore } from '@/stores/app'
 import AppSidebar from './components/AppSidebar.vue'
 import AppHeader from './components/AppHeader.vue'
 import DevBanner from './components/DevBanner.vue'
+import EmailComposer from '@/components/email/EmailComposer.vue'
 
 const { t } = useI18n()
 const app = useAppStore()

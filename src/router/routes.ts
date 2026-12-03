@@ -112,8 +112,12 @@ export const PAGES: PageDef[] = [
     component: () => import('@/views/crm/CustomerTimelineView.vue')
   }),
 
-  p('emailAccounts', '/email/accounts', 'email', 6, 'T12'),
-  p('emailTemplates', '/email/templates', 'email', 6, 'T12'),
+  p('emailAccounts', '/email/accounts', 'email', 6, 'T12', {
+    component: () => import('@/views/email/EmailAccountsView.vue')
+  }),
+  p('emailTemplates', '/email/templates', 'email', 6, 'T12', {
+    component: () => import('@/views/email/EmailTemplatesView.vue')
+  }),
   p('campaigns', '/email/campaigns', 'email', 6, 'T13'),
   p('sentEmails', '/email/sent', 'email', 6, 'T13'),
   p('inbox', '/email/inbox', 'email', 6, 'T13'),

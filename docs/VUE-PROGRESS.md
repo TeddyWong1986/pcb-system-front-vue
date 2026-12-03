@@ -996,3 +996,79 @@ ode scripts/validate-t09.mjs | ✅ 76/76 通过（脚本路径修复后，Chrome
 - 客户时间线复用了详情页的 `CompanyTimelineTab`（传入已加载的 `CompanyDetail`），因此进入某公司时会请求一次详情 + 一次时间线；如需进一步减少请求，可让该组件只接受 `companyId`（会改动 T10 组件接口，本任务未做）。
 - 贸易记录「数量单位」缺失时保留记录但不参与聚合（与原型一致），聚合规则本身仍属 TBD-15。
 - 跨公司同邮箱（TBD-28）、线索状态与销售阶段映射（TBD-18）、HS 归类版本（TBD-15）仍为 TBD，UI 只提示不裁决。
+
+## T12 Email ①：Email Accounts + Email Templates + 写信组件（2026-12-02）
+
+**日期**：2026-12-02　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。
+
+### 做了什么
+
+| 层 | 文件 | 说明 |
+|---|---|---|
+| 类型 | `src/types/index.ts`、`src/mock/types.ts` | `EmailAccountView` 增补 `senderName?` / `smtpUser?` / `imapUser?`（编辑抽屉回填，纯附加字段）；`contactId` 由 `number` 改为 `string`（CRM 联系人 id 形如 `CT-00001`），同步 `SendJob` / `EmailSendPayload` / `MockSendJob` / `MockEmailCampaign.targets` |
+| API | `src/api/modules/email.ts`（新增） | 账号 CRUD + `test` + `enabled` + `delete`；`/emails/preview`、`/emails/precheck`、`/emails/send`、`/emails/sync`、`/email-sync-tasks/{id}`；模板 CRUD + `duplicate`。`listAccounts` 按原型返回数组 |
+| Mock 处理器 | `src/mock/handlers/email.ts`（新增，1000+ 行）、`handlers/index.ts` | 全部端点用**正则**注册（原型的字符串 `{id}` 模式会被 adapter 转义成字面量，永远不匹配）；`precheck()` 固定输出九项检查；`send` 强制 `approved === true`；worker 700ms 推进 QUEUED→SENDING→ACCEPTED/FAILED/UNKNOWN，同步任务两拍后 `finishSync` |
+| Mock 数据 | `src/mock/seed/email.ts`（新增）、`seed/index.ts`、`src/mock/db.ts` | 2 个账号（AC-1 双 CONNECTED、AC-2 SMTP AUTH_FAILED）、8 个模板、由核心外发邮件派生的发送任务、按联系人状态生成的抑制名单 + `competitor-demo.example` 域名抑制、1 个 PAUSED 活动；`MOCK_SCHEMA_VERSION` 4→5，`isSnapshot` 增补 email 集合校验 |
+| 组件 | `src/components/email/EmailComposer.vue`（新增）、`src/composables/useEmailComposer.ts`（新增）、`src/layouts/AppLayout.vue` | 全局单例写信对话框（挂在布局层，切页不丢）；账户选择、模板分组、公司/收件人（不可联系的人置灰并给出原因）、变量胶囊、高亮渲染预览、实时九项检查 + 人工审批行、立即/定时、强制审批勾选 |
+| 页面 | `src/views/email/EmailAccountsView.vue`、`EmailTemplatesView.vue`（新增） | 账号页：8 列表格、SMTP/IMAP 分别测试、同步收件箱（轮询任务）、启用/停用、编辑抽屉；模板页：分类过滤 + 列表/编辑器双栏、变量插入、未知变量阻止保存、版本冲突 409、删除/停用规则、预览、版本历史 |
+| 路由 | `src/router/routes.ts` | `emailAccounts`、`emailTemplates` 接真实视图；T13 的 4 条路由保持 ComingSoon |
+| 复用改造 | `src/components/crm/CompanyEmailsTab.vue`、`CompanyDetailHeader.vue` | T10 的禁用 Send Email 按钮改为打开写信组件（仅 `DO_NOT_CONTACT` 仍禁用） |
+| i18n | `src/i18n/locales/{en,zh-CN}/email.ts`（新增）、`src/i18n/index.ts` | `email.accounts.*`、`email.accountForm.*`、`email.templates.*`、`email.composer.*`、`email.check.*`，en 与 zh-CN 同 key |
+| 测试 | `tests/unit/email/email-t12.spec.ts`（新增，27 用例）、`tests/unit/mock/seed.spec.ts` | V-T12-001…027；种子计数器断言补 `JOB/TPL/CMP/SUP/SYNC` |
+| 自检脚本 | `scripts/validate-t12.mjs`（新增） | Playwright 浏览器自检，53 项检查 |
+| 截图 | `docs/screenshots/T12_*.png` | 三宽度 × 2 页 + 编辑抽屉/重测/模板编辑器/写信组件/中文/三态 |
+
+**页面要点**
+- Email Accounts：账号名（附 `id · 认证方式 · 凭据掩码`、停用标签）、邮箱（附发件人）、SMTP/IMAP 主机+端口+加密方式、连接状态（SMTP 与 IMAP 两个标签独立，附「x 前测试 / 从未测试」与失败原因）、日发送上限（进度条 + 今日已发 + 排队数，满额变红）、最后同步时间（附 UID 检查点）、操作（编辑 / Test SMTP / Test IMAP / Sync Inbox / 停用或启用）。凭据只写不读，编辑时占位符显示 `Set (••••a1b2) — leave blank to keep`。
+- Email Templates：左侧搜索 + 分类胶囊（All + 6 类，带计数）+ 模板列表（版本号、停用标签）；右侧编辑器（名称 / 分类 / 语言 / 启用 / 主题 / 正文 + 变量胶囊 / Uses 变量 / 预览 / 版本历史）。未知变量在 UI 上标红并禁用保存，服务端同样 400；改主题或正文才升版本，改名称等只记 `Updated`。
+- 写信组件：账户、模板、公司、收件人、主题、正文、变量、渲染预览（未解析变量高亮）、九项检查 + 人工审批、立即/定时、审批勾选；未勾选审批时提交按钮禁用，接口层同样拒绝。
+
+### T12 完成标准
+
+| 完成标准 | 结果 | 证据 |
+|---|---|---|
+| 未勾选审批不能提交；接口不传 `approved` 返回 422 | ✅ | 单测 V-T12-013：`approved:false` 与缺省 `approved` 均 422 且不创建任务；浏览器：提交按钮初始 disabled，勾选后可用 |
+| 同一收件人 + 主题 7 天内重复被拦截；被抑制地址被拦截；未处理回复被拦截 | ✅ | 单测 V-T12-009/010/011：分别返回 `duplicate` / `suppression` / `reply` 阻断项；浏览器：九项检查含 Duplicate guard (7 days) 与 Suppression list |
+| 修改 SMTP 主机后 SMTP 与 IMAP 状态都变为 NOT TESTED | ✅ | 单测 V-T12-004：`retestRequired === true` 且两个状态均为 `NOT_TESTED`；浏览器：保存后行内无 CONNECTED、提示 `saved — run Test SMTP and Test IMAP next`，重新测试后恢复双 CONNECTED |
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `npm run typecheck` 0 错误 | ✅ | `npx vue-tsc --noEmit -p tsconfig.json` → EXIT=0 |
+| `npm run build` 成功 | ✅ | `✓ built in 56.27s`，`EmailAccountsView` 15.23 kB / `EmailTemplatesView` 12.32 kB / `useEmailComposer` 0.20 kB 各自成 chunk |
+| `npm run test` 全部通过 | ✅ | 38 文件 / 361 用例 |
+| 控制台 0 error、0 Vue warning | ✅ | validate-t12.mjs：1440/1024/390 与中文各一轮 |
+| 三态 Loading/Empty/Error(Retry) | ✅ | fail-all 下两页均 ErrorState+Retry；空数据下均 EmptyState 且 0 行/0 项 |
+| en + zh-CN 文案齐备、无裸 key | ✅ | 中文轮次两页 + 模板编辑器 0 裸 key |
+| 1440/1024/390 无页面级横向滚动 | ✅ | 6 项检查 |
+| 交互元素有可访问名称、可 Tab | ✅ | 两页 a11y 检查通过 |
+| 与原型字段/按钮/状态色/业务规则一致 | ✅ | 见「有意差异」 |
+| 新增业务逻辑有单元测试 | ✅ | 27 个 T12 用例（账号/模板/预检/发送/同步） |
+| 文档 | ✅ | 本节 + `VUE-TEST-REPORT.md` T12 章节 |
+
+### 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| Mock 端点全部用字符串 `{id}` 模式注册，adapter 会把模式转义成字面量 `^/email-accounts/{id}$`，带真实 id 的请求永远 404/501 | 全部改为正则 `/^\/email-accounts\/(\d+)$/`，参数从 `req.params[0]` 读取 |
+| `precheck()` 只在地址非法时才输出 `recipient` 检查项，导致九项检查偶尔只有八项，写信组件的检查清单随输入抖动 | 在合法分支补 `add('recipient', 'Recipient', 'ok', rcpt)`，九个 key 恒定 |
+| `EmailAccountView` 缺 `senderName` / `smtpUser` / `imapUser`，编辑抽屉无法回填，保存会把字段清空 | 类型上补三个可选字段（附加，不破坏既有消费方） |
+| 账号编辑抽屉把密码设为 `required`，导致「留空表示不修改」永远无法保存 | 改为自定义校验：仅新建时必填，已填写但不足 8 位时提示 `errPasswordShort` |
+| 语言包里出现字面量 `{{sender_name}}` / `{{company_name}}`，vue-i18n 编译报 `Not allowed nest placeholder`，整个账号页渲染失败 | 文案改写为「用作模板中的 sender_name 变量」等，去掉花括号；已 grep 全部语言包确认无字面量 `{{ }}` |
+| `EmailComposer.vue` 的 `<pre>` 内 `<template v-else>` 缺少闭合标签，Vue 报 `Element is missing end tag`，所有挂载 App 的测试超时 | 补全 `</template>` |
+| 模板 `contactId` 类型为 `number`，而 CRM 联系人 id 是字符串 `CT-00001`，比较恒不成立 | 类型统一改为 `string`，`contactOf()` 用 `String()` 归一化 |
+
+### 有意差异（原因）
+
+1. **写信组件挂在布局层**：原型在每次调用时创建对话框；这里做成单例挂在 `AppLayout`，从公司详情、公司列表或未来入口打开都复用同一实例，切换路由不丢草稿。
+2. **同步任务用 500ms 轮询 40 次**：原型同样轮询，未改成 WebSocket，保持与 mock worker 节奏一致。
+3. **检查项标签来自后端**：原型在前端硬编码九项标签；这里 `precheck` 返回 `label` + `message`，前端只按 key 做 i18n 兜底，规则与文案同源。
+4. **未处理回复的跳转**：原型提示「先到 Inbox 处理」，T12 尚未有 Inbox 页（T13），因此只显示阻断原因，不做跳转。
+
+### 遗留问题
+
+- Inbox（T13）尚未实现，写信组件里「未处理回复」只给阻断原因，无法一键跳转处理。
+- 同步收件箱的 mock 只生成模拟回复/自动回复，不解析真实 IMAP；`UID` 检查点按 `found` 递增，属演示逻辑。
+- OAuth 2.0 仅作为 `authType` 选项存在（TBD-20），未实现真实 OAuth 流程。
+- 日发送上限的跨时区/重置规则仍为 TBD-17，UI 只显示「今日已发 / 上限」。

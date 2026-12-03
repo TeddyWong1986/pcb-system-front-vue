@@ -1,9 +1,10 @@
 /**
  * Storage shapes of the mock database (prototype `PCB_MOCK._raw`). These are the mock's internal
- * records, not API VOs â€” handlers map them to the response shapes in src/types.
+ * records, not API VOs â€?handlers map them to the response shapes in src/types.
  * Later tasks add their collections to `MockData` (and bump MOCK_SCHEMA_VERSION in db.ts).
  */
 import type {
+  ConnectionTestStatus,
   ContactSource,
   DuplicateAction,
   DuplicateCaseStatus,
@@ -17,6 +18,7 @@ import type {
   InboundKind,
   LeadGrade,
   LeadStatus,
+  MailSecurity,
   NormalizeChange,
   NormalizeIssue,
   NormalizeRules,
@@ -129,6 +131,139 @@ export interface MockInboundEmail {
 }
 
 export type MockEmail = MockOutboundEmail | MockInboundEmail
+
+// ---------- Email Marketing (T12; prototype mock-email.js `R.email`) ----------
+
+export interface MockEmailAccount {
+  id: number
+  name: string
+  email: string
+  senderName: string
+  smtpHost: string
+  smtpPort: number
+  smtpSecurity: MailSecurity
+  smtpUser: string
+  imapHost: string
+  imapPort: number
+  imapSecurity: MailSecurity
+  imapUser: string
+  authType: string
+  dailyLimit: number
+  enabled: boolean
+  smtpStatus: ConnectionTestStatus
+  imapStatus: ConnectionTestStatus
+  smtpMessage: string | null
+  imapMessage: string | null
+  credentialHint: string | null
+  lastTestAt: number | null
+  lastSyncAt: number | null
+  checkpoint: { folder: string; uidValidity: number; lastUid: number } | null
+  createdAt: number
+}
+
+export interface MockEmailTemplate {
+  id: number
+  name: string
+  category: string
+  language: string
+  subject: string
+  body: string
+  enabled: boolean
+  version: number
+  createdAt: number
+  updatedAt: number
+  history: { at: number; event: string; detail?: string }[]
+}
+
+export interface MockSendJob {
+  id: number
+  campaignId: number | null
+  accountId: number
+  companyId: number
+  /** Contact ids are strings in the CRM (CT-00001). */
+  contactId: string | null
+  to: string
+  subject: string
+  body: string
+  templateId: number | null
+  templateVersion: number | null
+  aiGenerated: boolean
+  approvedAt: number
+  approvedBy: string
+  approvalNote: string | null
+  scheduleAt: number
+  createdAt: number
+  status: string
+  messageId: string
+  replyToEmailId: number | null
+  replyToMessageId: string | null
+  followupTaskId: number | null
+  checks: unknown | null
+  idempotencyKey: string | null
+  events: { at: number; event: string; detail?: string }[]
+  contentHash: string
+  /** Worker-only fields (T13). */
+  workerChecks?: unknown | null
+  finishedAt?: number | null
+  error?: string | null
+  permanent?: boolean
+  reconcile?: { at: number; result: string; note: string } | null
+  emailId?: number | null
+}
+
+export interface MockSuppression {
+  id: number
+  type: 'EMAIL' | 'DOMAIN'
+  value: string
+  reason: string
+  source: string | null
+  note: string | null
+  active: boolean
+  addedAt: number
+  removedAt: number | null
+  removedBy: string | null
+  history: { at: number; event: string; detail?: string }[]
+}
+
+export interface MockEmailCampaign {
+  id: number
+  name: string
+  templateId: number | null
+  accountId: number
+  status: string
+  scheduleAt: number | null
+  createdAt: number
+  approvedAt: number | null
+  approvedBy: string | null
+  targets: { companyId: number; contactId: string | null; jobId: number | null; status: string }[]
+}
+
+export interface MockSync {
+  id: number
+  accountId: number
+  status: string
+  startedAt: number
+  finishedAt: number | null
+  folder: string
+  fromUid: number
+  found: number
+  new: number
+  matched: number
+  unmatched: number
+  auto: number
+  bounces: number
+  duplicates: number
+  ticks: number
+}
+
+export interface EmailData {
+  accounts: MockEmailAccount[]
+  templates: MockEmailTemplate[]
+  campaigns: MockEmailCampaign[]
+  jobs: MockSendJob[]
+  suppressions: MockSuppression[]
+  syncs: MockSync[]
+}
 
 export interface MockTask {
   id: number
@@ -304,6 +439,8 @@ export interface MockData {
   datacenter: DatacenterData
   /** T10: contacts, trade records, AI analysis snapshots, activities (prototype `R.crm`). */
   crm: CrmData
+  /** T12: email accounts, templates, campaigns, send jobs, suppressions, syncs. */
+  email: EmailData
   /** Id counters per entity prefix, so new ids continue after a reload (prototype `M._seq`). */
   seq: Record<string, number>
 }
@@ -319,7 +456,7 @@ export interface MockContact {
   fullName: string
   jobTitle: string | null
   department: string | null
-  /** null = no business email on record â€” addresses are never guessed. */
+  /** null = no business email on record â€?addresses are never guessed. */
   email: string | null
   emailStatus: EmailVerificationStatus | null
   phone: string | null
@@ -430,7 +567,7 @@ export interface MockNormalized {
   issues: NormalizeIssue[]
   changes: NormalizeChange[]
   rules: NormalizeRules
-  /** Manual corrections (field â†’ value); re-normalization starts from these. */
+  /** Manual corrections (field â†?value); re-normalization starts from these. */
   overrides: Record<string, string>
   manual: { at: number; by: string; note: string; fields: string[] }[]
 }
@@ -504,6 +641,6 @@ export interface DatacenterData {
   norms: Record<string, MockNormalized>
   cases: DupCase[]
   batches: ImportBatch[]
-  /** Pairs remembered as "not a duplicate" â€” they are skipped by later scans. */
+  /** Pairs remembered as "not a duplicate" â€?they are skipped by later scans. */
   notDup: string[]
 }

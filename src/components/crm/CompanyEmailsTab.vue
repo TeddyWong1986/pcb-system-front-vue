@@ -32,7 +32,7 @@
         <span class="small muted">{{ t('crm.emailHistory.note') }}</span>
         <b v-if="summary.pendingReplies" class="small">{{ t('crm.emailHistory.pending', { n: summary.pendingReplies }) }}</b>
         <span class="crm-tab__sp" />
-        <el-button v-if="!company.archived" type="primary" size="small" disabled :title="sendHint">
+        <el-button v-if="!company.archived" type="primary" size="small" :disabled="dncBlocked" :title="sendHint" @click="compose">
           <Send :size="14" aria-hidden="true" /> {{ t('crm.emailHistory.send') }}
         </el-button>
       </div>
@@ -104,6 +104,7 @@ import LoadingState from '@/components/common/LoadingState.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { useAsync } from '@/composables/useAsync'
+import { useEmailComposer } from '@/composables/useEmailComposer'
 import { companiesApi } from '@/api/modules/companies'
 import { fmtDateTime } from '@/utils/format'
 import type { CompanyDetail, CompanyEmailRow } from '@/types'
@@ -120,8 +121,16 @@ const summary = computed(() => data.value?.summary ?? null)
 const records = computed(() => data.value?.records ?? [])
 
 const sendHint = computed(() =>
-  props.company.leadStatus === 'DO_NOT_CONTACT' ? t('crm.detail.dncBlocked') : t('crm.detail.sendEmailT12')
+  props.company.leadStatus === 'DO_NOT_CONTACT' ? t('crm.detail.dncBlocked') : undefined
 )
+
+/** DO_NOT_CONTACT blocks marketing email (precheck blocks it too; this is the visible guard). */
+const dncBlocked = computed(() => props.company.leadStatus === 'DO_NOT_CONTACT')
+const composer = useEmailComposer()
+
+function compose(): void {
+  composer.open({ companyId: props.company.id, lockCompany: true })
+}
 
 function toneOf(e: CompanyEmailRow): string {
   if (e.direction === 'INBOUND') return e.kind === 'BOUNCE' ? 'mail--danger' : e.kind === 'AUTO_REPLY' ? 'mail--neutral' : 'mail--warning'

@@ -42,7 +42,7 @@
         <template v-else>
           <el-button @click="emit('edit')"><Pencil :size="14" aria-hidden="true" /> {{ t('crm.detail.edit') }}</el-button>
           <el-button @click="emit('addContact')"><Plus :size="14" aria-hidden="true" /> {{ t('crm.detail.addContact') }}</el-button>
-          <el-button disabled :title="sendEmailHint"><Send :size="14" aria-hidden="true" /> {{ t('crm.detail.sendEmail') }}</el-button>
+          <el-button :disabled="dncBlocked" :title="sendEmailHint" @click="compose"><Send :size="14" aria-hidden="true" /> {{ t('crm.detail.sendEmail') }}</el-button>
           <el-dropdown trigger="click" @command="onCommand">
             <el-button>
               <Workflow :size="14" aria-hidden="true" /> {{ t('crm.detail.statusBtn') }}
@@ -77,8 +77,8 @@
 <script setup lang="ts">
 /**
  * Company detail header (T10; prototype `drawHead`): grade, status, source, open follow-ups, stage
- * bar and the record actions. Send Email stays disabled until the composer arrives (T12) — it is not
- * faked here. REPLIED is disabled in the status menu (set by real replies only).
+ * bar and the record actions. Send Email opens the T12 composer (DO_NOT_CONTACT keeps it disabled —
+ * the precheck blocks those emails too). REPLIED is disabled in the status menu (set by real replies only).
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -86,6 +86,7 @@ import { Archive, Building2, ChevronDown, Pencil, Plus, Send, Workflow } from 'l
 import GradeTag from '@/components/common/GradeTag.vue'
 import StatusTag from '@/components/common/StatusTag.vue'
 import CompanyStageBar from './CompanyStageBar.vue'
+import { useEmailComposer } from '@/composables/useEmailComposer'
 import { LEAD_STATUS_NEEDS_REASON, LEAD_STATUS_OPTIONS, LEAD_STATUSES } from '@/utils/constants'
 import { fmtDate } from '@/utils/format'
 import type { CompanyDetail, LeadStatus } from '@/types'
@@ -103,8 +104,15 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const sendEmailHint = computed(() =>
-  props.company.leadStatus === 'DO_NOT_CONTACT' ? t('crm.detail.dncBlocked') : t('crm.detail.sendEmailT12')
+  props.company.leadStatus === 'DO_NOT_CONTACT' ? t('crm.detail.dncBlocked') : undefined
 )
+
+const dncBlocked = computed(() => props.company.leadStatus === 'DO_NOT_CONTACT')
+const composer = useEmailComposer()
+
+function compose(): void {
+  composer.open({ companyId: props.company.id, lockCompany: true })
+}
 
 function onCommand(status: string | number | object): void {
   if (typeof status === 'string') emit('changeStatus', status as LeadStatus)

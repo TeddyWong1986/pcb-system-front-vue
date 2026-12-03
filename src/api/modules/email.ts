@@ -1,0 +1,149 @@
+/**
+ * Email Marketing API (T12; UI-PAGE-MAP Email Accounts + Email Templates, API-SPEC §11 candidates).
+ * Paths follow prototype mock-email.js; candidate endpoints are commented per §1.5.
+ */
+import { api, type ApiClient } from '@/api/http'
+import type {
+  EmailAccountView,
+  EmailPreviewResult,
+  EmailSendResult,
+  EmailSendPayload,
+  EmailTemplateView,
+  PrecheckResult
+} from '@/types'
+
+export interface EmailAccountQuery {
+  page?: number
+  size?: number
+}
+
+export interface EmailTemplateQuery {
+  category?: string
+  keyword?: string
+  page?: number
+  size?: number
+}
+
+export interface EmailTemplateCategoryCount {
+  key: string
+  count: number
+}
+
+export interface EmailTemplatesPage {
+  records: EmailTemplateView[]
+  total: number
+  page: number
+  size: number
+  categories: EmailTemplateCategoryCount[]
+  variables: string[]
+}
+
+export interface TemplateHistoryEntry {
+  at: number
+  event: string
+  detail?: string
+}
+
+export interface TemplateSaveResult {
+  id: number
+  version?: number
+  changed?: string[]
+  contentChanged?: boolean
+  affectedCampaigns?: number[]
+}
+
+export interface AccountSaveResult extends EmailAccountView {
+  retestRequired?: boolean
+}
+
+export interface AccountTestResult {
+  protocol: 'SMTP' | 'IMAP'
+  status: string
+  message: string
+  account: EmailAccountView
+}
+
+export interface AccountEnabledResult extends EmailAccountView {
+  enabled: boolean
+  pausedJobs: number
+}
+
+export interface EmailSyncTask {
+  id: number
+  accountId: number
+  status: string
+  startedAt: number
+  finishedAt: number | null
+  folder: string
+  fromUid: number
+  found: number
+  new: number
+  matched: number
+  unmatched: number
+  auto: number
+  bounces: number
+  duplicates: number
+}
+
+export interface EmailApi {
+  /** Prototype returns the full array (two accounts, no paging). */
+  listAccounts(query?: EmailAccountQuery): Promise<EmailAccountView[]>
+  createAccount(payload: Record<string, unknown>): Promise<AccountSaveResult>
+  updateAccount(id: number, payload: Record<string, unknown>): Promise<AccountSaveResult>
+  testAccount(id: number, protocol: 'SMTP' | 'IMAP'): Promise<AccountTestResult>
+  setAccountEnabled(id: number, enabled: boolean): Promise<AccountEnabledResult>
+  deleteAccount(id: number): Promise<{ deleted: boolean; disabled: boolean }>
+  /** candidate endpoint (API-SPEC §11) — preview renders variables against company/contact context */
+  previewEmail(payload: {
+    templateId?: number | null
+    subject: string
+    body: string
+    companyId?: number | null
+    contactId?: string | null
+    accountId?: number | null
+    productName?: string
+  }): Promise<EmailPreviewResult>
+  /** candidate endpoint (API-SPEC §11) — 9 pre-send checks; blocking/warnings returned */
+  precheckEmail(payload: Record<string, unknown>): Promise<PrecheckResult>
+  /** Human approval of the exact recipient/subject/body is mandatory (EMAIL-FLOW §3). */
+  sendEmail(payload: EmailSendPayload): Promise<EmailSendResult>
+  /** candidate endpoint (API-SPEC §11) — sync INBOX; returns the sync tasks started */
+  syncInbox(accountId?: number): Promise<EmailSyncTask[]>
+  /** candidate endpoint (API-SPEC §11) — poll a sync task until status !== 'RUNNING' */
+  getSyncTask(id: number): Promise<EmailSyncTask>
+  listTemplates(query?: EmailTemplateQuery): Promise<EmailTemplatesPage>
+  getTemplate(id: number): Promise<EmailTemplateView & { history?: TemplateHistoryEntry[] }>
+  createTemplate(payload: Record<string, unknown>): Promise<TemplateSaveResult>
+  updateTemplate(id: number, payload: Record<string, unknown>): Promise<TemplateSaveResult>
+  /** Duplicate a template with a new id and version 1. */
+  duplicateTemplate(id: number): Promise<TemplateSaveResult>
+  /** API-SPEC has no DELETE /email-templates: used templates 409; templates with send history are disabled instead. */
+  deleteTemplate(id: number): Promise<{ deleted: boolean; disabled: boolean }>
+}
+
+export function createEmailApi(client: ApiClient): EmailApi {
+  return {
+    listAccounts: (query = {}) => client.get<EmailAccountView[]>('/email-accounts', query),
+    createAccount: (payload) => client.post<AccountSaveResult>('/email-accounts', payload),
+    updateAccount: (id, payload) => client.put<AccountSaveResult>(`/email-accounts/${id}`, payload),
+    testAccount: (id, protocol) =>
+      client.post<AccountTestResult>(`/email-accounts/${id}/test`, { protocol }),
+    setAccountEnabled: (id, enabled) =>
+      client.put<AccountEnabledResult>(`/email-accounts/${id}/enabled`, { enabled }),
+    deleteAccount: (id) => client.delete<{ deleted: boolean; disabled: boolean }>(`/email-accounts/${id}`),
+    previewEmail: (payload) => client.post<EmailPreviewResult>('/emails/preview', payload),
+    precheckEmail: (payload) => client.post<PrecheckResult>('/emails/precheck', payload),
+    sendEmail: (payload) => client.post<EmailSendResult>('/emails/send', payload),
+    syncInbox: (accountId) =>
+      client.post<EmailSyncTask[]>('/emails/sync', accountId === undefined ? {} : { accountId }),
+    getSyncTask: (id) => client.get<EmailSyncTask>(`/email-sync-tasks/${id}`),
+    listTemplates: (query = {}) => client.get<EmailTemplatesPage>('/email-templates', query),
+    getTemplate: (id) => client.get<EmailTemplateView & { history?: TemplateHistoryEntry[] }>(`/email-templates/${id}`),
+    createTemplate: (payload) => client.post<TemplateSaveResult>('/email-templates', payload),
+    updateTemplate: (id, payload) => client.put<TemplateSaveResult>(`/email-templates/${id}`, payload),
+    duplicateTemplate: (id) => client.post<TemplateSaveResult>(`/email-templates/${id}/duplicate`),
+    deleteTemplate: (id) => client.delete<{ deleted: boolean; disabled: boolean }>(`/email-templates/${id}`)
+  }
+}
+
+export const emailApi: EmailApi = createEmailApi(api)

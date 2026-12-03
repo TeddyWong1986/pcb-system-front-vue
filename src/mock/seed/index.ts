@@ -7,6 +7,7 @@ import { buildLeadgenSeed } from '../leadgen'
 import { seedCore } from './core'
 import { seedCrm } from './crm'
 import { seedDatacenter } from './datacenter'
+import { seedEmail } from './email'
 
 export function seedAll(now: number = Date.now()): MockData {
   const core = seedCore(now)
@@ -22,6 +23,7 @@ export function seedAll(now: number = Date.now()): MockData {
     leadgen,
     datacenter: { norms: {}, cases: [], batches: [], notDup: [] },
     crm: { contacts: [], trades: [], analyses: [], activities: [] },
+    email: { accounts: [], templates: [], campaigns: [], jobs: [], suppressions: [], syncs: [] },
     seq: {
       company: Math.max(...companies.map((c) => c.id)),
       email: core.emails.length,
@@ -39,11 +41,19 @@ export function seedAll(now: number = Date.now()): MockData {
       CT: 0,
       TR: 0,
       AI: 0,
-      AC: 0
+      AC: 0,
+      // T12: Email ids (JOB / TPL / CMP / SUP / SYNC).
+      JOB: 0,
+      TPL: 0,
+      CMP: 0,
+      SUP: 0,
+      SYNC: 0
     }
   }
   seedDatacenter(data, now)
   // T10: CRM records run last — the Data Center seed renames / imports companies first.
   seedCrm(data)
+  // T12: Email seed runs after CRM so contacts exist for suppression seeding.
+  seedEmail(data, now)
   return data
 }

@@ -665,6 +665,27 @@ export interface EmailAccount {
   enabled: boolean
   lastSyncAt?: string | null
   createdAt: string
+  /** T12: last-4 of credential (never the full password). */
+  credentialHint?: string | null
+  smtpMessage?: string | null
+  imapMessage?: string | null
+  authType?: string
+  lastTestAt?: number | null
+  /** T12: queued jobs for this account (derived). */
+  queued?: number
+  /** T12: IMAP checkpoint (derived from last sync). */
+  checkpoint?: { folder: string; uidValidity: number; lastUid: number } | null
+}
+
+/** Email account list VO (prototype `acView`). */
+export interface EmailAccountView extends EmailAccount {
+  sentToday: number
+  queued: number
+  checkpoint: { folder: string; uidValidity: number; lastUid: number } | null
+  /** T12: fields the account editor must prefill (never the password itself). */
+  senderName?: string
+  smtpUser?: string
+  imapUser?: string
 }
 
 export interface EmailAccountPayload {
@@ -678,9 +699,30 @@ export interface EmailAccountPayload {
   imapHost: string
   imapPort: number
   imapSecurity: MailSecurity
+  imapUsername?: string
   imapPassword?: string
   dailyLimit: number
   enabled?: boolean
+  /** T12: auth method (prototype `authType`). */
+  authType?: string
+}
+
+/** Account form draft (prototype accountForm). */
+export interface EmailAccountForm {
+  name: string
+  email: string
+  senderName: string
+  smtpHost: string
+  smtpPort: number
+  smtpSecurity: MailSecurity
+  smtpUser: string
+  imapHost: string
+  imapPort: number
+  imapSecurity: MailSecurity
+  imapUser: string
+  password?: string
+  dailyLimit: number
+  authType?: string
 }
 
 export interface EmailTemplate {
@@ -695,6 +737,22 @@ export interface EmailTemplate {
   usageCount?: number
   createdAt: string
   updatedAt: string
+  /** T12: version number (increments on content change). */
+  version?: number
+  /** T12: version history (prototype `t.history`). */
+  history?: TemplateHistoryEntry[]
+}
+
+export interface TemplateHistoryEntry {
+  at: number
+  event: string
+  detail?: string
+}
+
+/** Template list VO (prototype `tplView`). */
+export interface EmailTemplateView extends EmailTemplate {
+  usedByCampaigns: number[]
+  usedByRules: number[]
 }
 
 export interface Campaign {
@@ -729,6 +787,96 @@ export interface CampaignRecipient {
   email: string
   status: 'PENDING' | 'SENT' | 'SKIPPED_SUPPRESSED' | 'FAILED'
   sentAt?: string | null
+}
+
+// ---------- Send Job (T12; prototype mock-email.js `E.jobs`) ----------
+
+export interface SendJob {
+  id: number
+  campaignId: number | null
+  accountId: number
+  companyId: number
+  /** Contact ids are strings in the CRM (`CT-00001`). */
+  contactId: string | null
+  to: string
+  subject: string
+  body: string
+  templateId: number | null
+  templateVersion: number | null
+  aiGenerated: boolean
+  approvedAt: number
+  approvedBy: string
+  approvalNote: string | null
+  scheduleAt: number
+  createdAt: number
+  status: SendJobStatus
+  messageId: string
+  replyToEmailId: number | null
+  replyToMessageId: string | null
+  followupTaskId: number | null
+  checks: PrecheckResult | null
+  idempotencyKey: string | null
+  events: SendJobEvent[]
+  /** Derived view fields. */
+  companyName?: string | null
+  contactName?: string | null
+  accountEmail?: string | null
+  campaignName?: string | null
+  replied?: boolean
+  replyId?: number | null
+  bounced?: boolean
+  sentAt?: number | null
+  sortTime?: number
+}
+
+export interface SendJobEvent {
+  at: number
+  event: string
+  detail?: string
+}
+
+export interface PrecheckResult {
+  checks: PrecheckCheck[]
+  blocking: PrecheckCheck[]
+  warnings: PrecheckCheck[]
+}
+
+export interface PrecheckCheck {
+  key: string
+  label: string
+  state: 'ok' | 'warn' | 'block'
+  message: string
+}
+
+export interface EmailPreviewResult {
+  subject: string
+  body: string
+  missing: string[]
+  unknown: string[]
+  context: Record<string, unknown>
+  to: string | null
+}
+
+/** Send payload (prototype `POST /emails/send`). */
+export interface EmailSendPayload {
+  accountId: number
+  companyId: number
+  contactId: string | null
+  to?: string
+  subject: string
+  body: string
+  templateId?: number | null
+  approved: boolean
+  aiGenerated?: boolean
+  approvalNote?: string | null
+  scheduleAt?: string | null
+  replyToEmailId?: number | null
+  followupTaskId?: number | null
+  idempotencyKey?: string | null
+}
+
+export interface EmailSendResult extends SendJob {
+  replayed?: boolean
 }
 
 export interface SentEmail {

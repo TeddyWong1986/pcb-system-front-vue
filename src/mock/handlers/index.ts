@@ -11,6 +11,7 @@ import { registerCrmHandlers } from './crm'
 import { registerDatacenterHandlers } from './datacenter'
 import { registerCoreHandlers } from './core'
 import { registerDashboardHandlers } from './dashboard'
+import { registerEmailHandlers } from './email'
 import { registerLeadgenHandlers } from './leadgen'
 import { registerTradeHandlers } from './trade'
 
@@ -30,4 +31,6 @@ export function registerHandlers(router: MockRouter): void {
   registerTradeHandlers(router)
   // T08: sources, searches, crawl tasks, raw records, imports
   registerLeadgenHandlers(router)
+  // T12: Email Accounts / Email Templates / preview / precheck / send / IMAP sync.
+  registerEmailHandlers(router)
 }

@@ -15,8 +15,8 @@ import type { MockData } from './types'
 import { seedAll } from './seed'
 
 export const MOCK_STORAGE_KEY = 'pcb.mock.v2'
-/** Bump whenever a task changes the seed or the stored shape. T09 added `datacenter` → v3; T10 `crm` → v4. */
-export const MOCK_SCHEMA_VERSION = 4
+/** Bump whenever a task changes the seed or the stored shape. T09 added `datacenter` → v3; T10 `crm` → v4; T12 `email` → v5. */
+export const MOCK_SCHEMA_VERSION = 5
 export const SAVE_THROTTLE_MS = 1500
 
 export type PersistWarning = 'STORAGE_UNAVAILABLE_OR_FULL'
@@ -80,6 +80,8 @@ function isSnapshot(value: unknown, schema: number): value is MockSnapshot {
   // snapshot predates the collection and cannot be merged (schema check catches the version).
   // T09: same for `datacenter` (normalized layer, review cases, import batches).
   // T10: `crm` (contacts, trade records, analyses, activities).
+  // T12: `email` (accounts, templates, campaigns, jobs, suppressions, syncs).
+  const email = typeof d.email === 'object' && d.email !== null ? (d.email as Record<string, unknown>) : null
   return (
     Array.isArray(d.companies) &&
     Array.isArray(d.emails) &&
@@ -89,7 +91,14 @@ function isSnapshot(value: unknown, schema: number): value is MockSnapshot {
     typeof d.datacenter === 'object' &&
     d.datacenter !== null &&
     typeof d.crm === 'object' &&
-    d.crm !== null
+    d.crm !== null &&
+    email !== null &&
+    Array.isArray(email.accounts) &&
+    Array.isArray(email.templates) &&
+    Array.isArray(email.campaigns) &&
+    Array.isArray(email.jobs) &&
+    Array.isArray(email.suppressions) &&
+    Array.isArray(email.syncs)
   )
 }
 
