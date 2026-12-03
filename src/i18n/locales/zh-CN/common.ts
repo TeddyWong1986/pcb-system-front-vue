@@ -1,4 +1,4 @@
-// Each module file exports an object whose top-level key is the module namespace.
+﻿// Each module file exports an object whose top-level key is the module namespace.
 // T01: enum labels (`common.enums.*`) and validation messages (`common.validation.*`).
 // 术语：Lead → 线索、Opportunity → 商机、RFQ → 询价单、Quotation → 报价单、Suppression List → 抑制名单、Follow-up → 跟进。
 export default {
@@ -149,6 +149,7 @@ export default {
       retry: '重试',
       close: '关闭',
       cancel: '取消',
+      save: '保存',
       confirm: '确认',
       confirmTitle: '请确认',
       loading: '加载中…',

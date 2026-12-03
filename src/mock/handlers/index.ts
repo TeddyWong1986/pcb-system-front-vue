@@ -12,6 +12,7 @@ import { registerDatacenterHandlers } from './datacenter'
 import { registerCoreHandlers } from './core'
 import { registerDashboardHandlers } from './dashboard'
 import { registerEmailHandlers } from './email'
+import { registerFollowupHandlers } from './followup'
 import { registerLeadgenHandlers } from './leadgen'
 import { registerTradeHandlers } from './trade'
 
@@ -33,4 +34,7 @@ export function registerHandlers(router: MockRouter): void {
   registerLeadgenHandlers(router)
   // T12: Email Accounts / Email Templates / preview / precheck / send / IMAP sync.
   registerEmailHandlers(router)
+  // T14: Follow-up Center (tasks, plan rules, activity history) — must register after email so
+  // the onEmailAccepted hook registration exists and /followups/today|calendar win the routes.
+  registerFollowupHandlers(router)
 }

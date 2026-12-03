@@ -10,6 +10,8 @@
 import type {
   Currency,
   EmailVerificationStatus,
+  FollowupOutcome,
+  FollowupTaskKind,
   FollowupTaskState,
   LeadGrade,
   LeadStatus,
@@ -471,23 +473,27 @@ export interface CompanyAnalysis {
 }
 
 /**
- * Row of `GET /followups?companyId=` (read-only view for the company detail Follow-up tab, T10).
- * Task actions belong to the Follow-up Center (T14); this page never changes a task.
+ * Row of `GET /followups?companyId=` (read-only view for the company detail Follow-up tab, T10,
+ * served by the full T14 handler). Task actions belong to the Follow-up Center (T14); this page
+ * never changes a task.
  */
 export interface CompanyFollowupTask {
   id: number
   companyId: number
   companyName: string
-  /** Stored recipient of the task ('' = none on record). */
-  contact: string
-  /** Demo plan label, e.g. "Day 7 · PCB capability". */
+  /** Best contact of the task ('' = none on record; addresses are never guessed). */
+  contactName: string
+  /** Plan label, e.g. "Day 7 · PCB capability". */
   type: string
+  kind: FollowupTaskKind
+  ruleId: string | null
   /** Epoch ms. */
   dueAt: number
   grade: LeadGrade
   countryCode: string
   state: FollowupTaskState
-  /** Why the task was stopped (status change / archive). */
+  outcome: FollowupOutcome | null
+  /** Why the task was stopped (status change / archive / manual pause). */
   stopReason: string | null
   stoppedAt: number | null
 }

@@ -30,7 +30,7 @@
           <tbody>
             <tr v-for="task in open" :key="task.id">
               <td>{{ task.type }}</td>
-              <td class="small">{{ task.contact || '—' }}</td>
+              <td class="small">{{ task.contactName || '—' }}</td>
               <td class="nw">
                 {{ fmtDate(task.dueAt) }}
                 <div class="small muted">{{ relDay(t, task.dueAt) }}</div>
@@ -58,7 +58,7 @@
           <tbody>
             <tr v-for="task in closed" :key="task.id">
               <td>{{ task.type }}</td>
-              <td class="small">{{ task.contact || '—' }}</td>
+              <td class="small">{{ task.contactName || '—' }}</td>
               <td class="nw">{{ fmtDate(task.dueAt) }}</td>
               <td class="nw"><StatusTag :value="task.state" :options="FOLLOWUP_STATE_OPTIONS" /></td>
               <td class="small muted">{{ task.stopReason ?? '—' }}</td>

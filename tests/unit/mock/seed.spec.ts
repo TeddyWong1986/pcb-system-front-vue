@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+﻿import { describe, it, expect } from 'vitest'
 import { CORE_COMPANY_COUNT, seedCore } from '@/mock/seed/core'
 import { seedAll } from '@/mock/seed'
 import type { MockInboundEmail, MockOutboundEmail } from '@/mock/types'
@@ -95,7 +95,7 @@ describe('mock/seed/core — prototype parity (T02)', () => {
     expect(all.seq).toEqual({
       company: 1086,
       email: 169,
-      task: 38,
+      task: 98, // T14: completed demo tasks from accepted emails push the counter past 38
       S: 5,
       T: 6,
       R: 181,

@@ -1,4 +1,4 @@
-// Each module file exports an object whose top-level key is the module namespace.
+﻿// Each module file exports an object whose top-level key is the module namespace.
 // T01: enum labels (`common.enums.*`) and validation messages (`common.validation.*`).
 // Status labels follow the prototype display (`UI.statusTag` prints the value with spaces).
 export default {
@@ -154,6 +154,7 @@ export default {
       retry: 'Retry',
       close: 'Close',
       cancel: 'Cancel',
+      save: 'Save',
       confirm: 'Confirm',
       confirmTitle: 'Please confirm',
       loading: 'Loading…',

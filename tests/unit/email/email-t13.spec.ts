@@ -242,7 +242,7 @@ describe('T13 inbox', () => {
       body: { companyId: company!.id, companyOnly: true, note: 'Signature matches the company website' },
     })
     expect(data().companies.find((c) => c.id === company!.id)?.leadStatus).toBe('REPLIED')
-    expect(data().tasks.filter((t) => t.companyId === company!.id).every((t) => t.state === 'PAUSED' || t.state === 'DONE' || t.state === 'CANCELLED')).toBe(true)
+    expect(data().tasks.filter((t) => t.companyId === company!.id).every((t) => ['PAUSED', 'COMPLETED', 'CANCELLED'].includes(t.state ?? 'PENDING'))).toBe(true)
   })
 
   it('syncs the inbox, marks matched companies REPLIED and pauses their follow-ups', () => {

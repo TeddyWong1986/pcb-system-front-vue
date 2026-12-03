@@ -12,6 +12,7 @@ import type {
   DuplicateEvidence,
   Association,
   EmailVerificationStatus,
+  FollowupOutcome,
   FollowupTaskState,
   ImportBatchStatus,
   ImportBatchType,
@@ -304,6 +305,51 @@ export interface MockTask {
   // T10: why a task was stopped (status change / archive).
   stopReason?: string | null
   stoppedAt?: number | null
+  // ---------- T14: full follow-up task fields (prototype mock-followup.js) ----------
+  /** "CT-00001" or null when the task has no linked contact. */
+  contactId?: string | null
+  /** "FR-N" or null for a manual task. */
+  ruleId?: string | null
+  /** Absent on seed records = EMAIL. */
+  kind?: 'EMAIL' | 'CALL' | 'TASK'
+  note?: string | null
+  completedAt?: number | null
+  outcome?: FollowupOutcome | null
+  /** Send job this task produced (EMAIL tasks opened in the composer). */
+  jobId?: number | null
+  emailId?: number | null
+  createdAt?: number | null
+  history?: MockTaskHistory[]
+}
+
+/** One history entry of a follow-up task (prototype `t.history`). */
+export interface MockTaskHistory {
+  at: number
+  event: string
+  detail?: string
+  by?: string
+}
+
+// ---------- Follow-up plan (T14; prototype mock-followup.js `R.followup`) ----------
+
+/** One step of the follow-up plan (FR-1..FR-5). */
+export interface MockFollowupRule {
+  id: string
+  name: string
+  delayDays: number
+  /** Numeric email template id, or null for CALL / TASK steps. */
+  templateId: number | null
+  kind: 'EMAIL' | 'CALL' | 'TASK'
+  enabled: boolean
+  createdAt: number
+  updatedAt: number
+  version: number
+  history: { at: number; event: string; detail?: string }[]
+}
+
+export interface FollowupData {
+  rules: MockFollowupRule[]
+  meta: { version: number; updatedAt: number; history: { at: number; event: string; detail?: string }[] }
 }
 
 // ---------- Lead Generation (T08; prototype mock-leadgen.js internal records) ----------
@@ -465,6 +511,8 @@ export interface MockData {
   crm: CrmData
   /** T12: email accounts, templates, campaigns, send jobs, suppressions, syncs. */
   email: EmailData
+  /** T14: follow-up plan rules + plan meta (prototype `R.followup`). */
+  followup: FollowupData
   /** Id counters per entity prefix, so new ids continue after a reload (prototype `M._seq`). */
   seq: Record<string, number>
 }

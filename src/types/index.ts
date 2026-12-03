@@ -1108,44 +1108,182 @@ export interface SuppressionRemovePayload {
   consentConfirmed?: boolean
 }
 
-// ---------- Follow-up ----------
+// ---------- Follow-up (T14; prototype pages-followup.js) ----------
 
-export interface FollowupRule {
-  id: number
-  ruleName: string
-  sequenceNumber: number
-  delayDays: number
-  templateId?: number | null
-  templateName?: string | null
-  enabled: boolean
+/** One history entry of a task (API shape; ISO timestamps). */
+export interface FollowupHistoryEntry {
+  at: string | null
+  event: string
+  detail: string | null
+  by: string
 }
 
+/** Related email of a task (the composer's job result, the stored one, or the latest outbound). */
+export interface FollowupRelatedEmail {
+  id: number
+  subject: string | null
+  at: string | null
+  status: string
+}
+
+/** Row of the follow-up lists (prototype `taskView`). */
 export interface FollowupTask {
   id: number
   companyId: number
   companyName: string
-  contactId?: number | null
-  contactName?: string | null
+  companyGrade: LeadGrade
+  countryCode: string
+  companyArchived: boolean
+  contactId: string | null
+  contactName: string | null
+  contactEmail: string | null
+  contactEmailStatus: EmailVerificationStatus | null
   kind: FollowupTaskKind
-  emailMessageId?: number | null
-  subject?: string | null
-  scheduledAt: string
+  ruleId: string | null
+  ruleName: string | null
+  type: string
+  /** Epoch ms. */
+  dueAt: number
+  /** Derived at read time from state + due date (TBD-26). */
+  display: FollowupDisplayState
   /** Stored state. */
   state: FollowupTaskState
-  /** Derived at read time from state + due date (TBD-26). */
-  status: FollowupDisplayState
-  notes?: string | null
-  countryCode?: string | null
-  leadGrade?: LeadGrade
-  overdueDays?: number
+  stopReason: string | null
+  stoppedAt: string | null
+  completedAt: string | null
+  outcome: FollowupOutcome | null
+  note: string | null
+  overdueDays: number
+  relatedEmail: FollowupRelatedEmail | null
+  /** An EMAIL task with a contact email on an active company (the Send button gate). */
+  canSend: boolean
 }
 
+/** Full task (GET /followups/{id}): adds history + pause blockers + plan step. */
+export interface FollowupTaskFull extends FollowupTask {
+  history: FollowupHistoryEntry[]
+  blockers: string[]
+  rule: { id: string; name: string; delayDays: number; kind: FollowupTaskKind; enabled: boolean } | null
+}
+
+/** Aggregate counters shared by the lists and the dashboard (§13). */
 export interface FollowupStats {
   dueToday: number
+  overdue: number
+  next7: number
+  completed7: number
+  completedToday: number
+  paused: number
+  open: number
+}
+
+export interface FollowupListResponse {
+  records: FollowupTask[]
+  total: number
+  page: number
+  size: number
+  stats: FollowupStats
+}
+
+export interface FollowupCalendarDayCell {
+  open: number
   overdue: number
   completed: number
   paused: number
 }
+
+/** GET /followups/calendar — TBD-26: day boundaries use the browser time zone. */
+export interface FollowupCalendar {
+  month: string
+  days: Record<string, FollowupCalendarDayCell>
+}
+
+/** Row of GET /followup-history (auto-stops synthesized by the mock, `by = "System (auto)"`). */
+export interface FollowupHistoryItem {
+  at: string
+  companyId: number
+  companyName: string
+  contactName: string | null
+  taskId: number
+  type: string
+  event: string
+  detail: string | null
+  by: string
+}
+
+export interface FollowupEventCounts {
+  all: number
+  created: number
+  completed: number
+  rescheduled: number
+  paused: number
+  resumed: number
+  cancelled: number
+  auto: number
+}
+
+export interface FollowupHistoryResponse {
+  records: FollowupHistoryItem[]
+  total: number
+  page: number
+  size: number
+  counts: FollowupEventCounts
+}
+
+/** One row of the stop-condition matrix (EMAIL-FLOW §12). */
+export interface FollowupStopCondition {
+  condition: string
+  effect: string
+  tbd: string
+}
+
+/** Plan step of GET/POST/PUT /followup-rules. */
+export interface FollowupRule {
+  id: string
+  name: string
+  order: number
+  delayDays: number
+  kind: FollowupTaskKind
+  templateId: number | null
+  templateName: string | null
+  templateEnabled: boolean | null
+  templateVersion: number | null
+  enabled: boolean
+  openTasks: number
+  completedTasks: number
+  createdAt: string | null
+  updatedAt: string | null
+  version: number
+}
+
+export interface FollowupRulesResponse {
+  records: FollowupRule[]
+  version: number
+  updatedAt: string | null
+  history: { at: string | null; event: string; detail: string | null }[]
+  stopConditions: FollowupStopCondition[]
+  templates: { id: number; name: string; category: string; version: number }[]
+  today: string | null
+  openTasksKept?: number
+  disabled?: boolean
+  deleted?: boolean
+}
+
+export interface NewFollowupTaskPayload {
+  companyId: number
+  kind: FollowupTaskKind
+  ruleId?: string | null
+  contactId?: string | null
+  dueAt: string
+  note?: string
+}
+
+export interface RescheduleResult {
+  done: number
+  failed: { id: number; status: number; message: string }[]
+}
+
+export type BulkResult = RescheduleResult
 
 export interface ActivityItem {
   id: number

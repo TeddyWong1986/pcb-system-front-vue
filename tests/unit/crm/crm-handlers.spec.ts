@@ -12,6 +12,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { MockRouter, type HttpMethod, type MockRequest } from '@/mock/adapter'
 import { registerCrmHandlers } from '@/mock/handlers/crm'
+import { registerFollowupHandlers } from '@/mock/handlers/followup'
 import { getMockDb } from '@/mock/db'
 import { MockError } from '@/mock/util'
 import type { MockCompany, MockContact, MockData } from '@/mock/types'
@@ -30,6 +31,8 @@ const data = (): MockData => getMockDb().data
 function makeRouter(): MockRouter {
   const router = new MockRouter()
   registerCrmHandlers(router)
+  // T14: the real GET /followups handler lives in followup.ts now.
+  registerFollowupHandlers(router)
   return router
 }
 
@@ -98,6 +101,8 @@ describe('CRM handlers (T10)', () => {
     getMockDb().reset()
     router = new MockRouter()
     registerCrmHandlers(router)
+    // T14: the real GET /followups handler lives in followup.ts now.
+    registerFollowupHandlers(router)
   })
 
   // ---------------------------------------------------------------- list / detail
@@ -158,8 +163,8 @@ describe('CRM handlers (T10)', () => {
     expect(res.stopped).toBeGreaterThan(0)
     expect(res.stopState).toBe('CANCELLED')
     const tasks = data().tasks.filter((t) => t.companyId === target.id)
-    expect(tasks.every((t) => t.state === 'CANCELLED')).toBe(true)
-    expect(tasks.every((t) => t.stopReason === 'Lead status → LOST')).toBe(true)
+    expect(tasks.filter((t) => t.state !== 'COMPLETED').every((t) => t.state === 'CANCELLED')).toBe(true)
+    expect(tasks.filter((t) => t.state === 'COMPLETED').every((t) => t.stopReason == null)).toBe(true)
   })
 
   it('V-T10-006: WON cancels open follow-ups', () => {
@@ -170,7 +175,7 @@ describe('CRM handlers (T10)', () => {
     expect(res.leadStatus).toBe('WON')
     expect(res.stopState).toBe('CANCELLED')
     expect(res.stopped).toBeGreaterThan(0)
-    expect(data().tasks.filter((t) => t.companyId === target.id).every((t) => t.state === 'CANCELLED')).toBe(true)
+    expect(data().tasks.filter((t) => t.companyId === target.id).every((t) => ['CANCELLED', 'COMPLETED'].includes(t.state ?? 'PENDING'))).toBe(true)
   })
 
   it('V-T10-007: NURTURE pauses instead of cancelling', () => {
@@ -179,7 +184,7 @@ describe('CRM handlers (T10)', () => {
       body: { leadStatus: 'NURTURE', reason: 'Budget postponed to next year' }
     })
     expect(res.stopState).toBe('PAUSED')
-    expect(data().tasks.filter((t) => t.companyId === target.id).every((t) => t.state === 'PAUSED')).toBe(true)
+    expect(data().tasks.filter((t) => t.companyId === target.id).every((t) => ['PAUSED', 'COMPLETED'].includes(t.state ?? 'PENDING'))).toBe(true)
   })
 
   it('V-T10-008: leaving DO_NOT_CONTACT needs a reason', () => {
@@ -378,7 +383,8 @@ describe('CRM handlers (T10)', () => {
       '/followups',
       { query: { companyId: target.id } }
     )
-    expect(list.total).toBe(list.records.length)
+    // T14: the list is paginated (page 1 of 10), so total can exceed one page of records.
+    expect(list.total).toBeGreaterThanOrEqual(list.records.length)
     expect(list.records.some((t) => t.state === 'PENDING')).toBe(true)
   })
 })

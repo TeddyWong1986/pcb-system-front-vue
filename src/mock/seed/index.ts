@@ -8,6 +8,7 @@ import { seedCore } from './core'
 import { seedCrm } from './crm'
 import { seedDatacenter } from './datacenter'
 import { seedEmail } from './email'
+import { seedFollowup } from './followup'
 
 export function seedAll(now: number = Date.now()): MockData {
   const core = seedCore(now)
@@ -24,6 +25,8 @@ export function seedAll(now: number = Date.now()): MockData {
     datacenter: { norms: {}, cases: [], batches: [], notDup: [] },
     crm: { contacts: [], trades: [], analyses: [], activities: [] },
     email: { accounts: [], templates: [], campaigns: [], jobs: [], suppressions: [], syncs: [] },
+    // T14: follow-up plan (rules FR-1..FR-5 + meta) — filled by seedFollowup below.
+    followup: { rules: [], meta: { version: 0, updatedAt: now, history: [] } },
     seq: {
       company: Math.max(...companies.map((c) => c.id)),
       email: core.emails.length,
@@ -55,5 +58,7 @@ export function seedAll(now: number = Date.now()): MockData {
   seedCrm(data)
   // T12: Email seed runs after CRM so contacts exist for suppression seeding.
   seedEmail(data, now)
+  // T14: follow-up plan runs last — rules need templates, completed tasks need accepted emails.
+  seedFollowup(data, now)
   return data
 }

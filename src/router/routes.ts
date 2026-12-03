@@ -133,10 +133,19 @@ export const PAGES: PageDef[] = [
     component: () => import('@/views/email/SuppressionListView.vue')
   }),
 
-  p('todayTasks', '/followup/today', 'followup', 7, 'T14'),
-  p('overdueTasks', '/followup/overdue', 'followup', 7, 'T14'),
-  p('followupRules', '/followup/rules', 'followup', 7, 'T14'),
-  p('activityHistory', '/followup/history', 'followup', 7, 'T14'),
+  // T14: Follow-up — real views
+  p('todayTasks', '/followup/today', 'followup', 7, 'T14', {
+    component: () => import('@/views/followup/TodayTasksView.vue')
+  }),
+  p('overdueTasks', '/followup/overdue', 'followup', 7, 'T14', {
+    component: () => import('@/views/followup/OverdueTasksView.vue')
+  }),
+  p('followupRules', '/followup/rules', 'followup', 7, 'T14', {
+    component: () => import('@/views/followup/FollowupRulesView.vue')
+  }),
+  p('activityHistory', '/followup/history', 'followup', 7, 'T14', {
+    component: () => import('@/views/followup/ActivityHistoryView.vue')
+  }),
 
   p('companyAnalysis', '/ai/company-analysis', 'ai', 8, 'T15'),
   p('leadScoring', '/ai/lead-scoring', 'ai', 8, 'T15'),

@@ -66,3 +66,49 @@
 | 日限额跨日重置 | TBD-17，当前固定「次日 09:00」 |
 | 解除退订的权限 / 法律证据链 | TBD-13，UI 只要求证据与显式确认 |
 | 创建 RFQ | T16 才实现，当前跳转 `/sales/rfq` ComingSoon |
+
+## T14 Follow-up — 测试报告（2026-12-03）
+
+### 1. 执行命令
+
+| 命令 | 结果 |
+|---|---|
+| `npm run typecheck` | ✅ 0 错误 |
+| `npm run build` | ✅ `✓ built in 36.03s` |
+| `npm run test` | ✅ 40 文件 / 390 用例全部通过（新增 14 例） |
+| `node scripts/validate-t14.mjs` | ✅ 42/42 通过（Chromium headless，1440/1024/390 × 4 页 + zh-CN + 日历 + 交互） |
+
+### 2. 单元测试（`tests/unit/followup/followup-t14.spec.ts`，14 个）
+
+| 编号 | 用例 | 结果 | 备注 |
+|---|---|---|---|
+| V-T14-001 | 种子计划 FR-1..FR-5（Day 0/3/7/14/30）全部 EMAIL 且挂模板，version 1，停止条件 ≥6，模板列表非空 | ✅ | **完成标准 1** |
+| V-T14-002 | 列表 stats（dueToday/overdue/next7/open）；today 视图只含 DUE/OVERDUE；overdue '4-7' 区间过滤；keyword 命中 | ✅ | **完成标准 2** |
+| V-T14-003 | 月历按 YYYY-MM-DD 键返回计数，CANCELLED 跳过 | ✅ | |
+| V-T14-004 | 手动任务：TASK 无备注 400、创建成功 PENDING、过期到期日 422 | ✅ | |
+| V-T14-005 | 手动 EMAIL 任务被拒（400：模板在计划步骤上） | ✅ | |
+| V-T14-006 | 无 SMTP 接受任务时 EMAIL_SENT → 409（Accepted ≠ delivered） | ✅ | **完成标准 4** |
+| V-T14-007 | 完成 CALLED+备注 → COMPLETED，下一步 = 下一个启用的 EMAIL 步骤；重复完成 409 | ✅ | **完成标准 3** |
+| V-T14-008 | 暂停：短原因 400；PAUSED 带 stopReason；恢复 → PENDING；改期过去/同日 → 422 | ✅ | 新建 FR-2 任务测试（种子任务无联系人，恢复被正确阻断） |
+| V-T14-009 | 批量改期 {done:2, failed:[999999]}（逐条失败上报） | ✅ | |
+| V-T14-010 | Day 0 删除 400、移动 400；delayDays 重复 409 | ✅ | **完成标准 5** |
+| V-T14-011 | 新增 TASK 步骤 → version 2；删除未用步骤 → deleted:true, version 3 | ✅ | |
+| V-T14-012 | 过期版本 PUT → 409 'The plan was changed (now vN)' | ✅ | |
+| V-T14-013 | 历史计数 + Completed 事件过滤 | ✅ | **完成标准 6** |
+| V-T14-014 | 发送管道：approved 发送 → 入队 → 接受（含 UNKNOWN→reconcile、临时失败→retry 兜底）→ 任务自动 COMPLETED（EMAIL_SENT, by System）+ 下一步已排 | ✅ | **完成标准 4** |
+
+### 3. 浏览器自检（`scripts/validate-t14.mjs`，42 项）
+
+| 分组 | 检查 | 结果 |
+|---|---|---|
+| 三宽度 | 1440 / 1024 / 390 × 4 页无页面级横向滚动、0 console error、0 Vue warning | ✅ |
+| Today | 4 张统计卡；默认视图 1 条任务；抽屉打开含明细字段；Complete 对话框 4 种 outcome；日历 ≥35 格（T14_calendar_1440.png） | ✅ |
+| Overdue | FilterPanel 渲染 | ✅ |
+| Rules | 5 个种子步骤；Day 0 无删除按钮；新增空输入被校验 | ✅ |
+| History | 8 个事件药丸；种子事件在列；导出对话框打开 | ✅ |
+| zh-CN | 4 页 0 裸 key、0 console error、0 Vue warning | ✅ |
+| 交互 | 打开抽屉 / 完成对话框 / 日历切换全程 0 error、0 warning | ✅ |
+
+### 4. 结论
+
+T14 四个页面（Today's Tasks / Overdue / Plan Rules / Activity History）全部落地，业务规则与原型一致（Accepted ≠ delivered、审批前置、恢复不解除抑制、无虚构数据、#35/#36/#37/#38 规则），42/42 浏览器检查 + 390 单测 + typecheck + build 全部通过。无遗留阻塞问题。

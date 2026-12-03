@@ -81,3 +81,65 @@
 - 解除退订的法律依据 / 权限矩阵为 TBD-13，当前只要求证据 ≥10 字 + 显式重新订阅确认。
 - 活动目标上限 200 为 TBD-21，暂按 200 实现。
 - 退订 / 删除抑制后的联系人状态回退为 UNVERIFIED，未恢复历史 BOUNCED 证据。
+
+## T14 Follow-up：Today's Tasks + Overdue + Plan Rules + Activity History（2026-12-03）
+
+**日期**：2026-12-03　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。
+
+### 做了什么
+
+| 层 | 文件 | 说明 |
+|---|---|---|
+| 类型 | `src/types/index.ts`、`src/mock/types.ts` | `FollowupTask` / `FollowupRule` 重构为原型同款结构（`FR-N` 字符串 id、`dueAt` epoch ms、`contactId`、`ruleId`、`kind`、`outcome`、`history[]`）；新增 `FollowupTaskFull`、`FollowupListResponse`、`FollowupStats`（dueToday/overdue/next7/completed7/completedToday/paused/open）、`FollowupRulesResponse`、`FollowupCalendar`、`FollowupHistoryItem`、`FollowupEventCounts`；Mock 侧 `MockTask` 扩展 T14 字段、新增 `MockFollowupRule` / `FollowupData`，`MOCK_SCHEMA_VERSION` 7→8 |
+| Mock 种子 | `src/mock/seed/followup.ts`（新增） | 计划 FR-1..FR-5（Day 0/3/7/14/30，全部 EMAIL 步骤并挂模板）；规范化 core 种子任务（`ruleId` 从 'Day N' 前缀推导、`kind=EMAIL`、Created 历史）；按每公司首封 SMTP 接受邮件播种 1 条已完成 Day 0 任务（outcome EMAIL_SENT，System） |
+| Mock 处理器 | `src/mock/handlers/followup.ts`（新增，1036 行） | `/followups`（today/next7/upcoming/open/paused/completed/cancelled/closed/all 视图 + companyId/grade/country/kind/ruleId/overdue 区间/date/keyword 过滤 + 排序分页 + stats）、`/followups/calendar`（按月 YYYY-MM-DD 计数，CANCELLED 跳过）、`/followups/{id}`、POST/PUT `/followups`、`complete/pause/resume/cancel`、`/followups/bulk`、`/followup-history`、`/followup-rules` CRUD；`onEmailAccepted` 钩子：SMTP 接受后自动完成关联任务（EMAIL_SENT, by System）并排下一步 |
+| API | `src/api/modules/followup.ts`（新增） | 19 个方法 + 返回类型 |
+| 页面 | `src/views/followup/TodayTasksView.vue`、`OverdueTasksView.vue`、`FollowupRulesView.vue`、`ActivityHistoryView.vue`（新增） | Today：4 张统计卡 + List/Calendar 分段 + today/next7/paused/completed 状态栏 + 关键词搜索 + 任务表（公司/联系人/类型/到期/关联邮件/状态/操作）+ Next 7 days 分组卡 + 月历（周一开头，open/overdue/paused/completed 徽标）；Overdue：FilterPanel（逾期区间 1-3/4-7/8-30/31+、等级、国家、关键词）+ 批量改期/暂停 + 逾期天数列；Rules：计划概览 + 步骤表（内联编辑、Day 0 不可删）+ 停止条件表 + 变更时间线；History：8 个事件药丸（含 AUTO）+ 关键词/规则/日期区间过滤 + CSV 导出 |
+| 组件 | `src/components/followup/TaskDrawer.vue`、`NewTaskDialog.vue`、`CompleteTaskDialog.vue`、`RescheduleDialog.vue`（新增） | 抽屉：状态、停止原因、阻断列表、kv 字段、反向时间线；新建：公司/类型/计划步骤/联系人/到期(今天~+366 天)/备注；完成：4 种 outcome（EMAIL_SENT 需 SMTP 接受任务否则禁用；HANDLED_OUTSIDE/OTHER 需备注）+ 下一步排期勾选；改期：Today/Tomorrow/+3/+7/+14 快捷按钮 |
+| 路由 | `src/router/routes.ts` | T14 的 4 条路由由 ComingSoon 接真实视图 |
+| i18n | `src/i18n/locales/{en,zh-CN}/followup.ts`（新增） | `followup.today.* / overdue.* / rules.* / history.* / task.* / outcome.* / event.*`，en / zh-CN 同 key |
+| 测试 | `tests/unit/followup/followup-t14.spec.ts`（新增，14 用例） | 见测试报告 V-T14-001..014 |
+| 自检脚本 | `scripts/validate-t14.mjs`（新增） | Playwright / Chromium 浏览器自检 42 项 |
+| 截图 | `docs/screenshots/T14_*.png` | 三宽度 × 4 页 + 日历视图 |
+
+**页面要点**
+- 红线全部落实：`Accepted (SMTP) ≠ delivered`（EMAIL_SENT 只在存在 ACCEPTED 发送任务时可选，否则 409）；审批在入队前（复用 T13 发送管道）；恢复任务不解除抑制（resume 重新检查全部阻断项）；无虚构数据（缺失联系人/邮件显示 `—`）。
+- 业务规则与原型一致：#35 下一步锚点 = 首封接受邮件 + delayDays、不早于明天 10:00；#36 改计划不影响已开任务；#37 逾期暂停任务恢复到今天；#38 改期超 14 天需原因 ≥3 字；Day 0 步骤不可删除/移动；delayDays 唯一否则 409；EMAIL 步骤必须挂启用模板；手动 EMAIL 任务不允许（模板在步骤上）；重复开放任务 409；WON/LOST 不排 EMAIL；DNC 全禁；版本冲突 409 提示刷新。
+
+### T14 完成标准
+
+| 完成标准 | 结果 | 证据 |
+|---|---|---|
+| 种子：计划 FR-1..FR-5 挂模板，已完成 Day 0 任务每公司 1 条 | ✅ | 单测 V-T14-001（`['FR-1 D0','FR-2 D3','FR-3 D7','FR-4 D14','FR-5 D30']`，全部 EMAIL + templateId，version 1）；浏览器：Rules 页 5 步、History 8 个事件药丸 |
+| Today 视图 + 统计 + 日历 | ✅ | 单测 V-T14-002/003；浏览器：4 张统计卡、任务行、抽屉、日历 ≥35 格、Calendar 截图 |
+| 完成/暂停/恢复/取消/改期全链路含校验 | ✅ | 单测 V-T14-005..009；浏览器：Complete 对话框 4 种 outcome |
+| EMAIL_SENT 仅限 SMTP 接受任务；接受后自动完成并排下一步 | ✅ | 单测 V-T14-006（无接受任务 → 409）、V-T14-014（发送 → ACCEPTED → 任务 COMPLETED, by System, 下一步已排） |
+| 计划规则编辑：Day 0 保护、唯一性、版本冲突、有任务禁用不删 | ✅ | 单测 V-T14-010..012；浏览器：Day 0 无删除按钮、空输入校验 |
+| 活动历史：事件药丸计数、过滤、导出对话框 | ✅ | 单测 V-T14-013；浏览器：8 药丸、事件列出、导出对话框打开 |
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `npm run typecheck` 0 错误 | ✅ | EXIT=0 |
+| `npm run build` 成功 | ✅ | `✓ built in 36.03s` |
+| `npm run test` 全部通过 | ✅ | 40 文件 / 390 用例（含新增 14 例） |
+| 控制台 0 error、0 Vue warning | ✅ | validate-t14.mjs：1440/1024/390 × 4 页 + zh-CN + 交互轮次 |
+| 三态 Loading / Empty / Error(Retry) | ✅ | fail-all → ErrorState；forceEmpty → EmptyState |
+| en + zh-CN 文案齐备、无裸 key | ✅ | 中文轮次 4 页 0 裸 key |
+| 1440 / 1024 / 390 无页面级横向滚动 | ✅ | 12 项检查（4 页 × 3 宽度） |
+| 交互元素有可访问名称 | ✅ | a11y 检查通过 |
+| 与原型字段 / 按钮 / 状态色 / 业务规则一致 | ✅ | 见「页面要点」 |
+| 新增业务逻辑有单元测试 | ✅ | 14 个 T14 用例 |
+| 文档 | ✅ | 本节 + `VUE-TEST-REPORT.md` T14 章节 |
+
+### 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| `CompleteTaskDialog.vue` 把 `#footer` 插槽包在 `<template v-if>` 内导致 vite 编译错误（Codegen node missing） | 重构为 `el-form v-if` + `#footer` 直接作为 el-dialog 子节点 |
+| `ActivityHistoryView` 使用不存在的 `common.export.title` key（中文出现裸 key） | 改为 `followup.history.export` |
+| `NewTaskDialog` 传给 CompanySelector 不存在的 `lockCompany` prop | 改为 `companyIdLocked` computed |
+| `FollowupRulesView` 缺 `useTable` 导入且 fetcher 需显式返回类型 | 补导入与类型注解 |
+| 假日历选择器选择不到（seg 按钮文本） | 验证脚本改用 `.seg__btn` + `.cal__cell` 计数 |
+| 单测：种子 EMAIL 任务 `contactId` 为 null，恢复必然被阻断（无邮箱） | 改为通过 POST /followups 创建带可联系联系人的 FR-2 任务再测 pause/resume |

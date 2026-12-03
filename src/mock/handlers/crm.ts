@@ -383,14 +383,7 @@ export function registerCrmHandlers(router: MockRouter): void {
     return ok({ records: analysesOf(data, c.id) })
   })
 
-  router.register('GET', /^\/followups$/, (req) => {
-    const data = db()
-    const companyId = clean(req.query.companyId)
-    const rows = visible(
-      data.tasks.filter((t) => (companyId ? t.companyId === Number(companyId) : true))
-    ).map((t) => ({ ...t, state: t.state ?? 'PENDING' }))
-    return ok({ records: rows.sort((a, b) => a.dueAt - b.dueAt), total: rows.length })
-  })
+  // T14: GET /followups moved to followup.ts (full views / filters / stats).
 
   // ---------------------------------------------------------------- contacts (T10: company detail only)
 
