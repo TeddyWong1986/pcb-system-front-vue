@@ -1,6 +1,6 @@
 /**
  * Storage shapes of the mock database (prototype `PCB_MOCK._raw`). These are the mock's internal
- * records, not API VOs â€?handlers map them to the response shapes in src/types.
+ * records, not API VOs - handlers map them to the response shapes in src/types.
  * Later tasks add their collections to `MockData` (and bump MOCK_SCHEMA_VERSION in db.ts).
  */
 import type {
@@ -10,6 +10,7 @@ import type {
   DuplicateCaseStatus,
   DuplicateCaseType,
   DuplicateEvidence,
+  Association,
   EmailVerificationStatus,
   FollowupTaskState,
   ImportBatchStatus,
@@ -126,7 +127,19 @@ export interface MockInboundEmail {
   at: number
   subject?: string | null
   from?: string | null
+  to?: string | null
+  body?: string | null
   contactId?: string | null
+  accountId?: number | null
+  read?: boolean
+  association?: Association
+  matchedBy?: string | null
+  inReplyTo?: string | null
+  messageId?: string | null
+  handledAt?: number | null
+  handledNote?: string | null
+  analysis?: unknown | null
+  rfqId?: number | null
   bouncedAddress?: string | null
 }
 
@@ -229,13 +242,24 @@ export interface MockEmailCampaign {
   id: number
   name: string
   templateId: number | null
+  templateVersion?: number | null
   accountId: number
   status: string
   scheduleAt: number | null
   createdAt: number
   approvedAt: number | null
   approvedBy: string | null
-  targets: { companyId: number; contactId: string | null; jobId: number | null; status: string }[]
+  startedAt?: number | null
+  pausedAt?: number | null
+  completedAt?: number | null
+  targets: {
+    companyId: number
+    contactId: string | null
+    email: string | null
+    status: string
+    jobId: number | null
+    reason?: string | null
+  }[]
 }
 
 export interface MockSync {
@@ -456,7 +480,7 @@ export interface MockContact {
   fullName: string
   jobTitle: string | null
   department: string | null
-  /** null = no business email on record â€?addresses are never guessed. */
+  /** null = no business email on record - addresses are never guessed. */
   email: string | null
   emailStatus: EmailVerificationStatus | null
   phone: string | null
@@ -567,7 +591,7 @@ export interface MockNormalized {
   issues: NormalizeIssue[]
   changes: NormalizeChange[]
   rules: NormalizeRules
-  /** Manual corrections (field â†?value); re-normalization starts from these. */
+  /** Manual corrections (field ï¿½?value); re-normalization starts from these. */
   overrides: Record<string, string>
   manual: { at: number; by: string; note: string; fields: string[] }[]
 }
@@ -641,6 +665,6 @@ export interface DatacenterData {
   norms: Record<string, MockNormalized>
   cases: DupCase[]
   batches: ImportBatch[]
-  /** Pairs remembered as "not a duplicate" â€?they are skipped by later scans. */
+  /** Pairs remembered as "not a duplicate" - they are skipped by later scans. */
   notDup: string[]
 }

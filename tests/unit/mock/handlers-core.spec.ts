@@ -51,7 +51,7 @@ describe('mock core handlers used by the shell (T03)', () => {
     const items = await dashboard.listNotifications()
     // T08: 4 of the 6 demo sources are NOT_CONFIGURED / BLOCKED (prototype /notifications handler).
     expect(items.map((n) => [n.kind, n.count, n.route])).toEqual([
-      ['PENDING_REPLIES', 7, '/email/inbox'],
+      ['PENDING_REPLIES', 11, '/email/inbox'],
       ['SOURCES_UNUSABLE', 4, '/lead-generation/sources'],
       ['OVERDUE_FOLLOWUPS', 11, '/followup/overdue']
     ])
@@ -63,7 +63,7 @@ describe('mock core handlers used by the shell (T03)', () => {
     db.emails.push({ id: 9001, companyId: 1001, direction: 'INBOUND', handled: false, kind: 'AUTO_REPLY', at: Date.now() })
     db.emails.push({ id: 9002, companyId: 1001, direction: 'INBOUND', handled: false, kind: 'BOUNCE', at: Date.now() })
     const items = await dashboard.listNotifications()
-    expect(items.find((n) => n.kind === 'PENDING_REPLIES')?.count).toBe(7)
+    expect(items.find((n) => n.kind === 'PENDING_REPLIES')?.count).toBe(11)
   })
 
   it('empty-data mode returns no companies and only the source notification', async () => {

@@ -118,10 +118,20 @@ export const PAGES: PageDef[] = [
   p('emailTemplates', '/email/templates', 'email', 6, 'T12', {
     component: () => import('@/views/email/EmailTemplatesView.vue')
   }),
-  p('campaigns', '/email/campaigns', 'email', 6, 'T13'),
-  p('sentEmails', '/email/sent', 'email', 6, 'T13'),
-  p('inbox', '/email/inbox', 'email', 6, 'T13'),
-  p('suppression', '/email/suppressions', 'email', 6, 'T13'),
+  p('campaigns', '/email/campaigns', 'email', 6, 'T13', {
+    component: () => import('@/views/email/CampaignsView.vue')
+  }),
+  p('sentEmails', '/email/sent', 'email', 6, 'T13', {
+    component: () => import('@/views/email/SentEmailsView.vue')
+  }),
+  // `?message=` selects a reply: not cached so each selection reloads.
+  p('inbox', '/email/inbox', 'email', 6, 'T13', {
+    keepAlive: false,
+    component: () => import('@/views/email/InboxView.vue')
+  }),
+  p('suppression', '/email/suppressions', 'email', 6, 'T13', {
+    component: () => import('@/views/email/SuppressionListView.vue')
+  }),
 
   p('todayTasks', '/followup/today', 'followup', 7, 'T14'),
   p('overdueTasks', '/followup/overdue', 'followup', 7, 'T14'),

@@ -759,25 +759,81 @@ export interface Campaign {
   id: number
   name: string
   targetLeads: number
-  templateId: number
-  templateName?: string
+  templateId: number | null
+  templateName?: string | null
+  templateVersion?: number | null
+  templateCurrentVersion?: number | null
   accountId: number
-  accountName?: string
+  accountName?: string | null
+  accountEmail?: string | null
   sentCount: number
   replyCount: number
   replyRate: number
   status: CampaignStatus
   scheduledAt?: string | null
   createdAt: string
+  /** T13: per-target roll-up (prototype `campView`). */
+  accepted?: number
+  failed?: number
+  unknown?: number
+  blocked?: number
+  queued?: number
+  paused?: number
+  cancelled?: number
+  replies?: number
+  startedAt?: string | null
+  pausedAt?: string | null
+  completedAt?: string | null
+  approvedAt?: string | null
+  approvedBy?: string | null
+}
+
+/** One campaign target (prototype `cp.targets`). */
+export interface CampaignTarget {
+  companyId: number
+  companyName?: string | null
+  contactId: string | null
+  contactName?: string | null
+  email: string | null
+  status: string
+  jobId: number | null
+  reason?: string | null
+}
+
+/** Campaign detail (prototype `GET /email-campaigns/{id}`). */
+export interface CampaignDetail extends Campaign {
+  targets: CampaignTarget[]
 }
 
 export interface CampaignStats {
   total: number
-  draft: number
-  scheduled: number
-  running: number
-  completed: number
+  DRAFT: number
+  SCHEDULED: number
+  RUNNING: number
+  COMPLETED: number
+  PAUSED: number
+  CANCELLED: number
+}
+
+export interface SendJobStats {
+  total: number
+  queued: number
+  accepted: number
+  failed: number
+  unknown: number
+  blocked: number
   paused: number
+  cancelled: number
+  replied: number
+  bounced: number
+}
+
+export interface InboxStats {
+  all: number
+  unread: number
+  unhandled: number
+  unmatched: number
+  system: number
 }
 
 export interface CampaignRecipient {
@@ -787,6 +843,29 @@ export interface CampaignRecipient {
   email: string
   status: 'PENDING' | 'SENT' | 'SKIPPED_SUPPRESSED' | 'FAILED'
   sentAt?: string | null
+}
+
+/** One row of the campaign pre-send check (prototype `campCheck.rows`). */
+export interface CampaignCheckRow {
+  companyId: number
+  contactId: string | null
+  companyName: string
+  email: string
+  ok: boolean
+  blocks: string[]
+  warnings: string[]
+  subject: string
+  body: string
+}
+
+/** Campaign pre-send check result (prototype `POST /email-campaigns/check`). */
+export interface CampaignCheckResult {
+  rows: CampaignCheckRow[]
+  sendable: number
+  blocked: number
+  /** Number of recipients with at least one warning (prototype `rows.filter(r => r.warnings.length).length`). */
+  warnings: number
+  account: { email: string; limit: number; sentToday: number; daysNeeded: number }
 }
 
 // ---------- Send Job (T12; prototype mock-email.js `E.jobs`) ----------
@@ -817,6 +896,12 @@ export interface SendJob {
   checks: PrecheckResult | null
   idempotencyKey: string | null
   events: SendJobEvent[]
+  /** T13: worker re-check right before SMTP (prototype `j.workerChecks`). */
+  workerChecks?: PrecheckCheck[] | null
+  error?: string | null
+  permanent?: boolean
+  reconcile?: { at: number; result: string; note: string } | null
+  emailId?: number | null
   /** Derived view fields. */
   companyName?: string | null
   contactName?: string | null
@@ -904,22 +989,48 @@ export interface EmailEventItem {
 
 export interface InboxMessage {
   id: number
-  accountId?: number
+  accountId?: number | null
+  accountName?: string | null
   fromName?: string | null
   fromEmail: string
+  to?: string | null
   companyId?: number | null
   companyName?: string | null
-  contactId?: number | null
+  /** Contact ids are strings in the CRM (`CT-00001`). */
+  contactId?: string | null
   contactName?: string | null
   subject: string
   preview: string
   body?: string
   receivedAt: string
+  at: number
   isRead: boolean
   handled: boolean
+  handledAt?: string | null
+  handledNote?: string | null
   kind: InboundKind
   association: Association
   matchedBy?: string | null
+  inReplyTo?: string | null
+  messageId?: string | null
+  hasAnalysis?: boolean
+  rfqId?: number | null
+  suppressed?: boolean
+  suppressedReason?: string | null
+}
+
+/** Rule-based AI analysis of an inbound message (prototype `analyzeText`). */
+export interface InboxAnalysis {
+  model: string
+  summary: string
+  intent: string
+  sentiment: 'Positive' | 'Negative' | 'Neutral'
+  rfqDetected: boolean
+  productRequirements: Record<string, string>
+  unsubscribeIntent: string
+  autoReply: boolean
+  recommendedResponse: string
+  evidence: string[]
 }
 
 export interface InboxDetail {
@@ -927,6 +1038,35 @@ export interface InboxDetail {
   thread: InboxMessage[]
   company?: Company | null
   contact?: Contact | null
+  analysis?: InboxAnalysis | null
+}
+
+/** `GET /emails/{id}` (T13) - flat detail used by the Inbox split view. */
+export interface InboxMailDetail extends InboxMessage {
+  thread: {
+    id: number
+    direction: 'INBOUND' | 'OUTBOUND'
+    kind: InboundKind | null
+    subject: string
+    at: number
+    from: string | null
+    to: string | null
+    smtpStatus: SmtpStatus | null
+    bounced: boolean
+    body: string
+  }[]
+  company: {
+    id: number
+    companyName: string
+    countryCode: string
+    leadStatus: LeadStatus
+    leadGrade: LeadGrade
+    website: string | null
+    archived: boolean
+  } | null
+  contact: { id: string; fullName: string; jobTitle: string | null; email: string | null; emailStatus: EmailVerificationStatus | null } | null
+  analysis: InboxAnalysis | null
+  messageId?: string | null
 }
 
 export interface SuppressionItem {
@@ -938,6 +1078,34 @@ export interface SuppressionItem {
   note?: string | null
   source?: string | null
   addedAt: string
+  removedAt?: string | null
+  removedBy?: string | null
+  /** Contacts currently blocked by this entry (prototype `supContacts`). */
+  contacts?: { id: string; fullName: string; companyId: number }[]
+}
+
+export interface SuppressionStats {
+  total: number
+  UNSUBSCRIBED: number
+  BOUNCED: number
+  INVALID: number
+  MANUAL: number
+  removed: number
+}
+
+/** Create a suppression entry (prototype `POST /suppressions`). */
+export interface SuppressionCreatePayload {
+  type: SuppressionType
+  value: string
+  reason: SuppressionReason
+  note?: string | null
+  emailId?: number | null
+}
+
+/** Remove a suppression entry (prototype `DELETE /suppressions/{id}`). */
+export interface SuppressionRemovePayload {
+  evidence: string
+  consentConfirmed?: boolean
 }
 
 // ---------- Follow-up ----------

@@ -4,12 +4,26 @@
  */
 import { api, type ApiClient } from '@/api/http'
 import type {
+  Campaign,
+  CampaignCheckResult,
+  CampaignDetail,
+  CampaignStats,
   EmailAccountView,
   EmailPreviewResult,
   EmailSendResult,
   EmailSendPayload,
   EmailTemplateView,
-  PrecheckResult
+  InboxAnalysis,
+  InboxMailDetail,
+  InboxMessage,
+  InboxStats,
+  PageResult,
+  PrecheckResult,
+  SendJob,
+  SendJobEvent,
+  SendJobStats,
+  SuppressionItem,
+  SuppressionStats
 } from '@/types'
 
 export interface EmailAccountQuery {
@@ -85,6 +99,37 @@ export interface EmailSyncTask {
   duplicates: number
 }
 
+// ---------- T13: campaigns / sent emails / inbox / suppression ----------
+
+export interface CampaignListPage extends PageResult<Campaign> {
+  stats: CampaignStats
+}
+
+export interface CampaignActionResult extends Campaign {
+  pausedJobs?: number
+  requeued?: number
+  blocked?: number
+  cancelledJobs?: number
+}
+
+export interface SendJobDetail extends SendJob {
+  events: SendJobEvent[]
+  workerChecks: SendJob['workerChecks']
+  email: unknown
+}
+
+export interface SendJobListPage extends PageResult<SendJob> {
+  stats: SendJobStats
+}
+
+export interface InboxListPage extends PageResult<InboxMessage> {
+  stats: InboxStats
+}
+
+export interface SuppressionListPage extends PageResult<SuppressionItem> {
+  stats: SuppressionStats
+}
+
 export interface EmailApi {
   /** Prototype returns the full array (two accounts, no paging). */
   listAccounts(query?: EmailAccountQuery): Promise<EmailAccountView[]>
@@ -119,6 +164,37 @@ export interface EmailApi {
   duplicateTemplate(id: number): Promise<TemplateSaveResult>
   /** API-SPEC has no DELETE /email-templates: used templates 409; templates with send history are disabled instead. */
   deleteTemplate(id: number): Promise<{ deleted: boolean; disabled: boolean }>
+
+  // ---------- T13 ----------
+  listCampaigns(query?: Record<string, unknown>): Promise<CampaignListPage>
+  getCampaign(id: number): Promise<CampaignDetail>
+  createCampaign(payload: Record<string, unknown>): Promise<Campaign>
+  updateCampaign(id: number, payload: Record<string, unknown>): Promise<Campaign>
+  /** candidate endpoint (API-SPEC §11) — pre-flight check of every recipient */
+  checkCampaign(payload: Record<string, unknown>): Promise<CampaignCheckResult>
+  pauseCampaign(id: number): Promise<CampaignActionResult>
+  resumeCampaign(id: number): Promise<CampaignActionResult>
+  cancelCampaign(id: number): Promise<CampaignActionResult>
+
+  listSendJobs(query?: Record<string, unknown>): Promise<SendJobListPage>
+  getSendJob(id: number): Promise<SendJobDetail>
+  cancelSendJob(id: number): Promise<SendJob>
+  reconcileSendJob(id: number, payload: { result: 'SENT' | 'NOT_SENT'; note: string }): Promise<SendJob>
+  retrySendJob(id: number, approved: boolean): Promise<SendJob>
+
+  listInbox(query?: Record<string, unknown>): Promise<InboxListPage>
+  getInboxMail(id: number): Promise<InboxMailDetail>
+  markInboxRead(id: number): Promise<{ id: number; read: boolean }>
+  markInboxHandled(id: number, payload: { handled?: boolean; note?: string }): Promise<InboxMessage>
+  resolveInboxAssociation(
+    id: number,
+    payload: { companyId: number; contactId?: string | null; note: string }
+  ): Promise<InboxMessage>
+  analyzeInboxEmail(payload: { emailId?: number; text?: string }): Promise<InboxAnalysis>
+
+  listSuppressions(query?: Record<string, unknown>): Promise<SuppressionListPage>
+  createSuppression(payload: Record<string, unknown>): Promise<SuppressionItem & { affectedContacts: number }>
+  removeSuppression(id: number, payload: { evidence: string; consentConfirmed?: boolean }): Promise<{ id: number; removed: boolean }>
 }
 
 export function createEmailApi(client: ApiClient): EmailApi {
@@ -142,7 +218,35 @@ export function createEmailApi(client: ApiClient): EmailApi {
     createTemplate: (payload) => client.post<TemplateSaveResult>('/email-templates', payload),
     updateTemplate: (id, payload) => client.put<TemplateSaveResult>(`/email-templates/${id}`, payload),
     duplicateTemplate: (id) => client.post<TemplateSaveResult>(`/email-templates/${id}/duplicate`),
-    deleteTemplate: (id) => client.delete<{ deleted: boolean; disabled: boolean }>(`/email-templates/${id}`)
+    deleteTemplate: (id) => client.delete<{ deleted: boolean; disabled: boolean }>(`/email-templates/${id}`),
+
+    listCampaigns: (query = {}) => client.get<CampaignListPage>('/email-campaigns', query),
+    getCampaign: (id) => client.get<CampaignDetail>(`/email-campaigns/${id}`),
+    createCampaign: (payload) => client.post<Campaign>('/email-campaigns', payload),
+    updateCampaign: (id, payload) => client.put<Campaign>(`/email-campaigns/${id}`, payload),
+    checkCampaign: (payload) => client.post<CampaignCheckResult>('/email-campaigns/check', payload),
+    pauseCampaign: (id) => client.post<CampaignActionResult>(`/email-campaigns/${id}/pause`),
+    resumeCampaign: (id) => client.post<CampaignActionResult>(`/email-campaigns/${id}/resume`),
+    cancelCampaign: (id) => client.post<CampaignActionResult>(`/email-campaigns/${id}/cancel`),
+
+    listSendJobs: (query = {}) => client.get<SendJobListPage>('/email-send-jobs', query),
+    getSendJob: (id) => client.get<SendJobDetail>(`/email-send-jobs/${id}`),
+    cancelSendJob: (id) => client.post<SendJob>(`/email-send-jobs/${id}/cancel`),
+    reconcileSendJob: (id, payload) => client.post<SendJob>(`/email-send-jobs/${id}/reconcile`, payload),
+    retrySendJob: (id, approved) => client.post<SendJob>(`/email-send-jobs/${id}/retry`, { approved }),
+
+    listInbox: (query = {}) => client.get<InboxListPage>('/emails', query),
+    getInboxMail: (id) => client.get<InboxMailDetail>(`/emails/${id}`),
+    markInboxRead: (id) => client.post<{ id: number; read: boolean }>(`/emails/${id}/read`),
+    markInboxHandled: (id, payload) => client.post<InboxMessage>(`/emails/${id}/mark-handled`, payload),
+    resolveInboxAssociation: (id, payload) => client.post<InboxMessage>(`/emails/${id}/resolve-association`, payload),
+    analyzeInboxEmail: (payload) => client.post<InboxAnalysis>('/ai/emails/analyze', payload),
+
+    listSuppressions: (query = {}) => client.get<SuppressionListPage>('/suppressions', query),
+    createSuppression: (payload) =>
+      client.post<SuppressionItem & { affectedContacts: number }>('/suppressions', payload),
+    removeSuppression: (id, payload) =>
+      client.delete<{ id: number; removed: boolean }>(`/suppressions/${id}`, payload)
   }
 }
 
