@@ -1208,6 +1208,7 @@ function launchCampaign(
   })
   cp.targets = targets
   const queued = targets.filter((t) => t.status === 'QUEUED').length
+  if (queued > 0) ensureTicker() // start the simulated sending worker for this campaign
   cp.templateVersion = tp.version
   cp.approvedAt = now
   cp.approvedBy = 'Owner'

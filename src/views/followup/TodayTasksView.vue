@@ -13,10 +13,10 @@
     </header>
 
     <div class="stats">
-      <StatCard :label="t('followup.today.statDue')" :value="stats?.dueToday ?? null" :sub="t('followup.today.statDueSub', { n: stats?.completedToday ?? 0 })" clickable @activate="switchTo('today')" />
-      <StatCard :label="t('followup.today.statOverdue')" :value="stats?.overdue ?? null" :sub="t('followup.today.statOverdueSub')" clickable @activate="goOverdue" />
-      <StatCard :label="t('followup.today.statCompleted')" :value="stats?.completed7 ?? null" :sub="t('followup.today.statCompletedSub')" clickable @activate="switchTo('completed')" />
-      <StatCard :label="t('followup.today.statPaused')" :value="stats?.paused ?? null" :sub="t('followup.today.statPausedSub')" clickable @activate="switchTo('paused')" />
+      <StatCard :label="t('followup.today.statDue')" :value="stats?.dueToday ?? null" :sub="t('followup.today.statDueSub', { n: stats?.completedToday ?? 0 })" clickable @click="switchTo('today')" />
+      <StatCard :label="t('followup.today.statOverdue')" :value="stats?.overdue ?? null" :sub="t('followup.today.statOverdueSub')" clickable @click="goOverdue" />
+      <StatCard :label="t('followup.today.statCompleted')" :value="stats?.completed7 ?? null" :sub="t('followup.today.statCompletedSub')" clickable @click="switchTo('completed')" />
+      <StatCard :label="t('followup.today.statPaused')" :value="stats?.paused ?? null" :sub="t('followup.today.statPausedSub')" clickable @click="switchTo('paused')" />
     </div>
 
     <el-alert type="info" :closable="false" show-icon :title="t('followup.today.info')" class="page__alert" />

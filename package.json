@@ -12,6 +12,8 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:flows": "playwright test tests/e2e/flows.spec.ts",
     "check:no-mock": "node scripts/check-no-mock.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "i18n:check": "node --experimental-strip-types scripts/check-i18n.ts"

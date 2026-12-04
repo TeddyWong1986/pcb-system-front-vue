@@ -129,7 +129,7 @@
  * move or be deleted — disable instead), enabled checkbox, open/completed counters, stop-condition
  * matrix and the plan-change timeline. Version conflicts (another tab saved first) show 409 text.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Plus } from 'lucide-vue-next'
@@ -338,10 +338,6 @@ function applyRules(res: { records: FollowupRule[]; version: number; updatedAt: 
   meta.value = { version: res.version, updatedAt: res.updatedAt, history: res.history }
   void table.reload({ silent: true })
 }
-
-onMounted(() => {
-  void load()
-})
 </script>
 
 <style scoped>

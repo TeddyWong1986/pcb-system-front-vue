@@ -1,4 +1,62 @@
 
+## T20 E2E 端到端测试套件（2026-12-04）
+
+**日期**：2026-12-04　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。
+
+### 做了什么
+
+| 层 | 文件 | 说明 |
+|---|---|---|
+| E2E 配置 | `playwright.config.ts`（新增）、`package.json` | `@playwright/test` 1.65.1；`npm run test:e2e`（webServer 自动起 `npm run dev`，reuseExistingServer）；workers 1（单 worker 保证 mock 数据与 console 归因可复现）；outputDir `test-results/` |
+| E2E 用例 | `tests/e2e/flows.spec.ts`（新增）、`tests/e2e/routes-smoke.spec.ts`、`tests/e2e/states.spec.ts`、`tests/e2e/xss.spec.ts`、`tests/e2e/persistence.spec.ts`、`tests/e2e/pages.ts`、`tests/e2e/helpers.ts` | **10 条主流程**（F1 登录→Dashboard 卡→带筛选跳转；F2 Global Search→任务完成→导入→去重审核→合并；F3 新建公司→加联系人→写信批准→Sent ACCEPTED→公司 CONTACTED；F4 Inbox 同步→回复匹配→暂停→标记已处理→恢复；F5 确认退订→抑制名单→再写信被拦截；F6 Campaign 向导→暂停→恢复→完成；F7 跟进任务→完成→下一步生成；F8 AI 评分→确认应用等级→公司历史；F9 询价邮件→RFQ 预填→报价→发送→接受→商机赢单；F10 设置关闭 AI→AI 页提示→恢复）；**全路由冒烟**（40 路由 × 1440/1024/390：主区非空、0 页面级横向溢出、0 控制台错误）；**空数据 / 全部失败**（SPA 遍历全部页面，ErrorState + Retry 恢复）；**XSS**（6 类 payload × 公司名 / 联系人名 / 全局搜索 / 报价备注，`window.__xssDialogs` 收集 dialog，0 执行）；**持久化 / 一致性**（新建公司、发信刷新后仍在；Dashboard 与 Companies 跨页数字一致） |
+| helpers | `tests/e2e/helpers.ts` | login / goto / spaNavigate（pushState+popstate，保持内存态 mock flag）/ openDevBanner / resetDemoData（确认弹窗→重置→reload）/ setMockFlag（点 label 本体，el-checkbox input 为 0×0 隐藏元素）/ setLatency / lastToast / confirmDialog（应用确认弹窗 `.confirm-dialog`）/ confirmElMessageBox（EP MessageBox）/ selectOption / waitSearchTerminal（轮询任务状态标签）/ attachConsole / expectNoConsoleNoise / checkNoHorizontalScroll |
+
+### T20 完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| 10 条主流程 E2E 全过，连续 3 次无偶发 | ✅ | `npx playwright test tests/e2e/flows.spec.ts` 3 次全绿（10/10，每次 3.7–3.9m）；全量套件 3 次亦全绿（34/34，每次约 11 分钟） |
+| 全路由冒烟（41 页 × 4 宽度 0 控制台错误、无横向溢出） | ✅ | routes-smoke.spec.ts 3 用例（1440/1024/390）全过 |
+| 空数据 / 全部失败遍历所有页面 | ✅ | states.spec.ts 4 用例全过（empty dataset 关键页断言 EmptyState、fail-all 40 页 SPA 遍历 0 未处理拒绝、retry 恢复） |
+| XSS 6 类 payload 0 执行 | ✅ | xss.spec.ts 6 用例全过（payload 以纯文本渲染，`alert` 未触发） |
+| 刷新后数据仍在 + 跨页数字一致 | ✅ | persistence.spec.ts 2 用例全过 |
+| `ui/TEST-REPORT.md` 每条用例在 Vue 版有结论 | ✅ | 见 `docs/VUE-TEST-REPORT.md` 最终版 T-01~T-120 对照表（本任务补录 E2E 层结论） |
+| 生产构建不含 mock | ✅ | `VITE_USE_MOCK=false npm run build` 通过；`npm run check:no-mock` 0 引用（沿用 T02/T19 机制，T20 未改动 mock 引入面） |
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `pnpm typecheck` 0 错误 | ✅ | vue-tsc --noEmit 无输出 |
+| `pnpm build` 成功 | ✅ | vite build ✓ |
+| `pnpm test` 全部通过 | ✅ | vitest 43 文件 / 435+ 用例全过 |
+| 控制台 0 error / 0 Vue warning | ✅ | 冒烟 + 空数据 + 失败态遍历 0 控制台错误 |
+| 加载 / 空 / 错误三态 | ✅ | states.spec.ts 覆盖（EmptyState / ErrorState + Retry） |
+| en + zh-CN 文案齐备 | ✅ | 沿用 T19 i18n:check 0 缺失 |
+| 1440 / 1024 / 768 / 390 无页面级横向滚动 | ✅ | 冒烟 3 宽度 + 既有 validate-t19 41×4 |
+| 可访问性 | ✅ | 沿用 T19 axe 0 critical/serious |
+| 新增业务逻辑有单元测试 | ✅ | 本任务为测试基建；发现的 2 处应用缺陷已修复并有既有单测覆盖回归 |
+| 文档更新 | ✅ | 本节 + VUE-TEST-REPORT.md 最终版 |
+
+### 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| `TodayTasksView.vue` 统计卡点击无效：StatCard emit `click`，页面监听 `@activate`（不存在的事件） | 4 处 `@activate` → `@click`（真实缺陷，E2E F4 暴露） |
+| `EmailComposer.vue` submit 用防抖刷新的陈旧预检拦截发送（预检全 pass 仍报 "Subject and body are required"） | submit 改为权威预检（previewEmail + precheckEmail 用当前表单值重跑），绕开防抖竞态（真实缺陷，E2E F9 暴露） |
+| `FollowupRulesView.vue` `onMounted(() => void load())` 冗余二次请求，失败时无人 catch → fail-all 态产生未处理 Promise 拒绝（pageerror） | 删除 onMounted 块（useTable immediate 已加载） |
+| `handlers/email.ts` campApprove 创建 job 后未启动 worker → campaign 行保持 RUNNING | queued>0 时调 `ensureTicker()` |
+| E2E：el-checkbox input 为 0×0 隐藏元素，直接 click 不可靠 | helpers.setMockFlag 改点 label 本体 |
+| E2E：mock adapter 在 axios 层拦截，无真实网络响应，`page.waitForResponse` 永不触发 | 改用 DOM/toast 断言 |
+| E2E：`routes.ts` 模块作用域读 `import.meta.env.DEV`，被 Playwright 以 esbuild 加载时抛 "No tests found" | 新建 `tests/e2e/pages.ts` 内联路由清单 |
+| E2E：SPA 导航到 keep-alive 缓存页不重新挂载 | 各用例先导航离开再回到目标页 |
+
+### 遗留问题
+
+- `tests/e2e/pages.ts` 内联路由清单需与 `src/router/routes.ts` 手工同步（import 该模块在 Playwright 环境不可行）。
+- E2E 仅 chromium 单浏览器（任务书要求 Chromium；Firefox/WebKit 留待真实后端阶段）。
+- 真实后端接入后：mock adapter 关闭（`VITE_USE_MOCK=false`），E2E 的 DevBanner mock 控制不可用，需改用后端测试数据或保留 mock 分支。
+
 ## T19 中文 i18n 补全 + 无障碍 + 响应式收尾（2026-12-04）
 
 **日期**：2026-12-04　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。

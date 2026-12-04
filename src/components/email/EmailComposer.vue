@@ -422,8 +422,31 @@ async function submit(): Promise<void> {
   if (!form.body.trim()) return void ElMessage.warning(t('email.composer.errBody'))
   if (!form.approved) return void ElMessage.warning(t('email.composer.errApproval'))
   if (form.mode === 'later' && !form.scheduleAt) return void ElMessage.warning(t('email.composer.errSchedule'))
-  await refresh()
-  const blocking = checks.value.filter((c) => c.state === 'block')
+  // Authoritative precheck at submit time: the debounced refresh may be stale or racing
+  // (a pending refresh invalidates this one via refreshSeq), so submit re-checks the exact
+  // current recipient/subject/body instead of trusting possibly outdated check results.
+  let blocking: PrecheckCheck[] = []
+  try {
+    const pv = await emailApi.previewEmail({
+      subject: form.subject,
+      body: form.body,
+      companyId: form.companyId,
+      contactId: form.contactId,
+      accountId: form.accountId
+    })
+    preview.value = pv
+    const pc: PrecheckResult = await emailApi.precheckEmail({
+      accountId: form.accountId,
+      companyId: form.companyId,
+      contactId: form.contactId,
+      subject: pv.subject,
+      body: pv.body,
+      replyToEmailId: options.value.replyToEmailId ?? null
+    })
+    blocking = pc.checks.filter((c) => c.state === 'block')
+  } catch {
+    blocking = [] // precheck unavailable — same semantics as the debounced refresh
+  }
   if (blocking.length) {
     ElMessage.error(t('email.composer.blocked', { list: blocking.map((c) => c.message).join('; ') }))
     return
