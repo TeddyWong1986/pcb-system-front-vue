@@ -68,11 +68,13 @@ export function registerDashboardHandlers(router: MockRouter): void {
     const repCur = inbound.filter((e) => inR(e.at, from)).length
     const repPrev = inbound.filter((e) => inR(e.at, prevFrom, from)).length
 
-    // TBD-18: active opportunities — until T16 adds sales data, fall back to stage 4–6
-    const activeOpportunities = cs.filter((c) => {
-      const s = STAGE_OF[c.leadStatus]
-      return s !== undefined && s >= 4 && s <= 6
-    }).length
+    // T16: count real open opportunities; keep the lead-status fallback when no sales data exists.
+    const activeOpportunities =
+      db.data.sales.opps.filter((o) => o.stage !== 'WON' && o.stage !== 'LOST').length ||
+      cs.filter((c) => {
+        const s = STAGE_OF[c.leadStatus]
+        return s !== undefined && s >= 4 && s <= 6
+      }).length
 
     return ok({
       days,

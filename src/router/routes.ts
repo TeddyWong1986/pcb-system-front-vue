@@ -167,13 +167,27 @@ export const PAGES: PageDef[] = [
     component: () => import('@/views/ai/ReplyAnalysisView.vue')
   }),
 
-  p('opportunities', '/sales/opportunities', 'sales', 9, 'T16'),
-  p('rfq', '/sales/rfq', 'sales', 9, 'T16'),
-  p('quotation', '/sales/quotation', 'sales', 9, 'T16'),
+  // T16: Sales — real views
+  p('opportunities', '/sales/opportunities', 'sales', 9, 'T16', {
+    component: () => import('@/views/sales/OpportunitiesView.vue')
+  }),
+  p('rfq', '/sales/rfq', 'sales', 9, 'T16', {
+    component: () => import('@/views/sales/RfqView.vue')
+  }),
+  p('quotation', '/sales/quotation', 'sales', 9, 'T16', {
+    component: () => import('@/views/sales/QuotationView.vue')
+  }),
 
-  p('sourcePerf', '/analytics/source', 'analytics', 9, 'T17'),
-  p('emailPerf', '/analytics/email', 'analytics', 9, 'T17'),
-  p('conversion', '/analytics/conversion', 'analytics', 9, 'T17'),
+  // T17: Analytics — real views
+  p('sourcePerf', '/analytics/source', 'analytics', 9, 'T17', {
+    component: () => import('@/views/analytics/SourcePerformanceView.vue')
+  }),
+  p('emailPerf', '/analytics/email', 'analytics', 9, 'T17', {
+    component: () => import('@/views/analytics/EmailPerformanceView.vue')
+  }),
+  p('conversion', '/analytics/conversion', 'analytics', 9, 'T17', {
+    component: () => import('@/views/analytics/ConversionView.vue')
+  }),
 
   p('smtpImap', '/settings/mail', 'settings', 9, 'T18'),
   p('aiConfig', '/settings/ai', 'settings', 9, 'T18'),

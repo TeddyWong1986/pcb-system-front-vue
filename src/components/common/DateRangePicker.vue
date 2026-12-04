@@ -41,8 +41,10 @@ const props = withDefaults(
     modelValue: DateRangeValue
     presets?: string[]
     allowCustom?: boolean
+    /** Optional per-preset label override (e.g. `{ 365: '12 months' }` in the prototype). */
+    labels?: Record<string, string>
   }>(),
-  { presets: () => ['7', '30', '90'], allowCustom: true }
+  { presets: () => ['7', '30', '90'], allowCustom: true, labels: undefined }
 )
 const emit = defineEmits<{ 'update:modelValue': [value: DateRangeValue]; change: [value: DateRangeValue] }>()
 
@@ -63,7 +65,7 @@ watch(
 const options = computed(() => {
   const list = props.presets.map((p) => ({
     value: p,
-    label: p === 'all' ? t('common.ui.allTime') : t('common.ui.lastDays', { count: p })
+    label: props.labels?.[p] ?? (p === 'all' ? t('common.ui.allTime') : t('common.ui.lastDays', { count: p }))
   }))
   if (props.allowCustom) list.push({ value: CUSTOM, label: t('common.ui.custom') })
   return list

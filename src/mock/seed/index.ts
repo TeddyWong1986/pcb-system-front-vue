@@ -9,6 +9,7 @@ import { seedCrm } from './crm'
 import { seedDatacenter } from './datacenter'
 import { seedEmail } from './email'
 import { seedFollowup } from './followup'
+import { seedSales } from './sales'
 
 export function seedAll(now: number = Date.now()): MockData {
   const core = seedCore(now)
@@ -44,6 +45,8 @@ export function seedAll(now: number = Date.now()): MockData {
       },
     },
     ai: { drafts: [], runs: [] },
+    // T16: opportunities / RFQs / quotations (prototype `R.sales`) — filled by seedSales below.
+    sales: { opps: [], rfqs: [], quotes: [] },
     seq: {
       company: Math.max(...companies.map((c) => c.id)),
       email: core.emails.length,
@@ -70,7 +73,11 @@ export function seedAll(now: number = Date.now()): MockData {
       SYNC: 0,
       // T15: AI ids (GEN-#### drafts, RUN-##### runs).
       GEN: 0,
-      RUN: 0
+      RUN: 0,
+      // T16: Sales ids (OPP-#### / RFQ-YYYY-#### / QT-YYYY-####).
+      OPP: 0,
+      RFQ: 0,
+      QT: 0
     }
   }
   seedDatacenter(data, now)
@@ -80,5 +87,7 @@ export function seedAll(now: number = Date.now()): MockData {
   seedEmail(data, now)
   // T14: follow-up plan runs last — rules need templates, completed tasks need accepted emails.
   seedFollowup(data, now)
+  // T16: sales records run after CRM — opportunities are derived from lead statuses.
+  seedSales(data, now)
   return data
 }

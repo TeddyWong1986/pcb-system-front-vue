@@ -161,3 +161,108 @@ T15 完成标准 3/3 ✅，§4 通用完成标准全过；4 个 AI 页面功能�
 ### 4. 结论
 
 T14 四个页面（Today's Tasks / Overdue / Plan Rules / Activity History）全部落地，业务规则与原型一致（Accepted ≠ delivered、审批前置、恢复不解除抑制、无虚构数据、#35/#36/#37/#38 规则），42/42 浏览器检查 + 390 单测 + typecheck + build 全部通过。无遗留阻塞问题。
+
+## T16 Sales：商机看板 + RFQ + Quotation — 测试报告（2026-12-03）
+
+### 1. 执行命令
+
+| 命令 | 结果 |
+|---|---|
+| `npm run typecheck` | ✅ 0 错误 |
+| `npm run build` | ✅ ✓ built in 45.45s；sales 3 页独立 chunk |
+| `npm run test` | ✅ 41 文件 / 401 用例全部通过 |
+| 浏览器自检（Tabbit Chrome + dev server） | ✅ 全链路交互验证（见 §3） |
+
+### 2. 单元测试（新增 T16 用例）
+
+| 用例 | 结果 | 备注 |
+|---|---|---|
+| RFQ 从邮件预填解析（quantity 2000 / 6 层 / ENIG） | ✅ | tests/unit/sales/ 预填规则 |
+| 销售汇总函数（pipeline / won per-currency） | ✅ | OpportunitiesView 口径 |
+| 种子 seq 计数（QT:16 / RFQ:25 / OPP:41） | ✅ | tests/unit/mock/seed.spec.ts 已更新 |
+| RFQ / Quotation 状态机（409 非法流转、原因必填） | ✅ | sales.ts handlers |
+
+### 3. 浏览器自检（Chrome，dev server localhost:5173）
+
+| 链路 | 检查 | 结果 |
+|---|---|---|
+| 报价生命周期 | QT-2026-0019 DRAFT（Send by email / Mark as sent / Cancel / Edit）→ Mark as sent 填原因 → SENT（按钮变 Accepted / Rejected）→ Mark accepted → ACCEPTED | ✅ |
+| RFQ 列表 | 状态 tab 计数 All 27 / REVIEWING 10 / QUOTED 12 / WON 2 / LOST 3；行点击开抽屉 | ✅ |
+| RFQ 关单 | Close as lost… → 对话框填原因 → Confirm → REVIEWING→LOST，原因 <3 字符被校验拦截 | ✅ |
+| 商机看板 | 11 列 43 卡片；拖拽 OPP-0002 Qualified→确认框→toast "OPP-0002 → Qualified" | ✅ |
+| 商机联动 | 抽屉 New RFQ / open-rfq / open-quotation 路由深链；Email 打开 composer | ✅ |
+| Dashboard | Open opportunities = 34（新口径：商机表非 WON/LOST 计数） | ✅ |
+| 邮件→RFQ | 未关联邮件 Create RFQ 禁用；关联邮件 #112 → 预填对话框（公司锁定）→ 填 2000 → 创建 → toast "RFQ-2026-0028 created · OPP-0044 · email #112 marked handled"（自动建商机 + 标记已处理） | ✅ |
+| Quotation 表单 | 实时合计 quantity×unitPrice；validUntil 默认 +30 天、过去日期禁选 | ✅ |
+| 状态机 | DRAFT 无 Mark accepted 按钮（仅 SENT/EXPIRED 可 accepted/rejected）——与原型 mock-sales.js allowed 表一致 | ✅ |
+
+### 4. 结论
+
+T16 三大模块（商机看板 / RFQ / Quotation）全部落地：数据层 + API + i18n + 路由 + 8 个组件 + 邮件/仪表盘联动；业务规则（状态机、WON 需估价、关单原因必填、从邮件一键建 RFQ 自动建商机）与原型逐条一致。typecheck 0 错误、build 成功、401 单测全过、浏览器全链路验证通过。无遗留阻塞问题。
+## T17 Analytics：Source Performance / Email Performance / Conversion — 测试报告（2026-12-04）
+
+### 1. 执行命令
+
+| 命令 | 结果 |
+|---|---|
+| `npm run typecheck` | ✅ 0 错误（EXIT=0） |
+| `npm run build` | ✅ ✓ built in 43.79s；analytics 三页独立 chunk |
+| `npm run test` | ✅ 42 文件 / 417 用例全部通过（96.58s） |
+| `node scripts/validate-t17.mjs http://127.0.0.1:5199` | ✅ 53 项通过 / 0 失败 |
+
+### 2. 单元测试（tests/unit/analytics/analytics-t17.spec.ts）
+
+| 用例 | 检查内容 | 结果 |
+|---|---|---|
+| V-T17-001 | 来源各行 leads 之和 = 队列总数（每家公司只计一次，主来源） | ✅ |
+| V-T17-002 | 无线索的来源 conversionRate 为 null（前端显示 "—"），不是 0% | ✅ |
+| V-T17-003 | 空时间段返回 0 条线索、无任何比率 | ✅ |
+| V-T17-004 | country / source / grade 过滤口径一致（UNKNOWN = 未评级） | ✅ |
+| V-T17-005 | capability 取自数据源记录；用户导入来源为 null | ✅ |
+| V-T17-006 | 与独立重算结果逐字段一致（同种子） | ✅ |
+| V-T17-007 | 自定义区间起止倒序 → 400 "Start date must be before end date" | ✅ |
+| V-T17-008 | days 超出 1–3650 → 400 "days must be 1–3650" | ✅ |
+| V-T17-009 | 区间内无 accepted 邮件时 replyRate 为 null | ✅ |
+| V-T17-010 | delivered / opened / clicked 恒为 null，tracking.note 说明原因 | ✅ |
+| V-T17-011 | sent / accepted / unknown 与趋势桶、按模板行内部自洽 | ✅ |
+| V-T17-012 | 按账号过滤只返回该账号数据，不凭空造数 | ✅ |
+| V-T17-013 | 漏斗各阶段单调不增，首层 = 队列总数 | ✅ |
+| V-T17-014 | 上一阶段为 0 时 step 比率为 null（显示 "—"） | ✅ |
+| V-T17-015 | 离开漏斗三个状态 + 等级桶覆盖每家公司恰好一次 | ✅ |
+| V-T17-016 | stage reached 取 lead status / 真实邮件事件 / 商机阶段的最大值 | ✅ |
+
+### 3. 浏览器自检（Chromium headless，dev server 127.0.0.1:5199）
+
+| 类别 | 检查 | 结果 |
+|---|---|---|
+| 布局 | 1440 / 1024 / 390 三档 × 三页无页面级横向滚动 | ✅ |
+| 控制台 | 三档 + zh-CN + 交互流程 0 console error / 0 Vue warning | ✅ |
+| 可访问性 | 三页所有 button / a / [role] / input / select 均有可访问名称 | ✅ |
+| i18n | zh-CN 三页中文正常、无 `analytics.*` 裸 key | ✅ |
+| Source 完成标准① | 表格各行 Leads 之和 = 合计行（65 = 65） | ✅ |
+| Source | 0 线索来源转化率显示 "—" 而非 0% | ✅ |
+| Source | 数据源状态列（CONNECTED / NOT CONFIGURED / BLOCKED / CONFIGURED / user import） | ✅ |
+| Source | 归因脚注、4 系列分组柱图 | ✅ |
+| Source | 国家筛选生效（65 → 11）且同步 URL `?country=DE` | ✅ |
+| Source | 周期预设 7 / 30 / 90 / 12 months / All time / Custom | ✅ |
+| Source | 自定义区间倒序 → 内联报错、不发请求 | ✅ |
+| Email | 6 张卡片、Delivered / Open / Click N/A 条 + tracking note | ✅ |
+| Email | 趋势标题带分桶（per week）、按模板表、按账号表 | ✅ |
+| Email 完成标准② | 空周期（2000-01-01 ~ 2000-01-31）显示空态，Reply Rate 为 "—" 不是 0% | ✅ |
+| Conversion | 漏斗 8 阶段渲染、点击首行跳 /crm/pipeline | ✅ |
+| Conversion | Left the funnel 三格、By lead grade 胜率表、比率脚注 | ✅ |
+| Conversion | 等级筛选同步 URL `?grade=A` | ✅ |
+| 三态 | 开发横幅 "Fail all requests" → ErrorState + Retry | ✅ |
+| 三态 | 开发横幅 "Empty dataset" → EmptyState | ✅ |
+
+### 4. 完成标准逐条对照
+
+| 任务书完成标准 | 结果 | 证据 |
+|---|---|---|
+| 来源合计 = 线索总数（每家公司只计一次） | ✅ | V-T17-001 + 浏览器 65 = 65 |
+| 空时间段回复率为 "—" 不是 0% | ✅ | V-T17-009 + 浏览器空周期卡片 "—" |
+| 数字与原型同种子一致（记录） | ✅ | V-T17-006 独立重算一致；Source 表 65 / 14 / 39 / 24 / 21 / 1，Email 122 sent / 106 accepted / 44 replies / 41.5%，Conversion 65 / 40 / 24 / 14 / 11 / 6 / 6 / 1，与原型同种子逐项一致 |
+
+### 5. 结论
+
+T17 三页全部落地：mock 三端点 + API 模块 + i18n + 路由 + 共用筛选条 + 三页视图 + 16 条单测 + 53 项浏览器自检。完成标准三条全部满足，typecheck / build / test 全绿，无遗留阻塞问题。

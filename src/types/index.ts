@@ -1014,7 +1014,7 @@ export interface InboxMessage {
   inReplyTo?: string | null
   messageId?: string | null
   hasAnalysis?: boolean
-  rfqId?: number | null
+  rfqId?: string | null
   suppressed?: boolean
   suppressedReason?: string | null
 }
@@ -1378,49 +1378,164 @@ export interface ReplyAnalysisResult {
 
 // ---------- Sales ----------
 
-export interface Opportunity {
-  id: number
-  companyId: number
-  companyName: string
-  contactId?: number | null
-  contactName?: string | null
-  name: string
+/** Value grouped per currency — different currencies are never added together (TBD-23). */
+export type CurrencyMap = Record<string, number>
+
+export interface SalesStageStat {
   stage: OpportunityStage
-  estimatedAmount?: number | null
-  currency?: Currency | null
-  expectedCloseDate?: string | null
-  lastActivityAt?: string | null
-  createdAt: string
+  label: string
+  count: number
+  valueByCurrency: CurrencyMap
+  /** Cards without an estimated value (shown as "Not estimated", never 0). */
+  unvalued: number
+}
+
+/** PCB specification of an RFQ; unknown fields stay null. */
+export interface PcbSpec {
+  layers: number | null
+  material: string | null
+  thickness: string | null
+  copper: string | null
+  finish: string | null
+  size: string | null
+  minTrace: string | null
+}
+
+export interface SalesEvent {
+  at: number
+  event: string
+  detail?: string | null
+  by?: string
+}
+
+export interface Opportunity {
+  id: string
+  companyId: number
+  contactId?: string | null
+  name: string
+  /** Estimated value; null = not estimated — shown as "Not estimated", never 0. */
+  value: number | null
+  currency: Currency
+  stage: OpportunityStage
+  stageLabel: string
+  expectedCloseDate: string | null
+  createdAt: number
+  updatedAt: number
+  closedAt: number | null
+  lostReason: string | null
+  version: number
+  companyName: string
+  companyArchived: boolean
+  grade: LeadGrade | null
+  countryCode: string | null
+  leadStatus: LeadStatus | null
+  contactName: string | null
+  lastActivityAt: number | null
+  rfqs: number
+  quotes: number
+}
+
+export interface OpportunityDetail extends Opportunity {
+  history: SalesEvent[]
+  rfqList: RfqDetail[]
+  quoteList: QuotationDetail[]
 }
 
 export interface Rfq {
-  id: number
-  rfqNumber: string
+  id: string
   companyId: number
-  companyName: string
-  contactName?: string | null
-  product: string
-  pcbSpec?: string | null
+  contactId: string | null
+  opportunityId: string | null
+  product: 'PCB' | 'PCBA' | 'PCB + PCBA'
+  spec: PcbSpec
+  specText: string
   quantity: number
-  deliveryDate?: string | null
+  deliveryDate: string | null
   status: RfqStatus
-  receivedAt: string
+  receivedAt: number
+  sourceEmailId: number | null
+  note: string | null
+  companyName: string
+  contactName: string | null
+  opportunityName: string | null
+  /** Quotation ids created for this RFQ. */
+  quotes: string[]
+}
+
+export interface RfqDetail extends Rfq {
+  history: SalesEvent[]
+  quoteList: QuotationDetail[]
+}
+
+/** Rule-based prefill from an inbox email (GET /rfqs/prefill). */
+export interface RfqPrefill {
+  companyId: number
+  companyName: string | null
+  contactId: string | null
+  sourceEmailId: number
+  subject: string
+  /** Id of the RFQ this email already produced, if any (one RFQ per email). */
+  existing: string | null
+  opportunityId: string | null
+  product: 'PCB' | 'PCBA' | 'PCB + PCBA'
+  quantity: number | null
+  spec: { layers: number | null; material: string | null; thickness: string | null; finish: string | null; size: string | null }
+  deliveryText: string | null
+  rfqDetected: boolean
+  note: string
+  extractedBy: string
 }
 
 export interface Quotation {
-  id: number
-  quotationNumber: string
-  rfqNumber?: string | null
+  id: string
+  rfqId: string | null
   companyId: number
-  customerName: string
+  opportunityId: string | null
   product: string
   quantity: number
   unitPrice: number
   currency: Currency
   totalAmount: number
   validUntil: string
+  /** EXPIRED is derived from validUntil at read time (TBD-18). */
   status: QuotationStatus
-  createdAt: string
+  storedStatus: QuotationStatus
+  sentAt: number | null
+  jobId: number | null
+  createdAt: number
+  note: string | null
+  version: number
+  customer: string
+}
+
+export interface QuotationDetail extends Quotation {
+  history: SalesEvent[]
+}
+
+export interface OpportunitiesPage extends PageResult<Opportunity> {
+  stats: SalesStageStat[]
+  stages: { key: OpportunityStage; label: string }[]
+  pipelineByCurrency: CurrencyMap
+  wonByCurrency: CurrencyMap
+  currencies: Currency[]
+}
+
+export interface RfqsPage extends PageResult<Rfq> {
+  stats: Record<string, number>
+  statuses: RfqStatus[]
+}
+
+export interface QuotationsPage extends PageResult<Quotation> {
+  stats: Record<string, number>
+  statuses: QuotationStatus[]
+  openByCurrency: CurrencyMap
+  acceptedByCurrency: CurrencyMap
+  currencies: Currency[]
+}
+
+/** Result of POST /quotations/{id}/status: accepting may suggest marking the opportunity won. */
+export interface QuotationActionResult extends Quotation {
+  suggest: { opportunityId: string; stage: OpportunityStage; value: number; currency: Currency } | null
 }
 
 // ---------- Analytics ----------
@@ -1652,3 +1767,5 @@ export * from './datacenter'
 export * from './crm'
 // AI workspace (T15) shapes live in their own module and are re-exported here.
 export * from './ai'
+// Analytics (T17) shapes live in their own module and are re-exported here.
+export * from './analytics'

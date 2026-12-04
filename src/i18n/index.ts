@@ -10,6 +10,8 @@ import enCrm from './locales/en/crm'
 import enEmail from './locales/en/email'
 import enFollowup from './locales/en/followup'
 import enAi from './locales/en/ai'
+import enSales from './locales/en/sales'
+import enAnalytics from './locales/en/analytics'
 import zhCNCommon from './locales/zh-CN/common'
 import zhCNMenu from './locales/zh-CN/menu'
 import zhCNDashboard from './locales/zh-CN/dashboard'
@@ -19,6 +21,8 @@ import zhCNCrm from './locales/zh-CN/crm'
 import zhCNEmail from './locales/zh-CN/email'
 import zhCNFollowup from './locales/zh-CN/followup'
 import zhCNAi from './locales/zh-CN/ai'
+import zhCNSales from './locales/zh-CN/sales'
+import zhCNAnalytics from './locales/zh-CN/analytics'
 
 export const SUPPORTED_LOCALES = [
   { value: 'en', label: 'English' },
@@ -36,7 +40,7 @@ function storedLocale(): AppLocale {
 }
 
 export const messages = {
-  en: { ...enCommon, ...enMenu, ...enDashboard, ...enLeadgen, ...enDatacenter, ...enCrm, ...enEmail, ...enFollowup, ...enAi },
+  en: { ...enCommon, ...enMenu, ...enDashboard, ...enLeadgen, ...enDatacenter, ...enCrm, ...enEmail, ...enFollowup, ...enAi, ...enSales, ...enAnalytics },
   'zh-CN': {
     ...zhCNCommon,
     ...zhCNMenu,
@@ -46,7 +50,9 @@ export const messages = {
     ...zhCNCrm,
     ...zhCNEmail,
     ...zhCNFollowup,
-    ...zhCNAi
+    ...zhCNAi,
+    ...zhCNSales,
+    ...zhCNAnalytics
   }
 }
 

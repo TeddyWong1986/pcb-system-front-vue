@@ -212,3 +212,98 @@
 | `FollowupRulesView` 缺 `useTable` 导入且 fetcher 需显式返回类型 | 补导入与类型注解 |
 | 假日历选择器选择不到（seg 按钮文本） | 验证脚本改用 `.seg__btn` + `.cal__cell` 计数 |
 | 单测：种子 EMAIL 任务 `contactId` 为 null，恢复必然被阻断（无邮箱） | 改为通过 POST /followups 创建带可联系联系人的 FR-2 任务再测 pause/resume |
+
+## T16 Sales：商机看板 + RFQ + Quotation（2026-12-03）
+
+### 完成内容
+
+- 数据层：src/mock/handlers/sales.ts（opportunities/rfqs/quotations 全 CRUD + 状态机 + createOpportunity/从邮件建 RFQ 自动建商机；quotation 状态流转含 suggest WIN）、src/mock/seed/sales.ts（41 商机 / 25 RFQ / 16 报价种子）、src/types/index.ts sales 命名空间 API + 类型、src/api/modules/sales.ts。
+- i18n：en/zh sales.ts（opportunities/rfq/quotation 全量 key）。
+- 路由：/sales/opportunities、/sales/rfq、/sales/quotations（routes.ts）。
+- 商机：OpportunitiesView.vue 11 列看板（open pipeline / won per-currency 汇总、HTML5 拖拽换阶段 + 确认、深链 ?open=）、OpportunityFormDialog.vue（新建/编辑，value 空即"未估价"）、OpportunityMoveDialog.vue（WON 需 value、LOST/重开需原因、Closing 可同步公司状态）、OpportunityDetailDrawer.vue（kv + RFQ/Quotation 列表 + 时间线 + Email/Edit/Move/New RFQ）。
+- RFQ：RfqView.vue（状态 tab 计数 + 搜索 + 10 列表格 + ?id/fromEmail/opportunityId 深链）、RfqFormDialog.vue（从邮件预填：已有 RFQ 则 409 提示跳转；可同步建商机）、RfqDetailDrawer.vue（规格 7 字段、报价列表、Start review、Close as lost/Cancel 用 el-dialog 填原因）。
+- Quotation：QuotationView.vue（3 张 per-currency 统计卡 + 状态 tab + 9 列表格）、QuotationFormDialog.vue（实时合计、validUntil 默认 +30 天、禁止过去日期）、QuotationDetailDrawer.vue（Send by email 模板 1007 → 发送任务完成自动 Mark sent；DRAFT: Send/Mark sent/Edit；SENT|EXPIRED: Accepted/Rejected；DRAFT|SENT|EXPIRED: Cancel——与原型状态机一致；ACCEPTED 建议 suggest WIN：商机无估价则先补 value 再 moveStage WON）。
+- 联动：InboxMessagePanel.vue Create RFQ → /sales/rfq?fromEmail=（未关联公司的邮件禁用）；dashboard.ts activeOpportunities 改为商机表非 WON/LOST 计数（原为线索 stage 4–6 回退口径）。
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| npm run typecheck 0 错误 | ✅ | EXIT=0 |
+| npm run build 成功 | ✅ | ✓ built in 45.45s（sales 页面独立 chunk） |
+| npm run test 全部通过 | ✅ | 41 文件 / 401 用例（含新增 T16 用例） |
+| 三态 Loading / Empty / Error(Retry) | ✅ | LoadingState / noOpps 空态 / ErrorState 重试 |
+| en + zh-CN 文案齐备、无裸 key | ✅ | 两个 locale sales.ts 全量 key，浏览器中文界面正常 |
+| 与原型字段 / 按钮 / 状态色 / 业务规则一致 | ✅ | 状态机逐条对照 mock-sales.js/pages-sales.js（见测试报告） |
+| 新增业务逻辑有单元测试 | ✅ | RFQ 从邮件预填（2000/6L/ENIG）、销售汇总函数等用例 |
+| 文档 | ✅ | 本节 + VUE-TEST-REPORT.md T16 章节 |
+
+### 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| i18n drawer 段与 form/move 段重复 key（TS1117） | 抽屉段 key 加 drawer 前缀并同步改组件引用 |
+| OpportunityFormDialog.vue 重复 </template> 导致 build 失败 | 删除多余闭合标签 |
+| MockInboundEmail.rfqId 类型为 number，与 RFQ 字符串 id 不符 | 改为 string | null（mock/types.ts + types/index.ts） |
+| dashboard.ts 误把 MockDb 当函数调用 | 改 db.data |
+| RfqDetailDrawer 关单用 window.prompt（原型无此交互） | 改 el-dialog + textarea，原因 ≥3 字符校验 |
+| QuotationDetailDrawer footer 按钮未按状态分组（DRAFT 曾出现 Mark accepted） | 对齐原型 openQuote：按状态 4 组 v-if |
+| 种子测试 seq 断言缺 QT/RFQ/OPP 计数 | 补 QT:16 / RFQ:25 / OPP:41 |
+
+### 遗留问题
+
+无阻塞项。/email/inbox?message=<不存在的 id> 直链会显示 404 错误态（属 T13 范围的正常错误处理，非 T16 缺陷）。
+## T17 Analytics：Source Performance / Email Performance / Conversion（2026-12-04）
+
+### 完成内容
+
+- 数据层：src/mock/handlers/analytics.ts（三个只读端点 `/analytics/source-performance`、`/analytics/email-performance`、`/analytics/conversion`，逐条复刻原型 mock-sales.js:154–197 的 scope / reach / 分桶 / 归因算法），src/mock/handlers/index.ts 在 sales 之后注册。
+- 类型 / API：src/types/analytics.ts（Analytics* 系列类型，src/types/index.ts 末尾 re-export）、src/api/modules/analytics.ts（`analyticsApi.sourcePerformance / emailPerformance / conversion`）。
+- i18n：en / zh-CN analytics.ts（common / source / email / conversion 全量 key），src/i18n/index.ts 注册。
+- 路由：/analytics/source、/analytics/email、/analytics/conversion（routes.ts 三页由 ComingSoon 改为真实视图）。
+- 共用筛选条：src/components/analytics/AnalyticsFilterBar.vue（周期 7 / 30 / 90 / 12 months / All time / Custom + 各页 select + "ⓘ Demo fixtures only"）；DateRangePicker 新增可选 `labels` prop（365 → "12 months"，与原型一致）。
+- Source Performance：By source 表（Source / Data source status 能力标签 / Leads / Qualified Leads / Contacted / Replied / Opportunities / Won / Conversion Rate）+ tfoot 合计 + 归因脚注；Leads 单元格链接 `/crm/companies?source=`；Leads → won by source 分组柱图（4 series）。
+- Email Performance：6 张 StatCard（Sent / Failed / Bounced / Replies / Reply Rate / Unsubscribes）、Delivered / Open / Click 三条 N/A 标签 + tracking note、Trend · per day|week|month（`slice(-36)`）、By template（模板名链接）、By account 两表；账号下拉来自 /email-accounts。
+- Conversion：Sales funnel（FunnelChart，点击前 4 段 → /crm/pipeline，其余 → /sales/opportunities）、Left the funnel 三格（LOST / NURTURE / DO_NOT_CONTACT）、By lead grade 表（GradeTag + fmtRate）。
+- 筛选与 URL 同步：useQuerySync(days / from / to / country / source / grade / accountId)；自定义区间起止倒序由 DateRangePicker 内联报错、不发起请求。
+- 测试：tests/unit/analytics/analytics-t17.spec.ts（V-T17-001..016）；浏览器自检脚本 scripts/validate-t17.mjs（53 项检查）。
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `npm run typecheck` 0 错误 | ✅ | EXIT=0 |
+| `npm run build` 成功 | ✅ | ✓ built in 43.79s（analytics 三页独立 chunk） |
+| `npm run test` 全部通过 | ✅ | 42 文件 / 417 用例全部通过（新增 T17 16 例） |
+| 每数据区 Loading / Empty / Error(Retry) 三态 | ✅ | LoadingState / EmptyState（No leads in this period、No email activity in this period、No leads match these filters）/ ErrorState + Retry；开发横幅"Fail all requests"与"Empty dataset"各验一次 |
+| 页面 0 console error / 0 Vue warning | ✅ | 1440 / 1024 / 390 三档 + zh-CN + 交互流程均 0 |
+| 新文案 en + zh-CN 齐备、无裸 key | ✅ | 两 locale analytics.ts 全量 key；zh-CN 三页中文正常、无 `analytics.*` 裸 key |
+| 1440 / 1024 / 390 无页面级横向滚动 | ✅ | scrollWidth <= clientWidth（三页 × 三档） |
+| 交互元素有可访问名称且可 Tab | ✅ | checkA11y 三页 0 unnamed |
+| 与原型字段 / 按钮 / 校验文案 / 状态色 / 业务规则一致 | ✅ | 表格列、能力标签色、0 线索行显示 "—"、合计行、脚注、N/A 条、趋势分桶、漏斗点击路由逐条对照 pages-analytics.js（差异见下） |
+| 新增业务逻辑有单元测试 | ✅ | 16 例覆盖合计口径、空区间、筛选、能力、分桶、账号、漏斗单调性与 stage reached 规则 |
+| 文档 + commit | ✅ | 本节 + VUE-TEST-REPORT.md T17 章节；`git commit -m "T17: Analytics"` |
+
+### 与原型的有意差异
+
+| 项 | 原型 | 本项目 | 原因 |
+|---|---|---|---|
+| 导出按钮 | routes.js 的 actions 写了 "Export report"，但 pages-analytics.js 三页实际未渲染任何导出控件 | 不加导出按钮 | 以页面实际渲染为准 |
+| 来源标签文案 | mock-sales.js `SRC_LABEL`（Customs / Website / B2B / CSV import） | 复用 `common.enums.sourceType.*`（Customs Data / Company Website / B2B Platforms / CSV / Excel Import） | 全站来源名称统一，避免同一来源两套译名 |
+| 邮件 OUTBOUND 按账号过滤 | 直接读 `e.accountId` | `accountId ?? 1001` 兜底（代码内 DECISION 注释） | front-vue 的 MockOutboundEmail 没有 accountId 字段，照抄会让"选账号"后 sent 变 0；种子发送任务全部归属 1001 |
+| 周期预设 365 | 文案 "12 months" | DateRangePicker 新增 `labels` 支持，显示 "12 months" | 文案对齐 |
+
+### 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| buildStages 对 i=0 也计算 fromTop，漏斗首层显示 "100% overall" | 首层直接 return，fromPrev / fromTop 均为 null |
+| V-T17-006 用 days 相对时间断言与固定 NOW 不一致 | 改用显式 from / to 区间 |
+| computed 返回 `{k:string}\|{k?:undefined}` 不满足 FilterValues（TS2769） | 先建 `const v: FilterValues = {}` 再逐项赋值 |
+| validate-t17.mjs 正则 `/Delivered: N/A/` 语法错误（N/A 未转义） | 改为 `N\/A` |
+| 周期预设 365 显示 "Last 365 days" 与原型 "12 months" 不符 | DateRangePicker 增加 labels prop，AnalyticsFilterBar 传 12 months |
+| 脚本里 grade 下拉选择器 `has-text("A")` 会命中 "All grades" 等 | 改用 `filter({ hasText: /^A$/ })` |
+
+### 遗留问题
+
+无阻塞项。归因口径（TBD-17）、阶段映射（TBD-18）、投递 / 打开 / 点击追踪（TBD-13/14）按原型保持 N/A 与说明文案，属产品待定项，不是实现缺陷。

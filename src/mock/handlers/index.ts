@@ -16,6 +16,8 @@ import { registerAiHandlers } from './ai'
 import { registerFollowupHandlers } from './followup'
 import { registerLeadgenHandlers } from './leadgen'
 import { registerTradeHandlers } from './trade'
+import { registerSalesHandlers } from './sales'
+import { registerAnalyticsHandlers } from './analytics'
 
 export function registerHandlers(router: MockRouter): void {
   // T10: CRM registers first so its full GET /companies (filters, stats, archived switch) replaces
@@ -41,4 +43,8 @@ export function registerHandlers(router: MockRouter): void {
   // T14: Follow-up Center (tasks, plan rules, activity history) — must register after email so
   // the onEmailAccepted hook registration exists and /followups/today|calendar win the routes.
   registerFollowupHandlers(router)
+  // T16: Sales — opportunities / RFQs / quotations (prefill needs the email analyzeText helper).
+  registerSalesHandlers(router)
+  // T17: Analytics — read-only aggregation over companies / emails / opportunities / suppressions.
+  registerAnalyticsHandlers(router)
 }

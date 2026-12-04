@@ -6,6 +6,7 @@
 import type {
   ConnectionTestStatus,
   ContactSource,
+  Currency,
   DuplicateAction,
   DuplicateCaseStatus,
   DuplicateCaseType,
@@ -25,10 +26,13 @@ import type {
   NormalizeIssue,
   NormalizeRules,
   NormalizedFields,
+  OpportunityStage,
   PcbRelevance,
   ProcessingStatus,
+  QuotationStatus,
   RawEvent,
   RawOriginal,
+  RfqStatus,
   RejectionInfo,
   SmtpStatus,
   SourceCapability,
@@ -140,7 +144,7 @@ export interface MockInboundEmail {
   handledAt?: number | null
   handledNote?: string | null
   analysis?: unknown | null
-  rfqId?: number | null
+  rfqId?: string | null
   bouncedAddress?: string | null
 }
 
@@ -498,6 +502,92 @@ export interface LeadgenData {
   imports: MockImportBatch[]
 }
 
+// ---------- Sales (T16; prototype mock-sales.js internal records) ----------
+
+/** PCB specification of an RFQ; unknown fields stay null (prototype `spec`). */
+export interface MockPcbSpec {
+  layers: number | null
+  material: string | null
+  thickness: string | null
+  copper: string | null
+  finish: string | null
+  size: string | null
+  minTrace: string | null
+}
+
+export interface MockSalesEvent {
+  at: number
+  event: string
+  detail?: string | null
+  by?: string
+}
+
+export interface MockOpportunity {
+  /** "OPP-0001". */
+  id: string
+  companyId: number
+  contactId: string | null
+  name: string
+  /** Estimated value; null = not estimated — never shown as 0 (prototype `value`). */
+  value: number | null
+  currency: Currency
+  stage: OpportunityStage
+  expectedCloseDate: string | null
+  createdAt: number
+  updatedAt: number
+  closedAt: number | null
+  lostReason: string | null
+  version: number
+  history: MockSalesEvent[]
+}
+
+export interface MockRfq {
+  /** "RFQ-2026-0001". */
+  id: string
+  companyId: number
+  contactId: string | null
+  /** Set when the RFQ was created from an inbox email (one RFQ per email). */
+  opportunityId: string | null
+  product: 'PCB' | 'PCBA' | 'PCB + PCBA'
+  spec: MockPcbSpec
+  quantity: number
+  deliveryDate: string | null
+  status: RfqStatus
+  receivedAt: number
+  sourceEmailId: number | null
+  note: string | null
+  history: MockSalesEvent[]
+}
+
+export interface MockQuotation {
+  /** "QT-2026-0001". */
+  id: string
+  rfqId: string | null
+  companyId: number
+  opportunityId: string | null
+  product: string
+  quantity: number
+  unitPrice: number
+  currency: Currency
+  totalAmount: number
+  validUntil: string
+  /** Stored status; EXPIRED is derived at read time when validUntil has passed (TBD-18). */
+  status: QuotationStatus
+  sentAt: number | null
+  jobId: number | null
+  createdAt: number
+  note: string | null
+  version: number
+  history: MockSalesEvent[]
+}
+
+/** T16: sales collections (prototype `R.sales`). */
+export interface SalesData {
+  opps: MockOpportunity[]
+  rfqs: MockRfq[]
+  quotes: MockQuotation[]
+}
+
 export interface MockData {
   companies: MockCompany[]
   archived: MockCompany[]
@@ -516,6 +606,8 @@ export interface MockData {
   /** T15: demo settings (prototype `R.settings`) + AI drafts and runs (prototype `R.ai`). */
   settings: MockSettings
   ai: AiData
+  /** T16: opportunities, RFQs, quotations (prototype `R.sales`). */
+  sales: SalesData
   /** Id counters per entity prefix, so new ids continue after a reload (prototype `M._seq`). */
   seq: Record<string, number>
 }
@@ -674,7 +766,7 @@ export interface MockActivity {
   /** "AC-00001". */
   id: string
   companyId: number
-  type: 'CRM' | 'STATUS' | 'GRADE' | 'CONTACT' | 'TRADE' | 'MERGE' | 'AI' | 'EMAIL' | 'FOLLOWUP'
+  type: 'CRM' | 'STATUS' | 'GRADE' | 'CONTACT' | 'TRADE' | 'MERGE' | 'AI' | 'EMAIL' | 'FOLLOWUP' | 'SALES'
   title: string
   detail: string | null
   ref: { kind: string; id: string | number } | null
