@@ -513,6 +513,9 @@ export interface MockData {
   email: EmailData
   /** T14: follow-up plan rules + plan meta (prototype `R.followup`). */
   followup: FollowupData
+  /** T15: demo settings (prototype `R.settings`) + AI drafts and runs (prototype `R.ai`). */
+  settings: MockSettings
+  ai: AiData
   /** Id counters per entity prefix, so new ids continue after a reload (prototype `M._seq`). */
   seq: Record<string, number>
 }
@@ -587,7 +590,8 @@ export interface MockAnalysis {
   createdAt: number
   model: string
   promptVersion: string
-  type: 'COMPANY_ANALYSIS'
+  /** T15: COMPANY_ANALYSIS = full analysis run, LEAD_SCORE = scoring-only run. */
+  type: 'COMPANY_ANALYSIS' | 'LEAD_SCORE'
   result: {
     businessOverview: string
     pcbRelevance: string
@@ -604,6 +608,65 @@ export interface MockAnalysis {
     breakdown: MockAnalysisFactor[]
   }
   confidence: 'High' | 'Medium' | 'Low'
+  /** T15: suggested grade (null = not enough data), the reasoning lines and the run inputs. */
+  suggestedGrade?: 'A' | 'B' | 'C' | 'D' | null
+  reasoning?: string[]
+  inputs?: { description?: string; products?: string; includeTrades?: boolean }
+}
+
+/** T15: per-run AI email draft (prototype `R.ai.drafts`, GEN-####). */
+export interface MockGenDraft {
+  /** "GEN-0001". */
+  id: string
+  companyId: number | null
+  contactId: string | null
+  emailType: string
+  tone: string
+  subject: string
+  body: string
+  chineseExplanation: string
+  personalizationEvidence: { text: string; source: string; ref: string }[]
+  warnings: string[]
+  createdAt: number
+  runId: string
+}
+
+/** T15: AI usage record (prototype `R.ai.runs`, RUN-#####). */
+export interface MockAiRun {
+  /** "RUN-00001". */
+  id: string
+  type: 'COMPANY_ANALYSIS' | 'LEAD_SCORE' | 'EMAIL_GENERATION' | 'REPLY_ANALYSIS'
+  companyId: number | null
+  companyName: string | null
+  at: number
+  model: string
+  promptVersion: string
+  result: string
+  /** Fields shared with the provider for this run (prototype TBD-23 listing). */
+  sharedFields: string[]
+}
+
+/** T15: demo settings (prototype `R.settings` — email.js establishes the base, mock-ai.js adds `ai`). */
+export interface MockSettings {
+  productName: string
+  autoCreateTasks: boolean
+  requireApprovalTemplates: boolean
+  defaultDailyLimit: number
+  workingHours: { start: string; end: string; days: number[]; timezone: string }
+  ai: {
+    provider: string
+    model: string
+    dataSharing: string
+    maxDailyRuns: number
+    temperature: number
+    promptVersion: string
+  }
+}
+
+/** T15: AI workspace collections (prototype `R.ai`). */
+export interface AiData {
+  drafts: MockGenDraft[]
+  runs: MockAiRun[]
 }
 
 /** One entry of the company activity feed (prototype `crm.activities`). */

@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { CORE_COMPANY_COUNT, seedCore } from '@/mock/seed/core'
 import { seedAll } from '@/mock/seed'
 import type { MockInboundEmail, MockOutboundEmail } from '@/mock/types'
@@ -91,7 +91,7 @@ describe('mock/seed/core — prototype parity (T02)', () => {
     // candidates); R is shared with file imports. IMP counts import batches (starts at 0).
     // T10: CT/TR/AI/AC are the CRM counters (contacts, trade records, AI analyses, activities).
     // T12: JOB/TPL/CMP/SUP/SYNC are the email counters (send jobs, templates, campaigns,
-    // suppressions, IMAP syncs).
+    // suppressions, IMAP syncs). T15: GEN/RUN are the AI draft / run counters (start at 0).
     expect(all.seq).toEqual({
       company: 1086,
       email: 169,
@@ -111,7 +111,9 @@ describe('mock/seed/core — prototype parity (T02)', () => {
       TPL: 0,
       CMP: 4,
       SUP: 19,
-      SYNC: 0
+      SYNC: 0,
+      GEN: 0,
+      RUN: 0
     })
   })
 

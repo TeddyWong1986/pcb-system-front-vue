@@ -1,4 +1,73 @@
 
+## T15 AI 工作台：企业分析 / 线索评分 / 邮件生成 / 回复分析（2026-12-03）
+
+**日期**：2026-12-03　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。
+
+### 做了什么
+
+| 层 | 文件 | 说明 |
+|---|---|---|
+| 类型 | `src/types/ai.ts`（新增，经 `src/types/index.ts` 再导出）、`src/types/crm.ts` | `AiMeta`（emailTypes / tones / thresholds / settings 含 runsToday）、`ScoringConfig`、`AiRun`、`GenDraft`、`ApplyGradeResult`；`CompanyAnalysis` 增加 `suggestedGrade` / `reasoning` / `inputs`，`type` 扩为 `COMPANY_ANALYSIS \| LEAD_SCORE` |
+| Mock 数据 | `src/mock/types.ts`、`src/mock/seed/index.ts`、`src/mock/seed/crm.ts`、`src/mock/db.ts` | 新增 `MockSettings`（原型 `R.settings` + `settings.ai` DEMO_FIXTURE）、`MockGenDraft`、`MockAiRun`、`AiData`；`MockAnalysis` 扩展 suggestedGrade / reasoning / inputs；种子写入 settings 并预留 GEN / RUN 计数器；导出评分权重 `W8` / `W_LABEL`；`MOCK_SCHEMA_VERSION` 8→9（isSnapshot 校验 settings + ai 集合） |
+| Mock 处理器 | `src/mock/handlers/ai.ts`（新增）、`src/mock/handlers/index.ts`、`src/mock/handlers/email.ts` | `GET /ai/meta`、`GET /ai/scoring-config`（8 权重 + TBD-16 演示阈值说明）、`POST /ai/companies/{id}/analyze`（每次运行的描述 / 产品编辑不写回档案；includeTrades=false 时采购证据为空）、`POST /ai/companies/{id}/score`、`POST /ai/companies/{id}/apply-grade`（必须 `confirmed:true`；分析超 30 天 409；等级写入企业历史）、`GET /ai/analysis/{id}`、`GET /ai/runs`（每次运行记录共享字段 TBD-23 + 当日限额 200）、`POST /ai/emails/generate`（6 类型 × 3 语气，占位符 / 联系人邮箱状态 / 企业状态警告 + 中文说明 + 个性化证据）、`POST /ai/emails/analyze` 包装层（在 email 处理器之前注册，成功后记录 REPLY_ANALYSIS 运行）；AI 关闭（provider NONE→409）/ 超限（429）统一 guard；email.ts 导出 `analyzeText` 供复用 |
+| API | `src/api/modules/ai.ts`（新增） | `aiApi`：getMeta / analyzeCompany / scoreCompany / getAnalysis / applyGrade / getScoringConfig / listRuns / generateEmail / listDrafts / analyzeReply |
+| 组件 | `src/components/ai/AiToolNav.vue`（新增） | 工作台导航条：4 个工具链接（当前页 aria-current）+ 最近 8 次运行记录（企业可点回档案） |
+| 页面 | `src/views/ai/CompanyAnalysisView.vue`、`LeadScoringView.vue`、`EmailGeneratorView.vue`、`ReplyAnalysisView.vue`（新增） | 企业分析：每次运行的描述 / 产品编辑（带提示）+ 8 字段结果 + 评分/等级建议 + 历史列表（可查看）；线索评分：8 权重模型卡（未知计 0 标注）、明细表、评分理由、确认后应用等级；邮件生成：企业 / 联系人（含可联系性）/ 类型 / 语气 / 背景（2000 字符计数）→ 草稿（主题 / 正文可编辑 + 中文说明 + 个性化证据 + 警告）+ 复制 / 重新生成 / 写信组件打开（占位符确认）；回复分析：收件箱选择（含预览）或粘贴文本 → 意图 / 需求 / RFQ / 退订 / 证据 + 在收件箱打开 / 起草回复（未关联 / 已屏蔽 / 退订自动回复时禁用并提示）/ 创建 RFQ（T16）/ 确认退订（危险确认 → 屏蔽列表） |
+| 路由 | `src/router/routes.ts` | 4 条 AI 路由接真实视图；`replyAnalysis` 不进侧栏（`menu:false`）；4 页均 `keepAlive:false`，`?company=` / `?email=` 每次进入都重新加载（等价原型 onActivated） |
+| i18n | `src/i18n/locales/{en,zh-CN}/ai.ts`（新增）、`src/i18n/index.ts` | 全部文案双语；结果 / 共享字段 / 确认弹窗 / 警告逐条对照原型 |
+| 测试 | `tests/unit/ai/handlers-ai.spec.ts`（新增）、`tests/unit/mock/seed.spec.ts` | 11 个用例覆盖 meta / 运行记录 / 每次运行编辑不写回 / 仅评分 / apply-grade 确认与 30 天拒绝 / scoring-config / 草稿生成与三项校验 / 回复分析 / provider 关闭与每日限额；种子计数器补 GEN / RUN |
+| 自检脚本 | `scripts/validate-t15.mjs`（新增） | Playwright：3 宽度 × 4 页面横向滚动 / 控制台 / 可访问名称，页面级交互（分析、评分+应用等级确认、生成草稿+占位符确认+写信组件、回复分类+退订确认）、zh-CN 裸 key、fail-all 错误态、12 张截图 |
+| 样式 | `src/styles/index.css` | 可过滤下拉输入可收缩（390px 布局）全局规则 |
+
+**页面要点**：每页顶部 = 设置横幅（Provider / Model / 今日运行 N/200 / 设置链接；provider NONE 时警示）、AiToolNav 导航条、页面卡片。每次运行结果下方（sharedFields 行，TBD-23）列出发送给 AI 的字段；每次运行有 `Run RUN-xxxxx · model · prompt · demo fixture, not real model output.` 标识行。建议等级阈值 A≥75 / B≥55 / C≥35、已知权重 <50 不给等级（TBD-16 演示值）。
+
+### T15 完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| 每次运行结果下方列出发送给 AI 的字段 | ✅ | 4 个页面的 "Fields shared with the provider (TBD-23)" 行；单测断言 run.sharedFields |
+| 未确认应用等级被拒；分析超过 30 天被拒 | ✅ | apply-grade 仅以 `confirmed:true` 调用（UI 走确认弹窗）；Mock 对缺确认 409、超 30 天 409（V-T15-005 / V-T15-006） |
+| 从 Company Detail 跳到 `/ai/company-analysis?company=<id>` 两次（不同公司）都能正确切换 | ✅ | Chrome 实测：1001 → 1002 → 1001 三次切换 picked 行均正确（keepAlive:false） |
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `pnpm typecheck` 0 错误 | ✅ | vue-tsc --noEmit EXIT=0 |
+| `pnpm build` 成功 | ✅ | vite build ✓（27.4s，AI 页面独立 chunk） |
+| `pnpm test` 全部通过 | ✅ | vitest 41 文件 / 401 用例全过（guards.spec 并行下偶发超时，单独重跑 7/7 通过，与 T15 无关） |
+| 控制台 0 error / 0 Vue warning | ✅ | validate-t15.mjs：3 宽度 × 4 页面 0/0 |
+| 加载 / 空 / 错误三态 | ✅ | meta / 历史 / 收件箱各区 LoadingState / EmptyState / ErrorState(Retry)；fail-all 实测错误态 + 截图 |
+| en + zh-CN 文案齐备 | ✅ | validate-t15.mjs zh 四页无裸 key；两语言 key 集合一致 |
+| 1440 / 1024 / 390 无页面级横向滚动 | ✅ | validate-t15.mjs 12 项 scroll 检查全过 |
+| 可访问性 | ✅ | 4 页 1440px 全部交互元素有可访问名称；aria-current / aria-label 齐备 |
+| 新增业务逻辑有单元测试 | ✅ | tests/unit/ai/handlers-ai.spec.ts 11 用例（评分 / 等级 / 限额 / 草稿 / 分类） |
+| 文档更新 | ✅ | 本节 + VUE-TEST-REPORT.md T15 节 |
+
+### 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| 核心种子的发件历史桩行（无 subject / body）出现在回复分析选择器，分析报 400 "No email text to analyze" | 视图过滤无 subject/preview 的桩行；处理器对空正文回退到 subject |
+| 可过滤下拉输入固定 min-width 导致 390px 横向滚动（226px 溢出） | 全局 `.el-select__input{min-width:0}` + 网格列 `minmax(0,…)` + `.ai-grid>*{min-width:0}`；复测 4 页 0 溢出 |
+| 阈值行占位符 `{A}/{minKnown}` 与视图传参 `{a}/{min}` 不匹配 | 修正两语言文案占位符 |
+| scoring 命名空间缺 unknown / reasoning / fullAnalysis 键（页面泄漏裸 key） | 两语言补齐 |
+| pwsh 管道写入中文文件导致乱码（鈥?/路?） | 改用 .NET `[System.IO.File]` UTF-8 无 BOM 写入并修复 |
+
+### 有意差异（原因）
+
+- 任务书给出的 `AiWorkspaceLayout.vue` 整页壳未按嵌套路由实现：4 个工具为平级路由（与其他模块一致、面包屑 / 菜单高亮复用），壳的"工具导航 + 最近运行"以共享组件 `AiToolNav.vue` 出现在每页顶部，`replyAnalysis` 仍不进侧栏。
+- `?company=` / `?email=` 用 `keepAlive:false` 替代 `onActivated`：AI 页无列表状态需要保留，直接重载语义更简单且满足同一完成标准。
+- "创建 RFQ" 跳转 `/sales/rfq?fromEmail=`（T16 未实现，显示 ComingSoon），与任务书 T16 接管计划一致。
+
+### 遗留问题
+
+- AI provider / 模型 / 每日上限的设置界面属于 T18（AI Configuration）；当前 provider 为只读展示（DEMO_FIXTURE）。
+- 草稿正文中的 `{{sender_name}}` 由写信组件 / 模板变量渲染，生成器不替换。
+- 阈值为 TBD-16 演示值；共享字段清单为 TBD-23 演示实现。
+
+---
+
 ## T13 Email ②：Campaigns + Sent Emails + Inbox + Suppression List + 发送 Worker（2026-12-03）
 
 **日期**：2026-12-03　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。

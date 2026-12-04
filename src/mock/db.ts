@@ -15,8 +15,8 @@ import type { MockData } from './types'
 import { seedAll } from './seed'
 
 export const MOCK_STORAGE_KEY = 'pcb.mock.v2'
-/** Bump whenever a task changes the seed or the stored shape. T09 added `datacenter` → v3; T10 `crm` → v4; T12 `email` → v5; T13 campaigns / inbox / suppression seed → v7; T14 follow-up plan → v8. */
-export const MOCK_SCHEMA_VERSION = 8
+/** Bump whenever a task changes the seed or the stored shape. T09 added `datacenter` → v3; T10 `crm` → v4; T12 `email` → v5; T13 campaigns / inbox / suppression seed → v7; T14 follow-up plan → v8; T15 `settings` + `ai` collections → v9. */
+export const MOCK_SCHEMA_VERSION = 9
 export const SAVE_THROTTLE_MS = 1500
 
 export type PersistWarning = 'STORAGE_UNAVAILABLE_OR_FULL'
@@ -82,9 +82,11 @@ function isSnapshot(value: unknown, schema: number): value is MockSnapshot {
   // T10: `crm` (contacts, trade records, analyses, activities).
   // T12: `email` (accounts, templates, campaigns, jobs, suppressions, syncs).
   // T14: `followup` (plan rules + plan meta).
+  // T15: `settings` (demo settings incl. ai config) and `ai` (drafts, runs).
   const email = typeof d.email === 'object' && d.email !== null ? (d.email as Record<string, unknown>) : null
   const fu = typeof d.followup === 'object' && d.followup !== null ? (d.followup as Record<string, unknown>) : null
   const fuRules = fu !== null && Array.isArray(fu.rules) ? (fu.rules as Record<string, unknown>[]) : null
+  const ai = typeof d.ai === 'object' && d.ai !== null ? (d.ai as Record<string, unknown>) : null
   return (
     Array.isArray(d.companies) &&
     Array.isArray(d.emails) &&
@@ -106,7 +108,12 @@ function isSnapshot(value: unknown, schema: number): value is MockSnapshot {
     fuRules !== null &&
     fuRules.length > 0 &&
     typeof fu.meta === 'object' &&
-    fu.meta !== null
+    fu.meta !== null &&
+    typeof d.settings === 'object' &&
+    d.settings !== null &&
+    ai !== null &&
+    Array.isArray(ai.drafts) &&
+    Array.isArray(ai.runs)
   )
 }
 

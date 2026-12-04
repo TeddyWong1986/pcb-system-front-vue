@@ -453,7 +453,8 @@ export interface CompanyAnalysis {
   createdAt: number
   model: string
   promptVersion: string
-  type: 'COMPANY_ANALYSIS'
+  /** T15: COMPANY_ANALYSIS = full run, LEAD_SCORE = scoring-only run. */
+  type: 'COMPANY_ANALYSIS' | 'LEAD_SCORE'
   result: {
     businessOverview: string
     pcbRelevance: string
@@ -470,6 +471,16 @@ export interface CompanyAnalysis {
     breakdown: AnalysisFactor[]
   }
   confidence: 'High' | 'Medium' | 'Low'
+  /** T15 workspace additions: suggested grade (null = not enough data), reasoning lines, run inputs. */
+  suggestedGrade?: 'A' | 'B' | 'C' | 'D' | null
+  reasoning?: string[]
+  inputs?: {
+    website?: string | null
+    description?: string
+    products?: string
+    tradeRecords?: number
+    run?: string
+  }
 }
 
 /**

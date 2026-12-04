@@ -36,7 +36,8 @@ const EXPORTERS: [string, string][] = [
 
 const TRADE_PROVIDER = 'Demo customs sample file (CSV) — vendor TBD-14'
 
-const W8: Record<string, number> = {
+/** T15: the 8 scoring factor weights + labels, re-used by the AI workspace handlers. */
+export const W8: Record<string, number> = {
   industryMatch: 20,
   purchasingEvidence: 20,
   purchaseFrequency: 15,
@@ -47,7 +48,7 @@ const W8: Record<string, number> = {
   sourceReliability: 5
 }
 
-const W_LABEL: Record<string, string> = {
+export const W_LABEL: Record<string, string> = {
   industryMatch: 'Industry Match',
   purchasingEvidence: 'Purchasing Evidence',
   purchaseFrequency: 'Purchase Frequency',

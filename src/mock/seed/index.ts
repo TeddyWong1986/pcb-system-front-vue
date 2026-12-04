@@ -27,6 +27,23 @@ export function seedAll(now: number = Date.now()): MockData {
     email: { accounts: [], templates: [], campaigns: [], jobs: [], suppressions: [], syncs: [] },
     // T14: follow-up plan (rules FR-1..FR-5 + meta) — filled by seedFollowup below.
     followup: { rules: [], meta: { version: 0, updatedAt: now, history: [] } },
+    // T15: demo settings (prototype R.settings) + AI runs/drafts start empty (prototype R.ai).
+    settings: {
+      productName: 'PCB / PCBA',
+      autoCreateTasks: true,
+      requireApprovalTemplates: true,
+      defaultDailyLimit: 50,
+      workingHours: { start: '09:00', end: '17:00', days: [1, 2, 3, 4, 5], timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' },
+      ai: {
+        provider: 'DEMO_FIXTURE',
+        model: 'demo-fixture (rule-based)',
+        dataSharing: 'Company profile, linked trade records and the selected email text only. No contact phone numbers.',
+        maxDailyRuns: 200,
+        temperature: 0.2,
+        promptVersion: 'v0-demo',
+      },
+    },
+    ai: { drafts: [], runs: [] },
     seq: {
       company: Math.max(...companies.map((c) => c.id)),
       email: core.emails.length,
@@ -50,7 +67,10 @@ export function seedAll(now: number = Date.now()): MockData {
       TPL: 0,
       CMP: 0,
       SUP: 0,
-      SYNC: 0
+      SYNC: 0,
+      // T15: AI ids (GEN-#### drafts, RUN-##### runs).
+      GEN: 0,
+      RUN: 0
     }
   }
   seedDatacenter(data, now)

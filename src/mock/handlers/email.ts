@@ -749,8 +749,9 @@ function addSuppression(
   return { created: true, id, contacts }
 }
 
-/** Prototype `analyzeText` - rule-based classification (no LLM; AI Configuration stays TBD). */
-function analyzeText(tx: string): {
+/** Prototype `analyzeText` - rule-based classification (no LLM; AI Configuration stays TBD).
+ *  Exported for the T15 AI workspace (reply analysis records a run around the same engine). */
+export function analyzeText(tx: string): {
   model: string
   summary: string
   intent: string

@@ -147,11 +147,25 @@ export const PAGES: PageDef[] = [
     component: () => import('@/views/followup/ActivityHistoryView.vue')
   }),
 
-  p('companyAnalysis', '/ai/company-analysis', 'ai', 8, 'T15'),
-  p('leadScoring', '/ai/lead-scoring', 'ai', 8, 'T15'),
-  p('emailGenerator', '/ai/email-generator', 'ai', 8, 'T15'),
+  // T15: AI workspace — `?company=` / `?email=` selections: not cached so each selection reloads.
+  p('companyAnalysis', '/ai/company-analysis', 'ai', 8, 'T15', {
+    keepAlive: false,
+    component: () => import('@/views/ai/CompanyAnalysisView.vue')
+  }),
+  p('leadScoring', '/ai/lead-scoring', 'ai', 8, 'T15', {
+    keepAlive: false,
+    component: () => import('@/views/ai/LeadScoringView.vue')
+  }),
+  p('emailGenerator', '/ai/email-generator', 'ai', 8, 'T15', {
+    keepAlive: false,
+    component: () => import('@/views/ai/EmailGeneratorView.vue')
+  }),
   // Not in the sidebar: reached from inside the AI workspace (and Inbox).
-  p('replyAnalysis', '/ai/reply-analysis', 'ai', 8, 'T15', { menu: false }),
+  p('replyAnalysis', '/ai/reply-analysis', 'ai', 8, 'T15', {
+    menu: false,
+    keepAlive: false,
+    component: () => import('@/views/ai/ReplyAnalysisView.vue')
+  }),
 
   p('opportunities', '/sales/opportunities', 'sales', 9, 'T16'),
   p('rfq', '/sales/rfq', 'sales', 9, 'T16'),

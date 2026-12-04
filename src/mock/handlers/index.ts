@@ -12,6 +12,7 @@ import { registerDatacenterHandlers } from './datacenter'
 import { registerCoreHandlers } from './core'
 import { registerDashboardHandlers } from './dashboard'
 import { registerEmailHandlers } from './email'
+import { registerAiHandlers } from './ai'
 import { registerFollowupHandlers } from './followup'
 import { registerLeadgenHandlers } from './leadgen'
 import { registerTradeHandlers } from './trade'
@@ -32,6 +33,9 @@ export function registerHandlers(router: MockRouter): void {
   registerTradeHandlers(router)
   // T08: sources, searches, crawl tasks, raw records, imports
   registerLeadgenHandlers(router)
+  // T15: AI workspace — registers BEFORE email so its POST /ai/emails/analyze (which also
+  // records an AI run) shadows the T12 minimal version in email.ts.
+  registerAiHandlers(router)
   // T12: Email Accounts / Email Templates / preview / precheck / send / IMAP sync.
   registerEmailHandlers(router)
   // T14: Follow-up Center (tasks, plan rules, activity history) — must register after email so

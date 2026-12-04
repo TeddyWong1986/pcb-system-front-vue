@@ -191,3 +191,15 @@ textarea {
 .kanban-card:active {
   cursor: grabbing;
 }
+
+
+/* T15: filterable select inputs must shrink inside narrow cards (390px layout). */
+.el-select__wrapper {
+  min-width: 0;
+}
+.el-select__selection {
+  min-width: 0;
+}
+.el-select__input {
+  min-width: 0 !important;
+}

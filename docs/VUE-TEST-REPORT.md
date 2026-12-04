@@ -1,4 +1,53 @@
 
+## T15 AI 工作台：企业分析 / 线索评分 / 邮件生成 / 回复分析 — 测试报告（2026-12-03）
+
+### 1. 执行命令
+
+| 命令 | 结果 |
+|---|---|
+| `npx vue-tsc --noEmit -p tsconfig.json` | ✅ 0 错误 |
+| `npm run build` | ✅ `✓ built in 27.40s`；AI 4 页独立 chunk |
+| `npx vitest run` | ✅ 41 文件 / 401 用例全部通过（`guards.spec.ts` 并行负载下偶发超时，单独重跑 7/7 通过，与 T15 无关） |
+| `node scripts/validate-t15.mjs` | ✅ 47/47 通过（Chromium headless，1440/1024/390 × 4 页 + zh-CN 裸 key + fail-all 三态 + 页面交互；截图 `docs/screenshots/T15_*.png`） |
+
+### 2. 单元测试（`tests/unit/ai/handlers-ai.spec.ts`，11 个）
+
+| 编号 | 用例 | 结果 | 备注 |
+|---|---|---|---|
+| V-T15-001 | `GET /ai/meta` 报告 DEMO_FIXTURE 设置与 A/B/C 阈值 | ✅ | 页面横幅数据源 |
+| V-T15-002 | `POST /ai/companies/{id}/analyze` 评种子企业并记录 RUN- 运行（含 sharedFields） | ✅ | **完成标准 1** |
+| V-T15-003 | 每次运行的 description/products 编辑 + `includeTrades=false` 不写回企业档案（证据为空、不给等级） | ✅ | 原型"本次编辑不写回" |
+| V-T15-004 | `POST /ai/companies/{id}/score` 仅评分（8 因子、knownWeight） | ✅ | |
+| V-T15-005 | apply-grade 仅在 `confirmed:true` 时改等级并写企业历史 | ✅ | **完成标准 2** |
+| V-T15-006 | apply-grade 对超过 30 天的分析返回 409 | ✅ | **完成标准 2** |
+| V-T15-007 | `GET /ai/scoring-config` 返回 8 权重（合计 100）与 TBD-16 说明 | ✅ | |
+| V-T15-008 | `POST /ai/emails/generate` 生成含问候、占位符、警告、中文说明的草稿 | ✅ | |
+| V-T15-009 | 邮件生成校验：类型必选 / 联系人归属 / 背景 ≤2000 字符 | ✅ | |
+| V-T15-010 | `POST /ai/emails/analyze`（AI 包装层）分类文本并记录 REPLY_ANALYSIS 运行 | ✅ | **完成标准 1** |
+| V-T15-011 | provider NONE → 409；当日运行达 maxDailyRuns → 429 | ✅ | "AI 关闭 / 超限 → 明确错误 + 设置链接" |
+
+另有 `tests/unit/mock/seed.spec.ts` 补 GEN / RUN 种子计数器断言（T02 套件内）。
+
+### 3. 浏览器自检（`scripts/validate-t15.mjs`，47 项全过）
+
+| 分组 | 覆盖 |
+|---|---|
+| 三宽度布局 | 1440 / 1024 / 390 × 4 页面：0 页面级横向滚动、0 控制台错误、0 Vue 警告、1440px 全部交互元素有可访问名称 |
+| 企业分析 | 设置横幅（Provider / Runs today）、选企业 → 分析 → Result · AI-xxxxx、8 个结果字段、"仅本次运行"提示、历史区 |
+| 线索评分 | 阈值行（A ≥ 75 · TBD-16）、选企业自动评分 → /100 + 明细表、应用等级确认弹窗 → 确认后成功提示 |
+| 邮件生成 | GEN- 草稿卡、占位符警告、中文说明块、写信组件打开（占位符二次确认） |
+| 回复分析 | 收件箱 / 粘贴双模式、粘贴退订文本 → Explicit 分类 → 确认退订按钮出现 |
+| i18n | zh-CN 四页无裸 i18n key、0 控制台错误 / 警告 |
+| 三态 | fail-all 后错误态 + Retry 出现（截图 T15_failall.png） |
+
+**完成标准 3**（Company Detail → `?company=` 两次不同公司切换）由 Chrome 手工核验：1001 → 1002 → 1001，picked 行与结果每次均正确切换（`keepAlive:false`）。
+
+### 4. 结论
+
+T15 完成标准 3/3 ✅，§4 通用完成标准全过；4 个 AI 页面功能完整、双语齐备、三态与可访问性达标。遗留项见 VUE-PROGRESS.md（T18 设置界面、T16 RFQ 接管、TBD-16/23 演示值）。
+
+---
+
 ## T13 Email ②：Campaigns + Sent Emails + Inbox + Suppression List + 发送 Worker — 测试报告（2026-12-03）
 
 ### 1. 执行命令

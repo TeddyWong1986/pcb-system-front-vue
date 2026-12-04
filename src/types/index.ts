@@ -1650,3 +1650,5 @@ export interface TestConnectionResult {
 export * from './datacenter'
 // CRM (T10) shapes live in their own module and are re-exported here.
 export * from './crm'
+// AI workspace (T15) shapes live in their own module and are re-exported here.
+export * from './ai'
