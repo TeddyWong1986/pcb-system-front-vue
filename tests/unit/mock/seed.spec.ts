@@ -114,6 +114,7 @@ describe('mock/seed/core — prototype parity (T02)', () => {
       SYNC: 0,
       GEN: 0,
       RUN: 0,
+      BK: 9, // T18: backup counter (9 seeded demo backups)
       QT: 16, // T16: quotation counter (16 seeded quotations)
       RFQ: 25, // T16: RFQ counter (25 seeded RFQs)
       OPP: 41 // T16: opportunity counter (41 seeded opportunities)

@@ -18,6 +18,7 @@ import { registerLeadgenHandlers } from './leadgen'
 import { registerTradeHandlers } from './trade'
 import { registerSalesHandlers } from './sales'
 import { registerAnalyticsHandlers } from './analytics'
+import { registerSettingsHandlers } from './settings'
 
 export function registerHandlers(router: MockRouter): void {
   // T10: CRM registers first so its full GET /companies (filters, stats, archived switch) replaces
@@ -47,4 +48,6 @@ export function registerHandlers(router: MockRouter): void {
   registerSalesHandlers(router)
   // T17: Analytics — read-only aggregation over companies / emails / opportunities / suppressions.
   registerAnalyticsHandlers(router)
+  // T18: Settings (SMTP/IMAP uses the T12 account routes), AI configuration, backups, exports.
+  registerSettingsHandlers(router)
 }

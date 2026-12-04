@@ -308,3 +308,70 @@
 ### 遗留问题
 
 无阻塞项。归因口径（TBD-17）、阶段映射（TBD-18）、投递 / 打开 / 点击追踪（TBD-13/14）按原型保持 N/A 与说明文案，属产品待定项，不是实现缺陷。
+
+## T18 Settings：SMTP / IMAP · AI Configuration · API Keys · Follow-up Settings · Backup（2026-12-04）
+
+### 完成内容
+
+- 新增 5 个页面 `src/views/settings/`：`SmtpImapView.vue`、`AiConfigView.vue`、`ApiKeysView.vue`、`FollowupSettingsView.vue`、`BackupView.vue`；共用 `src/components/settings/SettingsNav.vue`（5 段导航，当前项 `aria-current="page"`）。
+- 路由：`src/router/routes.ts` 的 5 条 settings 占位路由挂上真实组件，不再落到 ComingSoonView。
+- Mock 后端新增 `src/mock/handlers/settings.ts`（`registerSettingsHandlers`）：`GET /settings`、`PUT /settings/general`、`PUT /settings/followup`、`PUT /settings/ai`、`POST /settings/ai/test`、`GET/POST /backups`、`GET /exports/{dataset}`；`src/mock/handlers/index.ts` 注册。
+- 数据层：`MockSettings` 扩展 `followupIntervalDays / settingsVersion / settingsHistory / ai.baseUrl / ai.apiKeyHint / ai.maxTokens / ai.lastTest`；`MockData` 增加 `backups`；`MOCK_SCHEMA_VERSION` 10 → 11；新增 `src/mock/seed/settings.ts` 生成 9 条演示备份（第 5 条 FAILED）。
+- 类型与 API：新增 `src/types/settings.ts`（替换原占位 `AiConfig / ApiKeyConfig / FollowupSettings / BackupRecord / BackupSettings / TestConnectionResult`，这些类型此前无人引用）；新增 `src/api/modules/settings.ts`。
+- i18n：新增 `src/i18n/locales/{en,zh-CN}/settings.ts` 并接入 `src/i18n/index.ts`。
+- SMTP / IMAP：账号切换、SMTP/IMAP 分别测试、字段校验（host 格式、端口 1–65535、用户名必填、密码 ≥8 且写只读）、保存后连接字段变更提示重测、脏数据拦截测试按钮、离开路由确认。
+- AI Configuration：5 种 provider、外部 provider 仅 https 且拒绝私网/IP（SSRF）、API Key 写只读（仅存 `••••` + 后 4 位）、Temperature 0–1、Max tokens 128–8192、Daily run limit 1–5000、测试连接、切换到 NONE 需二次确认；侧栏"数据共享范围""Always on"清单与最近变更时间线。
+- API Keys：4 个 provider 分组、许可依据必填、密钥写只读、速率上限 1–600、测试（未配置时按钮禁用并提示先配置）、配置对话框。
+- Follow-up Settings：默认间隔 1–90、新账号日发信上限 1–2000、工作时间 HH:MM + 时区 + 工作日、自动创建下一步开关、两个"人工审批"开关**锁定**（disabled + locked 标记 + 解释文案）、版本冲突 409 提示、通用设置（产品名称）。
+- Backup：模拟备份（运行中不可重复）、历史表（含失败原因）、按数据集 CSV 导出（UTF-8 BOM + 公式转义，绝不导出凭据）、恢复步骤为文字说明而非按钮。
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `pnpm typecheck` 0 错误 | ✅ | EXIT=0 |
+| `pnpm build` 成功 | ✅ | ✓ built in 28.18s |
+| `pnpm test` 全部通过 | ✅ | 43 文件 / 435 用例全部通过（新增 T18 18 例） |
+| 每数据区 Loading / Empty / Error(Retry) 三态 | ✅ | 5 页 LoadingState / ErrorState(Retry)；开发横幅 "Fail all requests" 与 "Empty dataset" 各验一次 |
+| 页面 0 console error / 0 Vue warning | ✅ | 1440 / 1024 / 390 三档 + zh-CN + 交互流程均 0（validate-t18 控制台采集） |
+| 新文案 en + zh-CN 齐备、无裸 key | ✅ | 两 locale settings.ts 全量 key；zh-CN 五页无 `settings.*` 裸 key |
+| 1440 / 1024 / 390 无页面级横向滚动 | ✅ | scrollWidth <= clientWidth（5 页 × 3 档） |
+| 交互元素有可访问名称且可 Tab | ✅ | checkA11y 五页 0 unnamed |
+| 与原型字段 / 按钮 / 校验文案 / 状态色 / 业务规则一致 | ✅ | 逐条对照 pages-settings.js / mock-settings.js（差异见下） |
+| 新增业务逻辑有单元测试 | ✅ | 18 例：审批锁定 422、版本冲突 409、SSRF/https、字段区间、密钥不落库、备份并发 409、导出不含密钥、autoCreateTasks 关闭后不再生成下一步 |
+| 文档 + commit | ✅ | 本节 + VUE-TEST-REPORT.md T18 章节；`git commit -m "T18: Settings"` |
+
+### 任务书 T18 完成标准
+
+| 完成标准 | 结果 | 证据 |
+|---|---|---|
+| 任何响应或导出中 grep 不到测试输入的明文密钥 | ✅ | 单测断言 `JSON.stringify(GET /settings)` 与 `JSON.stringify(data.settings.ai)` 不含测试密钥；浏览器端校验所有 `/api/` 响应体 + 页面 DOM 不含密钥 |
+| API 尝试关闭人工审批返回 422，UI 开关不可点并有解释 | ✅ | `PUT /settings/followup` 传 `requireApprovalTemplates:false` 或 `requireApprovalAI:false` → 422 `Human approval cannot be switched off (PRD §11 / EMAIL-FLOW §3)`；UI 两个复选框 `disabled` + `title=approvalLocked` + 下方解释文案 |
+| 关闭"自动创建下一步"后，任务发送并被接受不再生成下一步 | ✅ | 单测分别以 autoCreateTasks=true/false 走完整发送链路，false 时 `tasks.length` 不变且无 `Next step scheduled` 历史 |
+
+### 与原型的有意差异
+
+| 项 | 原型 | 本项目 | 原因 |
+|---|---|---|---|
+| SMTP/IMAP 账号数据来源 | 原型内联 `R.email.accounts` | 复用 T12 的 `emailApi.listAccounts / updateAccount / testAccount` | 任务书要求"复用 T12 邮件账号 API" |
+| 时间显示 | `new Date(ts).toLocaleString()` | `fmtDateTime`（`YYYY-MM-DD HH:mm`） | 全站时间格式统一 |
+| 备份轮询 | `setTimeout(load, 1200)` 递归 | `usePolling`（页面隐藏自动暂停、组件卸载自动停止） | 复用既有轮询能力，避免泄漏 |
+| 空态文案 | 原型无显式空态 | EmptyState（无账号 / 无备份记录 / 无来源配置） | §4 要求三态齐备 |
+| 离开页面确认 | `confirm()` | `useConfirm()` 统一确认框 | 全站交互一致 |
+
+### 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| `vue-i18n` 编译报错 `Not allowed nest placeholder`（文案含 `{{product_name}}`） | 用字面量大括号转义 `{'{'}{'{'}product_name{'}'}{'}'}` |
+| 5 页刷新时 `LoadingState` 替换整页内容，备份"运行中"状态一闪而过 | 条件改为 `loading && !data`，刷新时保留旧内容 |
+| `Intl.supportedValuesOf` 不在 TS lib 中，typecheck 报错 | 通过 `Intl as unknown as { supportedValuesOf?: ... }` 访问并保留兜底时区列表 |
+| `EmptyState` 误用 `#action` 插槽 | 改用 `action-text` + `@action` |
+| 校验脚本等待 800ms 时备份行尚未渲染（mock 延迟 450ms） | 改为等待 `Running` 行出现（最长 8s）后再断言 |
+| `src/mock/handlers/settings.ts` 未使用的 `toInt` 导入 | 删除 |
+| 浏览器脚本正则断言 SSRF 文案与实际客户端校验文案不一致 | 断言改为 `/not accepted \(SSRF protection\)/i` |
+
+### 遗留问题
+
+- 备份的定时策略、保留周期、异地副本与 RTO/RPO（TBD-19）按原型保持说明文案，属产品待定项。
+- AI 连接测试不真实外呼（TBD-23）、邮件服务器测试为模拟（TBD-20）、批次审批粒度（TBD-09）、收件人时区（TBD-26）同样保留说明文案。

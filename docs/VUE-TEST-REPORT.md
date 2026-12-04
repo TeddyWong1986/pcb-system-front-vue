@@ -267,3 +267,68 @@ T16 三大模块（商机看板 / RFQ / Quotation）全部落地：数据层 + A
 ### 5. 结论
 
 T17 三页全部落地：mock 三端点 + API 模块 + i18n + 路由 + 共用筛选条 + 三页视图 + 16 条单测 + 53 项浏览器自检。完成标准三条全部满足，typecheck / build / test 全绿，无遗留阻塞问题。
+
+## T18 Settings：SMTP / IMAP · AI Configuration · API Keys · Follow-up Settings · Backup — 测试报告（2026-12-04）
+
+### 1. 执行命令
+
+| 命令 | 结果 |
+|---|---|
+| `pnpm typecheck`（`vue-tsc --noEmit`） | EXIT=0 |
+| `pnpm test`（`vitest run`） | 43 文件 / 435 用例全部通过 |
+| `pnpm build`（typecheck + `vite build`） | ✓ built in 28.18s |
+| `node scripts/validate-t18.mjs http://127.0.0.1:5173` | 85 passed, 0 failed |
+
+### 2. 单元测试（tests/unit/settings/settings-t18.spec.ts，18 例）
+
+| 用例 | 覆盖点 | 结果 |
+|---|---|---|
+| V-T18-001 | `GET /settings` 视图形状：version=1、默认间隔 3、两个审批开关为 true、`approvalLocked` 含 `PRD §11`、provider=DEMO_FIXTURE、`apiKeyHint` 为 null；`GET /backups` 9 条演示备份、恰有 1 条 FAILED、`lastSuccessful` 为数字 | ✅ |
+| V-T18-002 | `PUT /settings/followup` 传 `requireApprovalTemplates:false` → 422 | ✅ |
+| V-T18-003 | `PUT /settings/followup` 传 `requireApprovalAI:false` → 422 | ✅ |
+| V-T18-004 | 间隔 0 / 91、日上限 2001、工作时间 `9:00`、结束早于开始、工作日为空、时区 `Mars/Base` → 400 | ✅ |
+| V-T18-005 | 保存成功后 version 2、`changed` 含 default interval 与 auto-create next tasks、history[0].area=Follow-up | ✅ |
+| V-T18-006 | 陈旧 version → 409 | ✅ |
+| V-T18-007 | 产品名称为空 / 超 80 字符 → 400 | ✅ |
+| V-T18-008 | AI Base URL：http、`https://127.0.0.1`、`https://api.internal`、非 URL → 400（SSRF / https） | ✅ |
+| V-T18-009 | AI provider / key / model / Temperature / Max tokens / Daily run limit 校验 → 400 | ✅ |
+| V-T18-010 | 明文密钥不落库：保存 `sk-test-…` 后 `GET /settings` 与 `data.settings.ai` 的 JSON 均不含该密钥，hint 为 `••••cdef` | ✅ |
+| V-T18-011 | provider=NONE 清空 baseUrl，测试返回 NOT_CONFIGURED | ✅ |
+| V-T18-012 | AZURE_OPENAI + 尾部斜杠 URL → baseUrl 归一化，测试返回 CONFIGURED 且含 "not verified" | ✅ |
+| V-T18-013 | `POST /backups` 运行中再发一次 → 409 | ✅ |
+| V-T18-014 | 2.4s 后记录变 COMPLETED、checksum 以 `sha256:` 开头、sizeMb > 0 | ✅ |
+| V-T18-015 | 6 个导出数据集均含 "never exported" 说明，且不含 password / apikey / api_key / credential / secret / token | ✅ |
+| V-T18-016 | 未知数据集（`/exports/passwords`）无路由 | ✅ |
+| V-T18-017 | autoCreateTasks 开启时，任务发送并被 SMTP 接受后生成 `Next step scheduled` 下一步 | ✅ |
+| V-T18-018 | 关闭 autoCreateTasks 时同一链路不生成下一步，`tasks.length` 不变（任务书完成标准第 3 条） | ✅ |
+
+（V-T18-017/018 走完整 `POST /emails/send` → worker 接受链路，UNKNOWN 时通过 `POST /email-send-jobs/{id}/reconcile` 收敛。）
+
+### 3. 浏览器自检（Chromium headless，dev server 127.0.0.1:5173）
+
+`scripts/validate-t18.mjs`，85 项断言全部通过：
+
+| 分组 | 断言 |
+|---|---|
+| 三档宽度 × 5 页 | 1440 / 1024 / 390 均无页面级横向滚动；截图 15 张 |
+| 可访问性 | 5 页所有 button / a[href] / input / select / [role=checkbox] 均有可访问名称 |
+| 设置导航 | 5 个分区链接、当前项唯一 `aria-current="page"` |
+| SMTP / IMAP | 有未保存改动时点 Test 被拒并提示先保存；保存后连接字段变更提示重测 |
+| AI | 私网 `https://127.0.0.1/v1` 被拒；密钥只显示 `••••` 掩码；切换 NONE 弹确认；页面 DOM 与所有 `/api/` 响应体均不含测试密钥 |
+| API Keys | 4 个分组卡片；合规警示；未配置行 Test 禁用并提示先配置；许可依据必填；配置对话框保存后为 CONFIGURED 且密钥不泄露 |
+| Follow-up | 两个审批复选框 `disabled` 且带 title，点击不改变状态；auto-create 关/开往返保存；最近变更时间线更新 |
+| Backup | Simulated 标签、目标、6 条恢复步骤、9 行历史、失败行显示原因；"Back up now" → 运行中按钮禁用 + Running 行 → 轮询翻为 Completed；CSV 下载 `pcb-companies-YYYY-MM-DD.csv` |
+| i18n | zh-CN 5 页无裸 key、中文文案正常渲染 |
+| 三态 | 开发横幅 "Fail all requests" → ErrorState + Retry；"Empty dataset" → EmptyState |
+
+### 4. 完成标准逐条对照
+
+| 任务书完成标准 | 结果 | 证据 |
+|---|---|---|
+| 任何响应或导出中 grep 不到测试输入的明文密钥 | ✅ | V-T18-010 + V-T18-015 + 浏览器端响应体/DOM 扫描 |
+| API 尝试关闭人工审批返回 422，UI 开关不可点并有解释 | ✅ | V-T18-002/003 + 浏览器 disabled/title/说明文案 |
+| 关闭"自动创建下一步"后，发送并被接受不再生成下一步 | ✅ | V-T18-018 |
+
+### 5. 结论
+
+T18 五个设置页全部落地：mock 七组端点 + API 模块 + 类型 + i18n（en / zh-CN）+ 共用设置导航 + 5 个视图 + 18 条单测 + 85 项浏览器自检。任务书三条完成标准全部满足，typecheck / build / test 全绿，无遗留阻塞问题。

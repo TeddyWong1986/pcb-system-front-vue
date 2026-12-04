@@ -65,6 +65,8 @@ export default {
       imapUser: 'IMAP 用户名',
       imapUserHint: '不默认与 SMTP 用户名相同（TBD-20）',
       authType: '认证方式',
+      authApp: '应用专用密码',
+      authPassword: '密码',
       password: '密码',
       passwordEdit: '已设置（{hint}）— 留空则不修改',
       passwordNew: '加密存储，保存后不再显示',

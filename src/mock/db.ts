@@ -15,8 +15,8 @@ import type { MockData } from './types'
 import { seedAll } from './seed'
 
 export const MOCK_STORAGE_KEY = 'pcb.mock.v2'
-/** Bump whenever a task changes the seed or the stored shape. T09 added `datacenter` → v3; T10 `crm` → v4; T12 `email` → v5; T13 campaigns / inbox / suppression seed → v7; T14 follow-up plan → v8; T15 `settings` + `ai` collections → v9; T16 `sales` collections → v10. */
-export const MOCK_SCHEMA_VERSION = 10
+/** Bump whenever a task changes the seed or the stored shape. T09 added `datacenter` → v3; T10 `crm` → v4; T12 `email` → v5; T13 campaigns / inbox / suppression seed → v7; T14 follow-up plan → v8; T15 `settings` + `ai` collections → v9; T16 `sales` collections → v10; T18 settings shape + `backups` → v11. */
+export const MOCK_SCHEMA_VERSION = 11
 export const SAVE_THROTTLE_MS = 1500
 
 export type PersistWarning = 'STORAGE_UNAVAILABLE_OR_FULL'
@@ -119,7 +119,9 @@ function isSnapshot(value: unknown, schema: number): value is MockSnapshot {
     sales !== null &&
     Array.isArray(sales.opps) &&
     Array.isArray(sales.rfqs) &&
-    Array.isArray(sales.quotes)
+    Array.isArray(sales.quotes) &&
+    // T18: simulated backups.
+    Array.isArray(d.backups)
   )
 }
 

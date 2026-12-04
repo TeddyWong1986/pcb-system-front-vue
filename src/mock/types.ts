@@ -606,6 +606,8 @@ export interface MockData {
   /** T15: demo settings (prototype `R.settings`) + AI drafts and runs (prototype `R.ai`). */
   settings: MockSettings
   ai: AiData
+  /** T18: simulated database backups (prototype `R.backups`, TBD-19). */
+  backups: MockBackup[]
   /** T16: opportunities, RFQs, quotations (prototype `R.sales`). */
   sales: SalesData
   /** Id counters per entity prefix, so new ids continue after a reload (prototype `M._seq`). */
@@ -752,7 +754,43 @@ export interface MockSettings {
     maxDailyRuns: number
     temperature: number
     promptVersion: string
+    // ---------- T18: AI configuration fields (prototype mock-settings.js `AIS`) ----------
+    /** null for NONE / DEMO_FIXTURE. */
+    baseUrl: string | null
+    /** Masked last-4 of the stored key; the key itself is never kept. */
+    apiKeyHint: string | null
+    maxTokens: number
+    lastTest: { at: number; status: string; message: string } | null
   }
+  // ---------- T18: follow-up defaults + settings audit (prototype `ST`) ----------
+  followupIntervalDays: number
+  settingsVersion: number
+  settingsHistory: MockSettingsHistory[]
+}
+
+/** T18: one settings audit entry (prototype `ST.settingsHistory`). */
+export interface MockSettingsHistory {
+  at: number
+  area: string
+  detail: string
+  by: string
+  version: number
+}
+
+/** T18: simulated database backup (prototype `R.backups`, TBD-19). */
+export interface MockBackup {
+  /** "BK-0001". */
+  id: string
+  type: 'SCHEDULED' | 'MANUAL'
+  startedAt: number
+  finishedAt: number | null
+  status: 'RUNNING' | 'COMPLETED' | 'FAILED'
+  sizeMb: number | null
+  error: string | null
+  checksum: string | null
+  retentionDays: number
+  by: string
+  note: string
 }
 
 /** T15: AI workspace collections (prototype `R.ai`). */

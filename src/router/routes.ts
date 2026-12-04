@@ -189,11 +189,21 @@ export const PAGES: PageDef[] = [
     component: () => import('@/views/analytics/ConversionView.vue')
   }),
 
-  p('smtpImap', '/settings/mail', 'settings', 9, 'T18'),
-  p('aiConfig', '/settings/ai', 'settings', 9, 'T18'),
-  p('apiKeys', '/settings/api-keys', 'settings', 9, 'T18'),
-  p('followupSettings', '/settings/followup', 'settings', 9, 'T18'),
-  p('backup', '/settings/backup', 'settings', 9, 'T18')
+  p('smtpImap', '/settings/mail', 'settings', 9, 'T18', {
+    component: () => import('@/views/settings/SmtpImapView.vue')
+  }),
+  p('aiConfig', '/settings/ai', 'settings', 9, 'T18', {
+    component: () => import('@/views/settings/AiConfigView.vue')
+  }),
+  p('apiKeys', '/settings/api-keys', 'settings', 9, 'T18', {
+    component: () => import('@/views/settings/ApiKeysView.vue')
+  }),
+  p('followupSettings', '/settings/followup', 'settings', 9, 'T18', {
+    component: () => import('@/views/settings/FollowupSettingsView.vue')
+  }),
+  p('backup', '/settings/backup', 'settings', 9, 'T18', {
+    component: () => import('@/views/settings/BackupView.vue')
+  })
 ]
 
 export const LOGIN_PATH = '/login'

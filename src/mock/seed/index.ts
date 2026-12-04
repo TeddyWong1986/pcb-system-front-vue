@@ -10,6 +10,7 @@ import { seedDatacenter } from './datacenter'
 import { seedEmail } from './email'
 import { seedFollowup } from './followup'
 import { seedSales } from './sales'
+import { seedSettings } from './settings'
 
 export function seedAll(now: number = Date.now()): MockData {
   const core = seedCore(now)
@@ -42,9 +43,20 @@ export function seedAll(now: number = Date.now()): MockData {
         maxDailyRuns: 200,
         temperature: 0.2,
         promptVersion: 'v0-demo',
+        // T18: AI configuration (prototype mock-settings.js `AIS` defaults).
+        baseUrl: null,
+        apiKeyHint: null,
+        maxTokens: 1024,
+        lastTest: null,
       },
+      // T18: follow-up defaults + settings audit (prototype `ST`).
+      followupIntervalDays: 3,
+      settingsVersion: 1,
+      settingsHistory: [],
     },
     ai: { drafts: [], runs: [] },
+    // T18: simulated backups (prototype `R.backups`) — filled by seedSettings below.
+    backups: [],
     // T16: opportunities / RFQs / quotations (prototype `R.sales`) — filled by seedSales below.
     sales: { opps: [], rfqs: [], quotes: [] },
     seq: {
@@ -77,7 +89,9 @@ export function seedAll(now: number = Date.now()): MockData {
       // T16: Sales ids (OPP-#### / RFQ-YYYY-#### / QT-YYYY-####).
       OPP: 0,
       RFQ: 0,
-      QT: 0
+      QT: 0,
+      // T18: backup ids (BK-####).
+      BK: 0
     }
   }
   seedDatacenter(data, now)
@@ -89,5 +103,7 @@ export function seedAll(now: number = Date.now()): MockData {
   seedFollowup(data, now)
   // T16: sales records run after CRM — opportunities are derived from lead statuses.
   seedSales(data, now)
+  // T18: simulated backup history (prototype `R.backups`).
+  seedSettings(data, now)
   return data
 }

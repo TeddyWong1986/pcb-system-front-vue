@@ -1,0 +1,131 @@
+/*
+ * T18 shared page chrome for the five Settings pages.
+ * Imported with `<style scoped src="./settings-shared.css">` so every rule stays scoped to the
+ * importing component; only page-specific rules live in each view.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px 28px;
+  min-width: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.card {
+  background: var(--pcb-card-bg);
+  border: 1px solid var(--pcb-border);
+  border-radius: var(--pcb-radius);
+  overflow: hidden;
+}
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 16px 20px 0;
+}
+.card-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.card-body {
+  padding: 12px 20px 20px;
+}
+.form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.form__grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.form__num {
+  width: 100%;
+}
+.form__section {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  color: var(--pcb-text-secondary);
+}
+.form__hint,
+.form__note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--pcb-text-secondary);
+}
+.form__error {
+  margin: 8px 0 0;
+  color: var(--pcb-danger);
+  font-size: 13px;
+}
+.form__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.dirty {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pcb-warning, #b45309);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.small {
+  font-size: 12.5px;
+}
+.muted {
+  color: var(--pcb-text-muted);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--pcb-border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  font-size: 13px;
+  color: var(--pcb-text-secondary);
+  text-decoration: none;
+}
+.btn:hover {
+  border-color: var(--pcb-primary);
+  color: var(--pcb-primary);
+}
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .page {
+    padding: 16px 12px 24px;
+  }
+  .form__grid,
+  .form__grid--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card-head,
+  .card-body {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}

@@ -1703,63 +1703,9 @@ export interface NotificationItem {
   tone: 'warning' | 'danger' | 'info'
 }
 
-// ---------- Settings ----------
-
-export interface AiConfig {
-  provider: string
-  apiBaseUrl: string
-  apiKeyMasked: string
-  apiKeyConfigured: boolean
-  model: string
-  temperature: number
-  maxTokens: number
-}
-
-export interface ApiKeyConfig {
-  id: number
-  provider: string
-  providerLabel: string
-  name: string
-  keyMasked: string
-  keyConfigured: boolean
-  status: SourceCapability
-  lastTestedAt?: string | null
-  notes?: string | null
-}
-
-export interface FollowupSettings {
-  defaultIntervalDays: number
-  dailyEmailLimit: number
-  workHoursStart: string
-  workHoursEnd: string
-  timezone: string
-  autoCreateTasks: boolean
-  /** PRD §11: human approval of every email is mandatory — locked to true, the API rejects false. */
-  requireApprovalTemplates: true
-  requireApprovalAI: true
-}
-
-export interface BackupRecord {
-  id: number
-  type: 'DATABASE' | 'FILES' | 'CONFIG'
-  sizeLabel: string
-  status: 'SUCCESS' | 'FAILED' | 'RUNNING'
-  startedAt: string
-  finishedAt?: string | null
-  location: string
-}
-
-export interface BackupSettings {
-  autoBackup: boolean
-  frequency: 'DAILY' | 'WEEKLY'
-  retentionDays: number
-}
-
-export interface TestConnectionResult {
-  success: boolean
-  message: string
-  latencyMs?: number
-}
+// ---------- Settings (T18) ----------
+// Settings wire shapes live in their own module and are re-exported here.
+export * from './settings'
 
 // Data Center (T09) shapes live in their own module and are re-exported here.
 export * from './datacenter'

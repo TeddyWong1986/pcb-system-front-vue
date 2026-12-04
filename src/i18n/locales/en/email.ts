@@ -67,6 +67,8 @@ export default {
       imapUser: 'IMAP user',
       imapUserHint: 'Not assumed equal to the SMTP user (TBD-20)',
       authType: 'Authentication',
+      authApp: 'App password',
+      authPassword: 'Password',
       password: 'Password',
       passwordEdit: 'Set ({hint}) — leave blank to keep',
       passwordNew: 'Stored encrypted, never shown again',
