@@ -37,7 +37,7 @@
           {{ t('email.inbox.markHandled') }}
         </el-button>
         <el-button v-else size="small" @click="reopen">{{ t('email.inbox.reopen') }}</el-button>
-        <el-button size="small" :disabled="!detail.company" :title="detail.company ? '' : t('email.inbox.linkFirst')" @click="router.push('/sales/rfq')">
+        <el-button size="small" :disabled="!detail.company" :title="detail.company ? '' : t('email.inbox.linkFirst')" @click="router.push({ path: '/sales/rfq', query: { fromEmail: String(detail.id) } })">
           {{ t('email.inbox.createRfq') }}
         </el-button>
         <el-button size="small" @click="openUnsub">{{ t('email.inbox.unsubscribe') }}</el-button>
