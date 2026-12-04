@@ -253,6 +253,7 @@
 ### 遗留问题
 
 无阻塞项。/email/inbox?message=<不存在的 id> 直链会显示 404 错误态（属 T13 范围的正常错误处理，非 T16 缺陷）。
+
 ## T17 Analytics：Source Performance / Email Performance / Conversion（2026-12-04）
 
 ### 完成内容
