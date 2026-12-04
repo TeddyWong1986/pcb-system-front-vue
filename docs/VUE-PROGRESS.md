@@ -370,6 +370,9 @@
 | 校验脚本等待 800ms 时备份行尚未渲染（mock 延迟 450ms） | 改为等待 `Running` 行出现（最长 8s）后再断言 |
 | `src/mock/handlers/settings.ts` 未使用的 `toInt` 导入 | 删除 |
 | 浏览器脚本正则断言 SSRF 文案与实际客户端校验文案不一致 | 断言改为 `/not accepted \(SSRF protection\)/i` |
+| 认证方式下拉使用 `email.accountForm.authApp` / `authPassword` 两个未定义 key，页面显示裸 key | 两语言包补齐 `authApp` / `authPassword`（应用专用密码 / 密码） |
+| 裸 key 检查正则只覆盖 `settings|common|el|undefined` 命名空间，漏掉 `email.*` | 正则扩展到全部业务命名空间 |
+| `SmtpImapView.vue` 505 行、`FollowupSettingsView.vue` 453 行、`AiConfigView.vue` 403 行，超出 §1 单文件 ≤400 行 | 抽出共享样式 `settings-shared.css` 与 `smtp-rules.ts`（表单类型 + 校验规则），现分别为 364 / 341 / 310 行 |
 
 ### 遗留问题
 
