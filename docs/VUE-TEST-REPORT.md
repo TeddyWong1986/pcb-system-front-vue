@@ -332,3 +332,53 @@ T17 三页全部落地：mock 三端点 + API 模块 + i18n + 路由 + 共用筛
 ### 5. 结论
 
 T18 五个设置页全部落地：mock 七组端点 + API 模块 + 类型 + i18n（en / zh-CN）+ 共用设置导航 + 5 个视图 + 18 条单测 + 85 项浏览器自检。任务书三条完成标准全部满足，typecheck / build / test 全绿，无遗留阻塞问题。
+
+## T19 中文 i18n 补全 + 无障碍 + 响应式收尾 — 测试报告（2026-12-04）
+
+### 1. 执行命令
+
+| 命令 | 结果 |
+|---|---|
+| `npm run i18n:check` | ✅ `i18n check: 0 missing keys, 0 extra keys, 0 bare English text items. Scanned 150 .vue templates and 12 locale modules per language.` |
+| `npx vue-tsc --noEmit -p tsconfig.json` | ✅ 0 错误 |
+| `npm run build` | ✅ `✓ built in 34.06s` |
+| `npm test` | ✅ 43 文件 / 435 用例全部通过（T19 更新 4 处图表 aria-label 断言后全绿） |
+| `node scripts/probe-axe.mjs` | ✅ 41 页 axe 扫描 0 违规节点（修复前 269 节点） |
+| `node scripts/validate-t19.mjs` | ✅ 251 项通过 / 0 失败 |
+| `npm run check:no-mock` / `npm run check:bundle` | ✅ 223 文件无 mock；echarts chunk 仅注册 series |
+
+### 2. 浏览器自检（`scripts/validate-t19.mjs`，Chromium headless，dev server 127.0.0.1:5199）
+
+| 分组 | 断言 | 结果 |
+|---|---|---|
+| 响应式 | 41 页 × 4 宽度（1440 / 1024 / 768 / 390）页面级横向滚动检查 | ✅ 全部通过（修复前 opportunities 390px scrollWidth 2637） |
+| 控制台 | zh-CN 41 页 console error | ✅ 0 error |
+| 中文截图 | 41 页 `docs/screenshots/zh/<page>.png` + 每页含中文文案检查 | ✅ 41/41 |
+| 可访问性 | 每页 axe-core 扫描 critical / serious | ✅ 41 页全部 `axe 0 critical/serious`（仅余 minor/none 级提示） |
+
+### 3. 修复过程关键数据
+
+| 阶段 | axe 违规节点 | 主要规则 |
+|---|---|---|
+| 首轮 | 269 | color-contrast 118、label-content-name-mismatch 106、label 20、ARIA 6、link-in-text-block 5 |
+| token / EP 覆写后 | 69 | mismatch 47（空白文本节点 + 文案格式）、color-contrast 13 |
+| 文案格式 + 空白节点后 | 28 | StatCard hint 双写、BarList / Funnel / ActivityFeed 分隔符 |
+| 分隔符乱码（U+FFB7→U+00B7）+ CampaignsView 去重后 | 12 | danger small 按钮、plain primary、link、kanban ARIA |
+| 最终 | **0** | — |
+
+### 4. 完成标准逐条对照
+
+| 任务书完成标准 | 结果 | 证据 |
+|---|---|---|
+| `npm run i18n:check` 输出 0 缺失 / 0 多余 / 0 裸文本 | ✅ | 见上表 |
+| zh-CN 术语统一（Lead→线索、Opportunity→商机、RFQ→询价单、Quotation→报价单、Suppression List→抑制名单、Follow-up→跟进） | ✅ | 全站无英文术语残留；41 页中文截图 |
+| Element Plus 中文 locale 联动、日期格式按语言 | ✅ | `App.vue` el-config-provider 联动；`fmtLongDate` locale 化 |
+| 图标按钮 / 表单控件关联名称、焦点可见、对话框焦点管理 | ✅ | axe 0 critical/serious；`:focus-visible` 既有；el-dialog 原生焦点管理 |
+| 颜色对比 ≥4.5:1（标签文字） | ✅ | axe color-contrast 41 页 0 违规 |
+| 41 页 1440/1024/768/390 无页面级横向滚动 | ✅ | validate-t19.mjs 41×4 全过 |
+| 中文模式 41 张截图 | ✅ | `docs/screenshots/zh/` 41 张 |
+| axe-core 每页 0 critical / 0 serious | ✅ | probe + validate 双脚本 0 节点 |
+
+### 5. 结论
+
+T19 收尾完成：i18n 检查脚本（`npm run i18n:check`）落地并全绿；zh-CN 补齐缺失 key、模板裸英文清零；Element Plus locale 与日期格式按语言联动；无障碍从 269 个 axe 违规修复到 0（对比度 token 化、accessible name 与可见文本逐 token 一致、ARIA 角色修正、表格容器可聚焦）；41 页 × 4 宽度无页面级横向滚动；41 张中文截图存档。typecheck / build / test（435 用例）全绿，无遗留阻塞问题。

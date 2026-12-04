@@ -217,19 +217,19 @@ onMounted(() => {
 }
 .qt__tab--on {
   background: var(--pcb-primary-50);
-  border-color: var(--pcb-primary);
-  color: var(--pcb-primary);
+  border-color: var(--pcb-primary-600);
+  color: var(--pcb-primary-600);
   font-weight: 600;
 }
 .qt__count {
   margin-left: 4px;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 .qt__mono {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--pcb-primary);
+  color: var(--pcb-primary-600);
   cursor: pointer;
   font-family: ui-monospace, monospace;
   font-size: 12.5px;

@@ -1,33 +1,33 @@
 <template>
   <ul class="cl" role="listbox" :aria-label="t('datacenter.dup.listLabel')">
-    <li v-for="c in items" :key="c.id">
-      <button
-        type="button"
-        class="cl__item"
-        :class="{ 'cl__item--on': c.id === selectedId }"
-        role="option"
-        :aria-selected="c.id === selectedId"
-        @click="emit('select', c.id)"
-      >
-        <span class="cl__head">
-          <b class="cl__id">{{ c.id }}</b>
-          <StatusTag :value="c.type" :options="CASE_TYPE_SHORT_OPTIONS" />
-          <span class="cl__sp" />
-          <StatusTag
-            v-if="c.status === 'OPEN'"
-            :value="c.confidence"
-            :label="c.confidence"
-            :tone="c.confidence === 'High' ? 'danger' : c.confidence === 'Medium' ? 'warning' : 'neutral'"
-          />
-          <StatusTag v-else :value="c.decision?.action ?? c.status" :options="DECISION_OPTIONS" />
-        </span>
+    <li
+      v-for="c in items"
+      :key="c.id"
+      class="cl__item"
+      :class="{ 'cl__item--on': c.id === selectedId }"
+      role="option"
+      :aria-selected="c.id === selectedId"
+      tabindex="0"
+      @click="emit('select', c.id)"
+    >
+      <span class="cl__head">
+        <b class="cl__id">{{ c.id }}</b>
+        <StatusTag :value="c.type" :options="CASE_TYPE_SHORT_OPTIONS" />
+        <span class="cl__sp" />
+        <StatusTag
+          v-if="c.status === 'OPEN'"
+          :value="c.confidence"
+          :label="c.confidence"
+          :tone="c.confidence === 'High' ? 'danger' : c.confidence === 'Medium' ? 'warning' : 'neutral'"
+        />
+        <StatusTag v-else :value="c.decision?.action ?? c.status" :options="DECISION_OPTIONS" />
+      </span>
         <span class="cl__rec"><span class="cl__side">A</span> {{ c.a?.companyName ?? DASH }}</span>
         <span class="cl__rec"><span class="cl__side">B</span> {{ c.b?.companyName ?? DASH }}</span>
         <span v-if="chips(c).length" class="cl__chips">
           <span v-for="chip in chips(c)" :key="chip" class="cl__chip">{{ chip }}</span>
         </span>
         <span class="cl__meta">{{ fmtDate(c.createdAt) }} · {{ c.detectedBy }}</span>
-      </button>
     </li>
   </ul>
 </template>

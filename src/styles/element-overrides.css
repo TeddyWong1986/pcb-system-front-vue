@@ -61,6 +61,31 @@
   --el-table-header-text-color: #4b5563;
   font-size: 13.5px;
 }
+/* Accessibility (T19): alert titles and danger buttons must clear 4.5:1 on their
+   light surfaces — the raw EP type colors (#f59e0b / #dc2626) sit just below. */
+.el-alert--warning .el-alert__title,
+.el-alert--warning .el-alert__description { color: #92400e; }
+.el-alert--danger .el-alert__title,
+.el-alert--danger .el-alert__description,
+.el-alert--error .el-alert__title,
+.el-alert--error .el-alert__description { color: #b91c1c; }
+.el-alert--info .el-alert__title,
+.el-alert--info .el-alert__description { color: #374151; }
+.el-alert--success .el-alert__title,
+.el-alert--success .el-alert__description { color: #166534; }
+.el-button--danger.is-plain {
+  --el-button-text-color: #b91c1c;
+  --el-button-hover-text-color: #991b1b;
+  --el-button-active-text-color: #991b1b;
+}
+/* Plain primary buttons sit on a light tint; the base EP blue is only 4.06:1 there. */
+.el-button--primary.is-plain,
+.el-button--primary.is-plain > span { color: var(--pcb-primary-600); }
+/* Links inside text blocks must be distinguishable without colour.
+   !important: some scoped component styles re-set text-decoration on anchors
+   and would otherwise win the cascade against this global rule. */
+a.link,
+a.link:hover { text-decoration: underline !important; text-underline-offset: 2px; }
 .el-table th.el-table__cell {
   font-weight: 600;
 }

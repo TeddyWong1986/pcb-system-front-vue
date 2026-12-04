@@ -264,6 +264,7 @@ export default {
       detailDelivered: '送达：N/A（没有可靠的送达事件）',
       detailTargets: '公司',
       detailRecipient: '收件人',
+      detailEmail: '发件邮箱',
       detailStatus: '状态',
       detailInfo: '详情',
       detailEditApprove: '编辑并审批',

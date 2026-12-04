@@ -11,7 +11,7 @@
           :aria-label="rowLabel(row)"
           @click="isClickable(row) && emit('select', row)"
         >
-          <span class="bar-row__label" :title="row.label">{{ row.label }}</span>
+          <span class="bar-row__label" :title="row.label">{{ row.label }}{{ ' ' }}</span>
           <span class="bar-row__track" aria-hidden="true">
             <i :style="{ width: `${row.width}%`, background: row.color ?? color }" />
           </span>

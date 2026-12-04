@@ -1,7 +1,7 @@
 <template>
   <el-dropdown trigger="click" placement="bottom-end" @command="onCommand">
     <button type="button" class="user-btn" :aria-label="t('common.layout.userMenu')" :title="t('common.layout.userMenu')">
-      <span class="avatar" aria-hidden="true">OW</span>
+      <span class="avatar"><User :size="16" aria-hidden="true" /></span>
       <ChevronDown :size="14" aria-hidden="true" />
     </button>
     <template #dropdown>

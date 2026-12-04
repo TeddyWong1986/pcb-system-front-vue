@@ -70,6 +70,7 @@
                 :stroke-width="6"
                 :show-text="false"
                 :status="limitPct(row) >= 100 ? 'exception' : undefined"
+                :aria-label="t('email.accounts.limitProgress', { sent: row.sentToday, limit: row.dailyLimit })"
               />
               <span class="small muted">
                 {{ t('email.accounts.limitProgress', { sent: row.sentToday, limit: row.dailyLimit }) }}

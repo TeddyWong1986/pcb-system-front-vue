@@ -270,6 +270,7 @@ export default {
       detailDelivered: 'Delivered: N/A (no reliable delivery events)',
       detailTargets: 'Company',
       detailRecipient: 'Recipient',
+      detailEmail: 'Email',
       detailStatus: 'Status',
       detailInfo: 'Detail',
       detailEditApprove: 'Edit & approve',

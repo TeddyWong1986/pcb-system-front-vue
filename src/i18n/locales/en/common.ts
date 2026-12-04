@@ -1,4 +1,4 @@
-﻿// Each module file exports an object whose top-level key is the module namespace.
+// Each module file exports an object whose top-level key is the module namespace.
 // T01: enum labels (`common.enums.*`) and validation messages (`common.validation.*`).
 // Status labels follow the prototype display (`UI.statusTag` prints the value with spaces).
 export default {
@@ -75,7 +75,7 @@ export default {
       quickImport: 'Import Companies',
       availableIn: 'Available from {task}',
       notifications: 'Notifications',
-      notificationsWithCount: 'Notifications ({count})',
+      notificationsWithCount: 'Notifications {count}',
       notificationsEmpty: 'No notifications',
       notificationsError: 'Notifications could not be loaded',
       notification: {
@@ -253,6 +253,8 @@ export default {
       grade: 'Grade',
       status: 'Status',
       silentRefresh: 'Silent refresh',
+      pageSize: 'Page size',
+      tableRegion: 'Table region',
       intro: 'Every shared component in all its states (development builds only). Data on this page is local demo data.',
       basics: 'Headers, cards and tags',
       states: 'Loading / Empty / Error',
@@ -280,14 +282,14 @@ export default {
       legend: 'Legend',
       summaryLine: '{label}: {value} over {days} days, peak {peak} on {date}',
       summaryList: '{label}: {items}',
-      barRow: '{label}: {count} ({share})',
-      barRowNoShare: '{label}: {count}',
+      barRow: '{label} {count} · {share}',
+      barRowNoShare: '{label} {count}',
       entryStage: 'entry stage',
       overall: '{rate} overall',
       stepTitle: 'Step conversion (from previous stage)',
       overallTitle: 'Conversion from the first stage',
-      funnelEntry: '{label}: {count}, entry stage',
-      funnelRow: '{label}: {count}, {step} from previous stage, {overall} from the first stage'
+      funnelEntry: '{label} {count} entry stage',
+      funnelRow: '{label} {count} ↓ {step} {overall}'
     },
     validation: {
       required: 'This field is required',

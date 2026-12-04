@@ -14,7 +14,7 @@
     <ErrorState v-else-if="error" :error="error" @retry="load" />
     <EmptyState v-else-if="!rows.length" :title="t('crm.pipeline.empty')" :description="t('crm.pipeline.emptyHint')" />
     <template v-else>
-      <div class="board" role="list" :aria-label="t('crm.pipeline.title')">
+      <div class="board" :aria-label="t('crm.pipeline.title')">
         <section
           v-for="col in COLUMNS"
           :key="col.key"
@@ -31,7 +31,7 @@
             <span class="kcol__count">{{ byColumn(col).length }}</span>
             <span v-if="HINTS[col.key]" class="kcol__hint small muted">{{ t(HINTS[col.key]) }}</span>
           </header>
-          <div class="kcol__body">
+          <div class="kcol__body" role="list">
             <p v-if="!byColumn(col).length" class="kcol__empty small muted">
               {{ col.target ? t('crm.pipeline.dropHere') : t('crm.pipeline.repliedLocked') }}
             </p>

@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <section class="page">
     <header class="page__head">
       <div>
@@ -17,7 +17,6 @@
         :label="s.label"
         :value="s.value"
         clickable
-        :aria-label="s.label"
         @click="setStatus(s.key)"
       />
     </div>

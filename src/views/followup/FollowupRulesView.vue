@@ -35,7 +35,7 @@
           <el-input-number v-model="draft.delayDays" size="small" :min="0" :max="365" :aria-label="t('followup.rules.delayDays')" />
         </template>
         <template v-else>
-          <span class="rules__day" :class="{ 'rules__day--zero': row.delayDays === 0 }">Day {{ row.delayDays }}</span>
+          <span class="rules__day" :class="{ 'rules__day--zero': row.delayDays === 0 }">{{ t('followup.rules.day', { n: row.delayDays }) }}</span>
         </template>
       </template>
       <template #cell-kind="{ row }">
@@ -105,7 +105,7 @@
         </el-form-item>
         <el-form-item :label="t('followup.rules.kind')" required>
           <el-radio-group v-model="addForm.kind">
-            <el-radio value="EMAIL">Email</el-radio>
+            <el-radio value="EMAIL">{{ t('followup.rules.kindEmail') }}</el-radio>
             <el-radio value="TASK">{{ t('followup.rules.manualTask') }}</el-radio>
           </el-radio-group>
         </el-form-item>

@@ -22,9 +22,9 @@
             @blur="highlight(null)"
             @click="emit('select', row)"
           >
-            <span class="dl-item__dot" :class="{ 'dl-item__dot--dashed': row.dashed }" :style="{ background: row.color }" aria-hidden="true" />
-            <span class="dl-item__name">{{ row.label }}</span>
-            <b aria-hidden="true">{{ row.count.toLocaleString('en-US') }}</b>
+            <span class="dl-item__dot" :class="{ 'dl-item__dot--dashed': row.dashed }" :style="{ background: row.color }" aria-hidden="true" />{{ ' ' }}
+            <span class="dl-item__name">{{ row.label }}</span>{{ ' ' }}
+            <b aria-hidden="true">{{ row.count.toLocaleString('en-US') }}</b>{{ ' ' }}
             <span class="dl-item__share" aria-hidden="true">{{ row.share }}</span>
           </button>
         </li>

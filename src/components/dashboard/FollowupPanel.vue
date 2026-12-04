@@ -64,7 +64,6 @@ const emptyKey = (k: string): string => {
         <button
           type="button"
           class="fu-item"
-          :aria-label="`${item.companyName} · ${item.type}`"
           @click="emit('navigate', targetPath)"
         >
           <span class="fu-item__info">

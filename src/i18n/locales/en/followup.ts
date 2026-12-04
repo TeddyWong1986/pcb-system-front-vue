@@ -76,6 +76,8 @@ export default {
       colName: 'Step Name',
       colDelay: 'Day',
       colKind: 'Kind',
+      day: 'Day {n}',
+      kindEmail: 'Email',
       colTemplate: 'Email Template',
       colEnabled: 'Enabled',
       colOpen: 'Open Tasks',

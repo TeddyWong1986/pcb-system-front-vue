@@ -36,7 +36,7 @@
       <GradeTag v-for="g in GRADES" :key="String(g)" :grade="g" />
       <RawValue value="  [DEMO] Müller GmbH  " />
       <RawValue :value="null" />
-      <span class="gsec__raw"><RawValue value="very long raw value that is cut with an ellipsis in table cells" inline /></span>
+      <span class="gsec__raw"><RawValue value="这是一个很长的原始值，会在表格单元格中被省略号截断" inline /></span>
     </div>
 
     <h3 class="gsec__h">StatusBar</h3>
@@ -99,10 +99,10 @@ const statusItems = computed<StatusBarItem[]>(() => [
 const DAY = 86_400_000
 const now = Date.now()
 const timeline: TimelineItem[] = [
-  { id: 1, text: '[DEMO] Sample Electronics 01 · company added', at: now - 3 * DAY, meta: 'Google' },
-  { id: 2, text: '[DEMO] Email accepted by SMTP', at: now - 2 * DAY, tone: 'success' },
-  { id: 3, text: '[DEMO] Reply received — pending manual handling', at: now - DAY, tone: 'warning' },
-  { id: 4, text: '[DEMO] Email send failed', at: now - 3600e3, tone: 'danger' }
+  { id: 1, text: '[DEMO] Sample Electronics 01 · 已添加公司', at: now - 3 * DAY, meta: 'Google' },
+  { id: 2, text: '[DEMO] 邮件已被 SMTP 接收', at: now - 2 * DAY, tone: 'success' },
+  { id: 3, text: '[DEMO] 收到回复——待人工处理', at: now - DAY, tone: 'warning' },
+  { id: 4, text: '[DEMO] 邮件发送失败', at: now - 3600e3, tone: 'danger' }
 ]
 </script>
 

@@ -120,7 +120,7 @@ describe('BarList (T06)', () => {
     const rows = w.findAll('.bar-row')
     expect(rows).toHaveLength(8)
     expect(rows[0].element.tagName).toBe('BUTTON')
-    expect(rows[0].attributes('aria-label')).toBe('Country 0: 9 (20.0%)')
+    expect(rows[0].attributes('aria-label')).toBe('Country 0 9 · 20.0%')
     expect(rows[7].element.tagName).toBe('DIV') // Other is not clickable
     expect(rows[7].text()).toContain('Other (2)')
   })
@@ -146,7 +146,7 @@ describe('DonutChart (T06)', () => {
     const w = mountWith(DonutChart, { props: { items, total: 12, label: 'Grades' } })
     await flushPromises()
     expect(w.find('.donut__center b').text()).toBe('12')
-    expect(w.findAll('.dl-item').map((b) => b.attributes('aria-label'))).toEqual(['A Grade: 9 (75.0%)', 'B Grade: 3 (25.0%)'])
+    expect(w.findAll('.dl-item').map((b) => b.attributes('aria-label'))).toEqual(['A Grade 9 · 75.0%', 'B Grade 3 · 25.0%'])
     expect(w.find('[role=img]').attributes('aria-label')).toBe('Grades: A Grade 9, B Grade 3')
   })
   it('legend hover / focus highlights the slice; click and slice click emit select', async () => {
@@ -178,8 +178,8 @@ describe('FunnelChart (T06)', () => {
     const w = mountWith(FunnelChart, { props: { stages, label: 'Sales funnel' } })
     const rows = w.findAll('.fn-row')
     expect(rows[0].text()).toContain('entry stage')
-    expect(rows[1].attributes('aria-label')).toBe('Contacted: 0, 0.0% from previous stage, 0.0% from the first stage')
-    expect(rows[2].attributes('aria-label')).toBe('Replied: 0, — from previous stage, 0.0% from the first stage')
+    expect(rows[1].attributes('aria-label')).toBe('Contacted 0 ↓ 0.0% 0.0% overall')
+    expect(rows[2].attributes('aria-label')).toBe('Replied 0 ↓ — 0.0% overall')
   })
   it('rows are buttons that emit the stage; first stage 0 → EmptyState', async () => {
     const w = mountWith(FunnelChart, { props: { stages, label: 'F' } })

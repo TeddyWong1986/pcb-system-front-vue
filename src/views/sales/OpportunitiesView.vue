@@ -47,7 +47,6 @@
             :key="o.id"
             class="opp__card"
             draggable="true"
-            role="listitem"
             :aria-label="`${o.name}, ${stageLabel(o.stage)}`"
             @dragstart="onDragStart(o, $event)"
             @dragend="dragId = null"
@@ -281,6 +280,9 @@ void DASH
   display: grid;
   grid-template-columns: repeat(11, minmax(230px, 1fr));
   gap: 10px;
+  /* Paint containment keeps the board's internal horizontal scroll from
+     widening the document on narrow screens (390px check). */
+  contain: paint;
   overflow-x: auto;
   padding-bottom: 8px;
 }

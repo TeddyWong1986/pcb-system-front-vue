@@ -65,7 +65,7 @@ describe('StatCard', () => {
     const w = mountWith(StatCard, { props: { label: 'Companies', value: 86, clickable: true } })
     expect(w.attributes('role')).toBe('link')
     expect(w.attributes('tabindex')).toBe('0')
-    expect(w.attributes('aria-label')).toBe('Companies: 86')
+    expect(w.attributes('aria-label')).toBe('Companies 86')
     await w.trigger('keydown', { key: 'Enter' })
     await w.trigger('keydown', { key: ' ' })
     await w.trigger('click')

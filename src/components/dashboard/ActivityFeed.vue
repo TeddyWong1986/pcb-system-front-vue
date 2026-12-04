@@ -82,14 +82,13 @@ const rows = computed(() => props.items.slice(0, 8))
         type="button"
         class="activity-btn"
         @click="emit('click', item)"
-        :aria-label="`${item.text} (${absTime(item.at)})`"
+        :aria-label="`${item.text} ${relTime(item.at)}`"
       >
         <span class="activity-icon" :style="{ color: getColor(item.type) }" aria-hidden="true">
           <component :is="getIcon(item.type)" :size="16" />
         </span>
         <span class="activity-content">
-          <span class="activity-text">{{ item.text }}</span>
-          <span class="activity-time" :title="absTime(item.at)">{{ relTime(item.at) }}</span>
+          <span class="activity-text">{{ item.text }}</span> <span class="activity-time" :title="absTime(item.at)">{{ relTime(item.at) }}</span>
         </span>
       </button>
     </li>

@@ -74,6 +74,8 @@ export default {
       colName: '步骤名称',
       colDelay: '第 N 天',
       colKind: '类型',
+      day: '第 {n} 天',
+      kindEmail: '邮件',
       colTemplate: '邮件模板',
       colEnabled: '启用',
       colOpen: '未完成任务',

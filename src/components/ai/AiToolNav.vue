@@ -104,7 +104,7 @@ onMounted(async () => {
 }
 .ai-nav__tool[aria-current='page'] {
   background: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
+  color: var(--pcb-primary-600);
   font-weight: 600;
 }
 .ai-nav__runs {

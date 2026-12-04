@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <el-drawer
     :model-value="open"
     :title="campaign ? t('email.campaigns.detailTitle', { id: `CMP-${campaign.id}` }) : ''"
@@ -43,7 +43,7 @@
       <el-table :data="campaign.targets" size="small" max-height="440">
         <el-table-column prop="companyName" :label="t('email.campaigns.detailTargets')" min-width="180" show-overflow-tooltip />
         <el-table-column prop="contactName" :label="t('email.campaigns.detailRecipient')" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="email" label="Email" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="email" :label="t('email.campaigns.detailEmail')" min-width="180" show-overflow-tooltip />
         <el-table-column :label="t('email.campaigns.detailStatus')" width="110">
           <template #default="{ row }"><StatusTag :value="row.status" /></template>
         </el-table-column>

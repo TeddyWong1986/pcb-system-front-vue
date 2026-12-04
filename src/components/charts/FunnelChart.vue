@@ -11,17 +11,17 @@
           :aria-label="rowLabel(row)"
           @click="clickable && emit('select', row)"
         >
-          <span class="fn-row__label">{{ row.label }}</span>
+          <span class="fn-row__label">{{ row.label }}</span>{{ ' ' }}
           <span class="fn-row__track" aria-hidden="true">
             <i :style="{ width: `${row.width}%`, background: shade(row.index) }" />
-          </span>
-          <b class="fn-row__val" aria-hidden="true">{{ row.count.toLocaleString('en-US') }}</b>
+          </span>{{ ' ' }}
+          <b class="fn-row__val" aria-hidden="true">{{ row.count.toLocaleString('en-US') }}</b>{{ ' ' }}
           <span class="fn-row__conv" aria-hidden="true">
             <template v-if="row.step === null">
               <span class="fn-row__muted">{{ t('common.chart.entryStage') }}</span>
             </template>
             <template v-else>
-              <span :title="t('common.chart.stepTitle')">↓ {{ row.step }}</span>
+              <span :title="t('common.chart.stepTitle')">↓ {{ row.step }}</span>{{ ' ' }}
               <span class="fn-row__muted" :title="t('common.chart.overallTitle')">{{ t('common.chart.overall', { rate: row.overall }) }}</span>
             </template>
           </span>
@@ -62,9 +62,15 @@ const shade = (i: number): string => `rgba(37, 99, 235, ${Math.max(0.3, 1 - i * 
 
 function rowLabel(row: FunnelRow): string {
   const count = row.count.toLocaleString('en-US')
-  return row.step === null
-    ? t('common.chart.funnelEntry', { label: row.label, count })
-    : t('common.chart.funnelRow', { label: row.label, count, step: row.step, overall: row.overall })
+  if (row.step === null) return t('common.chart.funnelEntry', { label: row.label, count })
+  // {overall} carries the full visible run ("累计 62.8%") so the accessible name matches the
+  // rendered text (axe label-content-name-mismatch).
+  return t('common.chart.funnelRow', {
+    label: row.label,
+    count,
+    step: row.step,
+    overall: t('common.chart.overall', { rate: row.overall })
+  })
 }
 </script>
 

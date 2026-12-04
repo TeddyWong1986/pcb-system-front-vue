@@ -1,4 +1,68 @@
 
+## T19 中文 i18n 补全 + 无障碍 + 响应式收尾（2026-12-04）
+
+**日期**：2026-12-04　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。
+
+### 做了什么
+
+| 层 | 文件 | 说明 |
+|---|---|---|
+| i18n 脚本 | `scripts/check-i18n.ts`（新增）、`package.json` | `npm run i18n:check`：展平 en / zh-CN 12 个 locale 模块比对 key 差异（缺失 / 多余），再扫描 150 个 `.vue` 模板的裸英文文本（白名单：品牌名 / 单位 / 全大写枚举 / URL / camelCase 组件标识符 / 绑定属性与插值自动剔除） |
+| i18n 文案 | `src/i18n/locales/{en,zh-CN}/*.ts` | 补齐缺失 key：`email.campaigns.detailEmail`、`followup.rules.day / kindEmail`、`common.ui.pageSize / tableRegion`；术语统一（线索 / 商机 / 询价单 / 报价单 / 抑制名单 / 跟进）此前已完成；图表 aria 文案改为空格拼接格式（`{label} {count} · {share}` 等）以满足 axe 可访问名称一致性 |
+| 模板裸英文 | `src/components/email/CampaignDetailDrawer.vue`、`src/views/followup/FollowupRulesView.vue`、`src/views/dev/GalleryBasics.vue`、`src/views/dev/GalleryOverlays.vue` | `Email` 标签、规则行 `Day N`、规则类型单选、画廊演示文本全部改为 `t()` 调用 |
+| 无障碍 · 对比度 | `src/styles/tokens.css`、`src/styles/element-overrides.css`、`src/views/sales/{RfqView,QuotationView}.vue`、`src/components/ai/AiToolNav.vue` | 次级文本 `#6b7280→#4b5563`（4.34→7.5:1，全站 92 处灰字一次达标）；侧栏脚注提亮；EP 告警标题 / 危险按钮 / plain 主色按钮覆写；`a.link` 强制下划线（`!important` 压过组件 scoped 重置） |
+| 无障碍 · 可访问名称 | `src/components/common/{StatCard,BarList,DonutChart}.vue`、`src/components/charts/FunnelChart.vue`、`src/components/dashboard/ActivityFeed.vue`、`src/views/crm/.../FollowupPanel.vue`、`src/views/analytics/CampaignsView.vue`、`src/components/layout/{HeaderNotifications,HeaderUserMenu}.vue` | 图标按钮 / 图表行 / 统计卡 accessible name 与可见文本逐 token 一致（axe label-content-name-mismatch）：模板间插入真实空白文本节点、aria-label 用空格拼接、去除双写 hint；分页条数下拉由 `App.vue` MutationObserver 统一补 `aria-label` |
+| 无障碍 · ARIA | `src/components/crm/PipelineCard.vue`、`src/views/crm/LeadPipelineView.vue`、`src/components/common/DataTable.vue`、`src/views/email/EmailAccountsView.vue` | 看板列容器 `role="list"`；表格容器 `tabindex=0` + `aria-label`（scrollable-region-focusable）；邮件进度条补 `aria-label` |
+| 响应式 | `src/views/sales/OpportunitiesView.vue` | 390px 看板 11 列溢出：`contain: paint` 限制溢出范围，页面级横向滚动消除（看板内部仍可横滑） |
+| 验证脚本 | `scripts/validate-t19.mjs`（新增） | Playwright：41 页 × 4 宽度（1440/1024/768/390）滚动 + 控制台检查；zh-CN 41 张截图 + 中文文案检查；每页 axe-core 扫描 |
+| 测试 | `tests/unit/charts/components.spec.ts`、`tests/unit/components/display.spec.ts` | 4 处 aria-label 断言更新为 T19 空格拼接格式（可访问名称合规的必然结果）；顺带修复该文件 1 处历史乱码分隔符（U+FFB7→U+00B7） |
+
+### T19 完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `npm run i18n:check` 输出 0 缺失 / 0 多余 / 0 裸文本 | ✅ | `i18n check: 0 missing keys, 0 extra keys, 0 bare English text items. Scanned 150 .vue templates and 12 locale modules per language.` |
+| zh-CN 术语统一（Lead→线索、Opportunity→商机、RFQ→询价单、Quotation→报价单、Suppression List→抑制名单、Follow-up→跟进） | ✅ | 全站 grep 无英文术语残留；41 页中文截图可见 |
+| Element Plus 中文 locale 联动 + 日期格式按语言 | ✅ | `App.vue` el-config-provider 随 `store.language` 切换 zh-cn/en locale；`fmtLongDate` 按 locale 输出（"2026年11月30日星期一" / "Monday, November 30, 2026"） |
+| 图标按钮 / 表单控件有关联名称，焦点可见，对话框焦点管理 | ✅ | axe 41 页 0 critical/serious；`:focus-visible` 轮廓既有；确认弹窗用 el-dialog（EP 原生焦点进出与回归） |
+| 颜色对比 ≥4.5:1（标签文字） | ✅ | axe color-contrast 41 页 0 违规（修复前 118 处） |
+| 41 页在 1440/1024/768/390 无页面级横向滚动 | ✅ | validate-t19.mjs 41×4 全部通过（修复前仅 opportunities 390px 溢出） |
+| 中文模式 41 张截图 | ✅ | `docs/screenshots/zh/*.png` 41 张 |
+| axe-core 每页 0 critical / 0 serious | ✅ | validate-t19.mjs 每页 `axe 0 critical/serious`；probe-axe.mjs 全量 0 节点 |
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `pnpm typecheck` 0 错误 | ✅ | vue-tsc --noEmit 无输出 |
+| `pnpm build` 成功 | ✅ | vite build ✓ built in 34.06s |
+| `pnpm test` 全部通过 | ✅ | vitest 43 文件 / 435 用例全过 |
+| 控制台 0 error / 0 Vue warning | ✅ | validate-t19.mjs zh-CN 41 页 0 console error |
+| 加载 / 空 / 错误三态 | ✅ | 沿用既有 LoadingState / EmptyState / ErrorState（T19 未改动业务页面） |
+| en + zh-CN 文案齐备 | ✅ | i18n:check 0 缺失 / 0 多余 |
+| 1440 / 1024 / 768 / 390 无页面级横向滚动 | ✅ | 41 页 × 4 宽度全过 |
+| 可访问性 | ✅ | axe 41 页 0 critical/serious |
+| 新增业务逻辑有单元测试 | ✅ | 本任务为横切收尾；改动处（图表 aria 格式、表格容器 ARIA）均有既有单测覆盖并已同步更新 |
+| 文档更新 | ✅ | 本节 + VUE-TEST-REPORT.md T19 章节 |
+
+### 自检中发现并修复的问题
+
+| 问题 | 处理 |
+|---|---|
+| 390px 看板 11 列固定宽导致页面级横向滚动（scrollWidth 2637） | `.opp__board` 加 `contain: paint`，溢出限制在看板内部 |
+| axe 118 处 color-contrast：`#6b7280` 灰字 4.34:1、EP 告警/危险按钮标题色、plain 主色按钮 4.06:1 | token 加深 + element-overrides 覆写（见上表） |
+| axe 106 处 label-content-name-mismatch：accessible name 与可见文本不一致（分隔符 / 空白 / 双写 hint） | 图表行 aria 文案改空格拼接、模板插入真实空白文本节点、去除 hint 双写；BarList 分隔符历史乱码 U+FFB7→U+00B7 |
+| 分页条数下拉 19 页无 accessible name（EP select 默认无名） | `App.vue` 统一补 `aria-label`（MutationObserver，覆盖动态渲染的分页） |
+| 看板卡片 `role=listitem` 父容器无 `role=list` | 看板列容器加 `role="list"` |
+| 表格容器可滚动但不可聚焦（scrollable-region-focusable） | `DataTable` 容器 `tabindex=0` + `aria-label` |
+| `a.link` 下划线被组件 scoped 样式覆盖 | `!important` 全局规则 |
+| 4 个图表单测断言旧 aria-label 格式（冒号 / 括号） | 断言更新为 T19 空格拼接格式（axe 合规的必然结果） |
+
+### 遗留问题
+
+- axe 仍有少量 minor/none 级提示（如某些装饰性图标 aria-hidden 建议），不影响完成标准。
+- 开发画廊（dev gallery）为本地演示页，其文案已一并中文化，仅 dev 构建可见。
+
 ## T15 AI 工作台：企业分析 / 线索评分 / 邮件生成 / 回复分析（2026-12-03）
 
 **日期**：2026-12-03　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。

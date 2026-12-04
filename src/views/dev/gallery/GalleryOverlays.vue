@@ -12,7 +12,7 @@
     <h3 class="gsec__h">DetailDrawer</h3>
     <el-button @click="drawer = true">{{ t('common.gallery.openDrawer') }}</el-button>
     <DetailDrawer v-model="drawer" title="[DEMO] Sample Electronics 01">
-      <AppTimeline :items="[{ id: 1, text: '[DEMO] company added', at: Date.now() }]" />
+      <AppTimeline :items="[{ id: 1, text: '[DEMO] 已添加公司', at: Date.now() }]" />
       <template #footer>
         <el-button @click="drawer = false">{{ t('common.ui.close') }}</el-button>
       </template>
@@ -73,8 +73,8 @@ const confirmResult = ref('')
 async function ask(danger: boolean): Promise<void> {
   const ok = await confirm({
     title: danger ? t('common.gallery.openDanger') : t('common.ui.confirmTitle'),
-    message: '[DEMO] Archive “Sample Electronics 01”?',
-    detail: danger ? '[DEMO] History is kept; the company can be restored.' : undefined,
+    message: '[DEMO] 归档“Sample Electronics 01”？',
+    detail: danger ? '[DEMO] 历史记录会保留，公司可以恢复。' : undefined,
     confirmText: danger ? t('common.ui.confirm') : undefined,
     danger
   })
@@ -92,7 +92,7 @@ const exportColumns = computed<ExportColumn[]>(() => [
 function exportRows(): Promise<{ name: string; note: string }[]> {
   return Promise.resolve([
     { name: '[DEMO] Sample Electronics 01', note: '=1+1' },
-    { name: '[DEMO] Sample Electronics 02', note: 'plain' }
+    { name: '[DEMO] Sample Electronics 02', note: '普通' }
   ])
 }
 

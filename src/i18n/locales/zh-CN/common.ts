@@ -1,4 +1,4 @@
-﻿// Each module file exports an object whose top-level key is the module namespace.
+// Each module file exports an object whose top-level key is the module namespace.
 // T01: enum labels (`common.enums.*`) and validation messages (`common.validation.*`).
 // 术语：Lead → 线索、Opportunity → 商机、RFQ → 询价单、Quotation → 报价单、Suppression List → 抑制名单、Follow-up → 跟进。
 export default {
@@ -71,7 +71,7 @@ export default {
       quickImport: '导入企业',
       availableIn: '{task} 接入',
       notifications: '通知',
-      notificationsWithCount: '通知（{count}）',
+      notificationsWithCount: '通知 {count}',
       notificationsEmpty: '暂无通知',
       notificationsError: '通知加载失败',
       notification: {
@@ -246,6 +246,8 @@ export default {
       grade: '等级',
       status: '状态',
       silentRefresh: '静默刷新',
+      pageSize: '每页条数',
+      tableRegion: '表格区域',
       intro: '展示每个通用组件的所有状态（仅开发构建）。本页数据为本地演示数据。',
       basics: '页头、卡片与标签',
       states: '加载 / 空 / 错误',
@@ -273,14 +275,14 @@ export default {
       legend: '图例',
       summaryLine: '{label}：{days} 天内共 {value}，峰值 {peak}（{date}）',
       summaryList: '{label}：{items}',
-      barRow: '{label}：{count}（{share}）',
-      barRowNoShare: '{label}：{count}',
+      barRow: '{label} {count} · {share}',
+      barRowNoShare: '{label} {count}',
       entryStage: '起始阶段',
       overall: '累计 {rate}',
       stepTitle: '环节转化率（相对上一阶段）',
       overallTitle: '相对第一阶段的累计转化率',
-      funnelEntry: '{label}：{count}，起始阶段',
-      funnelRow: '{label}：{count}，较上一阶段 {step}，较第一阶段 {overall}'
+      funnelEntry: '{label} {count} 起始阶段',
+      funnelRow: '{label} {count} ↓ {step} {overall}'
     },
     validation: {
       required: '此项为必填',

@@ -10,27 +10,16 @@
     @keydown.space.prevent="activate"
   >
     <div class="stat__head">
-      <span class="stat__label">
-        {{ label }}
-        <span v-if="hint" class="stat__hint" :title="hint">
-          <Info :size="14" aria-hidden="true" />
-          <span class="sr-only">{{ hint }}</span>
-        </span>
-      </span>
+      <span class="stat__label">{{ label }}{{ hint ? ' ' : '' }}<span v-if="hint" class="stat__hint" :title="hint"><Info :size="14" aria-hidden="true" /><span class="sr-only">{{ hint }}</span></span></span>
       <span v-if="icon" class="stat__icon" aria-hidden="true"><component :is="icon" :size="18" /></span>
-    </div>
-    <div class="stat__value">
+    </div> <div class="stat__value">
       <span v-if="na !== undefined" class="stat__na">{{ t('common.ui.notApplicable') }}</span>
       <template v-else>{{ displayValue }}</template>
-    </div>
-    <span v-if="na !== undefined" class="stat__sub">{{ na }}</span>
+    </div> <span v-if="na !== undefined" class="stat__sub">{{ ' ' }}{{ na }}</span>
     <template v-else>
       <span v-if="delta === null" class="stat__delta" :title="t('common.ui.statNoBaselineHint')">{{ t('common.ui.statNoBaseline') }}</span>
-      <span v-else-if="delta !== undefined" class="stat__delta" :class="delta >= 0 ? 'stat__delta--up' : 'stat__delta--down'">
-        <component :is="delta >= 0 ? TrendingUp : TrendingDown" :size="14" aria-hidden="true" />
-        {{ deltaText }}
-      </span>
-      <span v-if="sub" class="stat__sub">{{ sub }}</span>
+      <span v-else-if="delta !== undefined" class="stat__delta" :class="delta >= 0 ? 'stat__delta--up' : 'stat__delta--down'"><component :is="delta >= 0 ? TrendingUp : TrendingDown" :size="14" aria-hidden="true" />{{ deltaText }}</span>
+      <span v-if="sub" class="stat__sub">{{ ' ' }}{{ sub }}</span>
     </template>
   </div>
 </template>
@@ -75,7 +64,17 @@ const deltaText = computed(() => {
   return d >= 0 ? t('common.ui.statDeltaUp', { value: d }) : t('common.ui.statDeltaDown', { value: d })
 })
 
-const ariaLabel = computed(() => `${props.label}: ${props.na !== undefined ? t('common.ui.notApplicable') : displayValue.value}`)
+// Space-joined so the accessible name contains every visible text run verbatim
+// (axe label-content-name-mismatch): label + value + delta + sub. The hint is excluded — it lives
+// in a visually-hidden sr-only span (already announced) plus the title tooltip, so axe's visible-text
+// check would flag it if it were part of the name.
+const ariaLabel = computed(() => {
+  const parts: string[] = [props.label]
+  parts.push(props.na !== undefined ? t('common.ui.notApplicable') : displayValue.value)
+  if (deltaText.value) parts.push(deltaText.value)
+  if (props.sub) parts.push(props.sub)
+  return parts.join(' ')
+})
 
 function activate(): void {
   if (props.clickable) emit('click')

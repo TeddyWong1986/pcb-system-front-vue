@@ -63,7 +63,7 @@ function isActive(to: string): boolean {
 }
 .settings-nav__item[aria-current='page'] {
   background: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
+  color: var(--pcb-primary-600);
   font-weight: 600;
 }
 </style>

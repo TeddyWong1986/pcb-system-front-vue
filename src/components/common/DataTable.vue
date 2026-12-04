@@ -18,7 +18,7 @@
     <template v-else-if="!table.rows.length">
       <EmptyState :title="emptyText ?? t('common.ui.emptyFiltered')" :description="emptyHint ?? t('common.ui.emptyHint')" />
     </template>
-    <div v-else class="table-wrap">
+    <div v-else class="table-wrap" tabindex="0" :aria-label="caption ?? t('common.ui.tableRegion')">
       <table class="dt" :aria-busy="table.refreshing">
         <caption v-if="caption" class="sr-only">{{ caption }}</caption>
         <thead>

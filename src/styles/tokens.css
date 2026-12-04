@@ -18,15 +18,15 @@
   --pcb-sidebar-hover: #1f2937;
   --pcb-sidebar-text: #9ca3af;
   --pcb-sidebar-border: #1f2937;
-  --pcb-sidebar-label: #6b7280;
+  --pcb-sidebar-label: #9ca3af;
 
   /* Surfaces & text */
   --pcb-bg: #f5f7fb;
   --pcb-card-bg: #ffffff;
   --pcb-border: #e5e7eb;
   --pcb-text: #111827;
-  --pcb-text-secondary: #6b7280;
-  --pcb-text-muted: #9ca3af;
+  --pcb-text-secondary: #4b5563;
+  --pcb-text-muted: #4b5563;
 
   /* Status */
   --pcb-success: #16a34a;
@@ -38,7 +38,7 @@
   --grade-a: #16a34a;
   --grade-b: #2563eb;
   --grade-c: #f59e0b;
-  --grade-d: #6b7280;
+  --grade-d: #4b5563;
   --pcb-grade-a: var(--grade-a);
   --pcb-grade-b: var(--grade-b);
   --pcb-grade-c: var(--grade-c);
