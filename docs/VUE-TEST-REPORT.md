@@ -5,11 +5,13 @@
 
 | 命令 | 结果 |
 |---|---|
-| `npm run test:e2e`（= `playwright test`，自动起 dev server + mock 模式，每 worker 前重置演示数据） | ✅ 34 用例 / 3 次全量运行全绿（每次约 11 分钟）；flows 子集 3 次亦全绿 |
-| `npx vue-tsc --noEmit -p tsconfig.json` | ✅ 0 错误 |
-| `npx vitest run` | ✅ 43 文件 / 435 用例（T20 期间修 3 处应用缺陷后全过） |
-| `npm run build`（生产构建） | ✅ `✓ built in 1m 20s` |
-| `npm run check:no-mock` | ✅ 生产产物无演示数据 |
+| `npm run test:e2e`（= `playwright test`，自动起 dev server + mock 模式，每 worker 前重置演示数据） | ✅ 34 用例 / 3 次全量运行全绿（每次约 11 分钟）；flows 子集 3 次亦全绿。**2026-12-05 独立复跑**：全量套件 34/34 全绿（10.0m，exit 0）；flows 子集连续 3 次 10/10（3.6–3.7m，无偶发） |
+| `npx vue-tsc --noEmit -p tsconfig.json` | ✅ 0 错误（2026-12-05 复跑 EXIT=0） |
+| `npx vitest run` | ✅ 43 文件 / 435 用例（T20 期间修 3 处应用缺陷后全过；2026-12-05 复跑同样全过） |
+| `npm run build`（生产构建） | ✅ `✓ built in 1m 20s`；2026-12-05 复跑 `✓ built in 26.60s`，`VITE_USE_MOCK=false` 复跑 `✓ built in 31.93s` |
+| `npm run check:no-mock` | ✅ 生产产物无演示数据（2026-12-05：223 文件扫描 OK） |
+| `npm run check:bundle` | ✅ echarts chunk 仅含注册 series（line/bar/pie），无未注册图表类型 |
+| `npm run i18n:check` | ✅ 0 缺失 / 0 多余 / 0 裸英文（150 个 .vue × 每语言 12 个 locale 模块） |
 
 ### 2. 十条主流程（`tests/e2e/flows.spec.ts`，F1–F10）
 

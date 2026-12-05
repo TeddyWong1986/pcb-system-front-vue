@@ -15,25 +15,25 @@
 
 | 标准 | 结果 | 证据 |
 |---|---|---|
-| 10 条主流程 E2E 全过，连续 3 次无偶发 | ✅ | `npx playwright test tests/e2e/flows.spec.ts` 3 次全绿（10/10，每次 3.7–3.9m）；全量套件 3 次亦全绿（34/34，每次约 11 分钟） |
+| 10 条主流程 E2E 全过，连续 3 次无偶发 | ✅ | `npx playwright test tests/e2e/flows.spec.ts` 3 次全绿（10/10，每次 3.7–3.9m）；全量套件 3 次亦全绿（34/34，每次约 11 分钟）。**2026-12-05 独立复跑**：全量套件 34/34 全绿（10.0m，exit 0）；flows 子集连续 3 次 10/10（3.6–3.7m，无偶发） |
 | 全路由冒烟（41 页 × 4 宽度 0 控制台错误、无横向溢出） | ✅ | routes-smoke.spec.ts 3 用例（1440/1024/390）全过 |
 | 空数据 / 全部失败遍历所有页面 | ✅ | states.spec.ts 4 用例全过（empty dataset 关键页断言 EmptyState、fail-all 40 页 SPA 遍历 0 未处理拒绝、retry 恢复） |
 | XSS 6 类 payload 0 执行 | ✅ | xss.spec.ts 6 用例全过（payload 以纯文本渲染，`alert` 未触发） |
 | 刷新后数据仍在 + 跨页数字一致 | ✅ | persistence.spec.ts 2 用例全过 |
 | `ui/TEST-REPORT.md` 每条用例在 Vue 版有结论 | ✅ | 见 `docs/VUE-TEST-REPORT.md` 最终版 T-01~T-120 对照表（本任务补录 E2E 层结论） |
-| 生产构建不含 mock | ✅ | `VITE_USE_MOCK=false npm run build` 通过；`npm run check:no-mock` 0 引用（沿用 T02/T19 机制，T20 未改动 mock 引入面） |
+| 生产构建不含 mock | ✅ | `VITE_USE_MOCK=false npm run build` 通过；`npm run check:no-mock` 0 引用（沿用 T02/T19 机制，T20 未改动 mock 引入面）。**2026-12-05 复跑**：mock=false 构建 ✓ built in 31.93s；check:no-mock OK（223 文件扫描，无演示数据）；check:bundle OK（echarts chunk 仅注册 series：line/bar/pie）；i18n:check 0 缺失 / 0 多余 / 0 裸英文（150 个 .vue × 12 locale） |
 
 ### §4 通用完成标准
 
 | 标准 | 结果 | 证据 |
 |---|---|---|
-| `pnpm typecheck` 0 错误 | ✅ | vue-tsc --noEmit 无输出 |
-| `pnpm build` 成功 | ✅ | vite build ✓ |
-| `pnpm test` 全部通过 | ✅ | vitest 43 文件 / 435+ 用例全过 |
+| `pnpm typecheck` 0 错误 | ✅ | vue-tsc --noEmit 无输出；2026-12-05 EXIT=0 |
+| `pnpm build` 成功 | ✅ | vite build ✓；2026-12-05 ✓ built in 26.60s（mock=false 复跑 31.93s） |
+| `pnpm test` 全部通过 | ✅ | vitest 43 文件 / 435 用例全过；2026-12-05 复跑 43 文件 / 435 用例全过 |
 | 控制台 0 error / 0 Vue warning | ✅ | 冒烟 + 空数据 + 失败态遍历 0 控制台错误 |
 | 加载 / 空 / 错误三态 | ✅ | states.spec.ts 覆盖（EmptyState / ErrorState + Retry） |
 | en + zh-CN 文案齐备 | ✅ | 沿用 T19 i18n:check 0 缺失 |
-| 1440 / 1024 / 768 / 390 无页面级横向滚动 | ✅ | 冒烟 3 宽度 + 既有 validate-t19 41×4 |
+| 1440 / 1024 / 768 / 390 无页面级横向滚动 | ✅ | 冒烟 3 宽度 + 既有 validate-t19 41×4；2026-12-05 routes-smoke 1440/1024/390 三档复跑全过（每档约 1 分钟） |
 | 可访问性 | ✅ | 沿用 T19 axe 0 critical/serious |
 | 新增业务逻辑有单元测试 | ✅ | 本任务为测试基建；发现的 2 处应用缺陷已修复并有既有单测覆盖回归 |
 | 文档更新 | ✅ | 本节 + VUE-TEST-REPORT.md 最终版 |
