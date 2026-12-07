@@ -70,7 +70,7 @@
             <span class="muted small">— {{ t('leadgen.criteria.sourceNote') }}</span>
           </span>
           <LoadingState v-if="sourcesAsync.loading.value && !sourcesAsync.data.value" :lines="1" />
-          <ErrorState v-else-if="sourcesAsync.error.value" :error="sourcesAsync.error.value" :on-retry="() => sourcesAsync.run()" />
+          <ErrorState v-else-if="sourcesAsync.error.value" :error="sourcesAsync.error.value" @retry="() => sourcesAsync.run()" />
           <SourceChips v-else-if="sourcesAsync.data.value" v-model="selectedSources" :sources="sourcesAsync.data.value" :error="errors.sources" />
           <p v-if="errors.sources" class="field-err" role="alert">{{ errors.sources }}</p>
         </div>
@@ -96,7 +96,7 @@
         v-else-if="statusError"
         class="card card-pad"
         :error="statusError"
-        :on-retry="() => showSearch(current)"
+        @retry="() => showSearch(current)"
       />
       <SearchTaskStatus v-else-if="statusData" :data="statusData" @open-tasks="go(`/lead-generation/tasks?search=${statusData.search.id}`)" @details="openDetails" @logs="openLogs" @changed="onStatusChanged" />
     </template>

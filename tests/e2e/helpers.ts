@@ -8,17 +8,15 @@ export interface ConsoleCollector {
   warnings: string[]
 }
 
-/** Attach console/pageerror collectors; ignores favicon noise and Vue dev warnings. */
+/** Attach browser error and Vue warning collectors before navigation. */
 export function attachConsole(page: Page): ConsoleCollector {
   const errors: string[] = []
   const warnings: string[] = []
   page.on('console', (msg) => {
     const text = msg.text()
     if (msg.type() === 'error') {
-      if (/favicon/i.test(text) || /net::ERR/i.test(text) || /Failed to load resource/i.test(text)) return
       errors.push(text)
-    } else if (msg.type() === 'warning') {
-      if (/\[Vue warn\]/.test(text)) return
+    } else if (msg.type() === 'warning' && /\[Vue warn\]/.test(text)) {
       warnings.push(text)
     }
   })
@@ -28,6 +26,7 @@ export function attachConsole(page: Page): ConsoleCollector {
 
 export function expectNoConsoleNoise(console: ConsoleCollector): void {
   expect(console.errors, `console errors: ${console.errors.join(' | ')}`).toEqual([])
+  expect(console.warnings, `Vue warnings: ${console.warnings.join(' | ')}`).toEqual([])
 }
 
 export function checkNoHorizontalScroll(page: Page): Promise<boolean> {

@@ -1,4 +1,69 @@
 
+## T20 复核（2026-12-07）：全量回归 + Chrome 自检
+
+**日期**：2026-12-07　**范围**：仅 `front-vue/`；`docs/`、`ui/` 只读未改。
+
+### 做了什么
+
+| 层 | 文件 | 说明 |
+|---|---|---|
+| E2E 配置 | `playwright.config.ts` | 独立端口 5197 + `--strictPort`（不复用开发中的 dev server）、`channel: 'chrome'`（真 Chrome 而非打包 Chromium）、`outputDir` 收进 `node_modules/.cache/playwright`、webServer 显式 `VITE_USE_MOCK=true` |
+| 断言收紧 | `tests/e2e/helpers.ts` | 控制台采集不再豁免 `net::ERR` / favicon / `[Vue warn]`；`expectNoConsoleNoise` 同时断言 0 error 与 0 Vue warning |
+| 用例改造 | `tests/e2e/flows.spec.ts`、`persistence.spec.ts`、`routes-smoke.spec.ts`、`pages.ts` | F3/F6/F7 改事件驱动等待（等 composer 关闭、等 worker 到 ACCEPTED、等向导守卫消失）；跨页一致性改为按 StatCard 标签定位并逐页断言真实数字；冒烟补 `/crm/companies/1042`（详情页）与 768 宽度 |
+| Mock 修复 | `src/mock/handlers/email.ts` | 注册时恢复发信 worker（原型 `mock-email.js` 末行行为）：快照里仍有 60 秒内到期 / SENDING 的作业时 `ensureTicker()`，刷新后作业能继续走到 ACCEPTED，而不是永久停在 QUEUED |
+| 缺陷修复 | `src/components/email/CampaignWizard.vue` | `Approve & start` / `Save draft` 成功后向导自我关闭仍触发脏表单守卫，弹「Close the wizard?」并挡住列表按钮；新增 `savedAndClosed` 标记，成功保存后不再询问 |
+| 回归修复 | `src/views/dashboard/DashboardView.vue`、`src/views/followup/{TodayTasksView,OverdueTasksView}.vue`、`src/views/lead-generation/GlobalSearchView.vue` | `ErrorState` / `EmptyState` 之前传的是不存在的 `on-retry` / `on-action` prop，改为真实 `@retry` / `@action` 事件（Dashboard 错误态 Retry 之前点了没反应） |
+| 回归修复 | `src/components/followup/{NewTaskDialog,RescheduleDialog}.vue` | 到期日改传 `YYYY-MM-DD`（与 mock `parseDue` 的 10:00 口径一致），去掉前端 `setHours(10,0,0,0)` + `toISOString()` 的时区偏移 |
+| 回归修复 | `src/api/modules/companies.ts`、`src/mock/handlers/{dashboard,email}.ts` | 详情页跟进列表带 `view=all`（否则只返回今日/逾期）；Dashboard 待办只统计 PENDING；活跃商机只统计真实商机（去掉阶段回退，T16 已交付）；campaign 排期兼容 ISO 字符串 |
+
+### T20 完成标准（本轮复核）
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| 10 条 E2E 全部通过，连续 3 次无偶发 | ✅ | 全量套件 35/35 全绿（14.9m）；flows 子集连续 3 次 10/10（4.6m / 4.5m，另 1 次含在全量运行中） |
+| 全路由冒烟（41 页 × 4 宽度、0 控制台错误、无横向溢出） | ✅ | `routes-smoke.spec.ts` 4 用例（1440/1024/768/390）全过，5.7m |
+| 空数据 / 全部失败遍历所有页面 | ✅ | `states.spec.ts` 4 用例全过（空态、fail-all 全页错误态、Retry 恢复、关键页显式空态） |
+| XSS 6 类 payload 0 执行 | ✅ | `xss.spec.ts` 14 用例全过（6 payload × 公司搜索 / 全局搜索 + 名称 + 报价备注） |
+| 刷新后数据仍在 + 跨页数字一致 | ✅ | `persistence.spec.ts` 3 用例全过（公司、已发邮件、Dashboard↔列表 5 组数字） |
+| `ui/TEST-REPORT.md` 每条用例在 Vue 版有结论 | ✅ | 沿用 2026-12-04 的 T-01~T-120 对照表；本轮只收紧断言与修缺陷，结论未变 |
+| 生产构建不含 mock | ✅ | `npm run build` ✓ 45.44s；`check:no-mock` 223 文件 OK；`check:bundle` OK；`i18n:check` 0 缺失 / 0 多余 / 0 裸英文 |
+
+### §4 通用完成标准
+
+| 标准 | 结果 | 证据 |
+|---|---|---|
+| `npm run typecheck` 0 错误 | ✅ | `vue-tsc --noEmit` 无输出，EXIT=0 |
+| `npm run build` 成功 | ✅ | `✓ built in 45.44s`（chunk：index 376.88 kB / element-plus 1,041.12 kB / echarts 510.10 kB） |
+| `npm run test` 全部通过 | ✅ | 43 文件 / 435 用例全过（113s） |
+| 控制台 0 error / 0 Vue warning | ✅ | 冒烟 41 页 × 4 宽度 + 10 条主流程 + 状态遍历，在收紧（不再豁免 net::ERR 与 Vue warn）后仍全绿 |
+| 每数据区 Loading / Empty / Error(Retry) 三态 | ✅ | `states.spec.ts` 覆盖；Dashboard 错误态 Retry 本轮修好（之前事件名错，点了无反应） |
+| 新文案 en + zh-CN 齐备 | ✅ | `i18n:check` 0 缺失 / 0 多余 / 0 裸英文（150 个 `.vue` × 12 locale） |
+| 1440 / 1024 / 768 / 390 无页面级横向滚动 | ✅ | 冒烟 4 档全过 |
+| 交互元素有可访问名称、可 Tab | ✅ | 沿用 T19 axe 0 critical/serious；冒烟用例每页 0 控制台噪音 |
+| 与原型一致（或写明偏差） | ✅ | 本轮修的两处均为「向原型靠拢」：发信 worker 刷新后恢复、向导成功关闭不再二次确认 |
+| 新增业务逻辑有单元测试 | ✅ | 本轮改动集中在 mock 恢复与事件绑定，回归由 435 个既有单测 + E2E 覆盖 |
+| 文档 + commit | ✅ | 本节 + `VUE-TEST-REPORT.md` T20 复核小节 + `git commit` |
+
+### 自检中发现并修复的问题（本轮）
+
+| 现象 | 根因 | 处理 |
+|---|---|---|
+| F3 / persistence「已发邮件」找不到 ACCEPTED 行 | 点击发送后 1200ms 就 `page.goto`，send POST 尚未返回即被导航打断，作业根本没落库 | 改为等 composer 隐藏（= POST 已返回）再导航 |
+| 刷新后作业永久停在 QUEUED | mock 只在发信/活动接口里 `ensureTicker()`，刷新后无人重启 worker（原型末行有恢复） | 注册时按原型条件恢复 worker |
+| F6 停在 RUNNING 不完成 | ① `Approve & start` 后残留「Close the wizard?」确认框挡住点击；② 活动列表无轮询，状态变了也不重绘 | ① 向导加 `savedAndClosed` 守卫；② 用例在时钟跳到排期后 reload 读取持久化状态 |
+| persistence 跨页一致性超时 | `.stat__label` 内含 sr-only hint 文本，`getByText('Emails Sent', {exact:true})` 永远匹配不到 | 改为按标签前缀正则匹配 |
+| 刷新后公司列表断言失败（偶发） | reload 后表体还是 `Loading…` 就读了 `innerText` | 改为 `expect(.dt tbody).toContainText(...)` 自动重试 |
+| F7「Plan step」下拉点不开 | el-select 的 placeholder 层挡住 input | 改点 `.el-select` 容器 |
+
+### 与原型的偏差 / 仍待 Owner 确认 / 接真实后端要做的事
+
+沿用 2026-12-04 小节，本轮无新增偏差：`pages.ts` 路由清单需与 `src/router/routes.ts` 手工同步；E2E 只跑 Chrome；接真实后端时关掉 mock adapter（`VITE_USE_MOCK=false`）、替换候选接口（`// candidate endpoint`）、确认认证方案（JWT + refresh），届时 DevBanner 的 mock 控制不可用。TBD 清单（TBD-03/06/09/11/13/16/17/19/20/23/26 等）按原表保持。
+
+### 遗留问题（本轮）
+
+- Campaigns 列表不轮询：运行中的活动要手动刷新才更新状态（原型同样如此，本轮 E2E 用 reload 读取持久化结果）。
+- 发信 worker 只恢复「60 秒内到期」的 QUEUED 作业（与原型条件一致）；更远期的排期作业要等下一次发信/活动操作或下一次到期前的请求触发。
+
 ## T20 E2E 端到端测试套件（2026-12-04）
 
 **日期**：2026-12-04　**范围**：仅 `front-vue/`；`docs/`、`ui/` 未改动。

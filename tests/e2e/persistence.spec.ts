@@ -1,5 +1,12 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { attachConsole, goto, login, resetDemoData, selectOption, expectNoConsoleNoise } from './helpers'
+
+/** StatCard by label. The label element also holds the sr-only hint, so the match is anchored, not exact. */
+function metric(page: Page, name: string) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const label = page.locator('.stat__label').filter({ hasText: new RegExp(`^${escaped}(\\s|$)`) })
+  return page.locator('.stat').filter({ has: label })
+}
 
 test.describe('T20 E2E — persistence & cross-page consistency', () => {
   test.beforeEach(async ({ page }) => {
@@ -7,7 +14,7 @@ test.describe('T20 E2E — persistence & cross-page consistency', () => {
     await resetDemoData(page)
   })
 
-  test('created company + contact survive a page refresh', async ({ page }) => {
+  test('created company survives a page refresh', async ({ page }) => {
     await goto(page, '/crm/companies')
     await page.locator('button:has-text("Add Company")').click()
     await page
@@ -23,8 +30,7 @@ test.describe('T20 E2E — persistence & cross-page consistency', () => {
     // Refresh: the company is still there (localStorage snapshot)
     await page.reload()
     await page.waitForLoadState('networkidle')
-    const list = await page.locator('main').innerText()
-    expect(list).toContain('Persistence Test GmbH')
+    await expect(page.locator('.dt tbody')).toContainText('Persistence Test GmbH', { timeout: 20_000 })
   })
 
   test('sent email survives a page refresh', async ({ page }) => {
@@ -64,35 +70,45 @@ test.describe('T20 E2E — persistence & cross-page consistency', () => {
     await page.locator('.cmp__field:has-text("Body") textarea').fill('Persistence body')
     await page.locator('.cmp__approve .el-checkbox__input').click()
     await page.locator('.cmp__actions button').last().click()
-    await page.waitForTimeout(1200)
-    await page.reload()
-    await page.waitForLoadState('networkidle')
-    // The send job is still ACCEPTED after the refresh (localStorage snapshot)
+    // Wait for the send POST to resolve before leaving: an early navigation aborts it.
+    await expect(page.locator('.el-dialog:visible:has-text("Compose email")')).toBeHidden({ timeout: 30_000 })
     await goto(page, '/email/sent')
-    const sent = await page.locator('main').innerText()
-    expect(sent).toMatch(/ACCEPTED/)
+    const sent = page.getByRole('row').filter({ hasText: 'Persistence send' })
+    await expect(sent).toContainText('ACCEPTED', { timeout: 30_000 })
+    await page.reload()
+    await expect(sent).toContainText('ACCEPTED', { timeout: 30_000 })
   })
 
   test('cross-page numbers agree: dashboard vs list pages', async ({ page }) => {
     const console = attachConsole(page)
-    // Dashboard totals
-    await goto(page, '/dashboard')
-    const dash = await page.locator('main').innerText()
-    const companyTotal = Number((dash.match(/Total Companies\D*(\d+)/) || [])[1])
-    expect(companyTotal).toBeGreaterThan(0)
-    // CRM companies page total matches the dashboard card
+    await goto(page, '/dashboard?range=30')
+    await expect(metric(page, 'Total Companies')).toBeVisible()
+    const companyTotal = await metric(page, 'Total Companies').locator('.stat__value').innerText()
+    expect(Number(companyTotal)).toBeGreaterThan(0)
+    const pending = await page.locator('.dash-alert strong').innerText()
+    const today = await page.getByRole('tab', { name: /^Today/ }).locator('.tab-cnt').innerText()
+    const overdue = await page.getByRole('tab', { name: /^Overdue/ }).locator('.tab-cnt').innerText()
+    const sent = await metric(page, 'Emails Sent').locator('.stat__value').innerText()
+    const accepted = (await metric(page, 'Emails Sent').locator('.stat__sub').innerText()).match(/^([\d,]+) accepted/)?.[1]
+    expect(accepted).toBeDefined()
+    const replies = await metric(page, 'Emails Replied').locator('.stat__value').innerText()
+    const activeOpps = await metric(page, 'Active Opportunities').locator('.stat__value').innerText()
+
     await goto(page, '/crm/companies')
-    const companies = await page.locator('main').innerText()
-    const companyTotalPage = Number((companies.match(/Total Companies\D*(\d+)/) || [])[1])
-    expect(companyTotalPage).toBe(companyTotal)
-    // Pending replies: dashboard alert vs inbox unhandled pill
+    await expect(metric(page, 'Total Companies').locator('.stat__value')).toHaveText(companyTotal)
     await goto(page, '/email/inbox')
-    const inbox = await page.locator('main').innerText()
-    expect(inbox).toMatch(/Needs association|Unhandled/i)
-    // Followup due counts exist on both dashboard and followup page
+    await expect(page.getByRole('button', { name: /^Unhandled/ }).locator('b')).toHaveText(pending)
     await goto(page, '/followup/today')
-    const followup = await page.locator('main').innerText()
-    expect(followup).toMatch(/Today|Overdue/i)
+    await expect(metric(page, 'Due Today').locator('.stat__value')).toHaveText(today)
+    await expect(metric(page, 'Overdue').locator('.stat__value')).toHaveText(overdue)
+    await goto(page, '/analytics/email?days=30')
+    await expect(metric(page, 'Sent').locator('.stat__value')).toHaveText(sent)
+    await expect(metric(page, 'Sent').locator('.stat__sub')).toContainText(`${accepted} accepted`)
+    await expect(metric(page, 'Replies').locator('.stat__value')).toHaveText(replies)
+    await goto(page, '/sales/opportunities')
+    const stageCounts = await page.locator('.opp__col:not([data-stage="WON"], [data-stage="LOST"]) .opp__count').allInnerTexts()
+    expect(stageCounts).toHaveLength(9)
+    expect(stageCounts.reduce((total, count) => total + Number(count), 0)).toBe(Number(activeOpps))
     expectNoConsoleNoise(console)
   })
 })

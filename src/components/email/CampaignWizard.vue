@@ -141,6 +141,8 @@ const startMode = ref<'now' | 'at'>('now')
 const startAt = ref<Date | null>(null)
 const approved = ref(false)
 const saving = ref(false)
+/** Set when the wizard closes itself after a successful save — the dirty-form guard must not fire. */
+const savedAndClosed = ref(false)
 
 const selectedCompanies = computed(() => companies.value.filter((c) => selected.value.includes(c.id)))
 const recipientList = computed(() =>
@@ -171,7 +173,7 @@ function actionError(e: unknown): void {
   ElMessage.error(toApiError(e).message)
 }
 function close(v: boolean): void {
-  if (!v && (selected.value.length || name.value)) {
+  if (!v && !savedAndClosed.value && (selected.value.length || name.value)) {
     ElMessageBox.confirm(t('email.wizard.closeDetail'), t('email.wizard.closeConfirm'), {
       confirmButtonText: t('email.wizard.saveDraft'),
       cancelButtonText: t('email.wizard.cancel'),
@@ -194,6 +196,7 @@ async function init(): Promise<void> {
   templateId.value = null
   name.value = ''
   approved.value = false
+  savedAndClosed.value = false
   check.value = null
   preview.value = null
   try {
@@ -328,6 +331,7 @@ async function save(approve: boolean): Promise<void> {
         ? t('email.wizard.created', { id: `CMP-${cp.id}`, queued: cp.queued ?? 0 })
         : t('email.wizard.draftSaved', { id: `CMP-${cp.id}` }),
     )
+    savedAndClosed.value = true
     emit('update:open', false)
     emit('done')
   } catch (e) {

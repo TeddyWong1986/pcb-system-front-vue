@@ -146,11 +146,11 @@ const todayDate = computed(() => fmtLongDate(new Date(), locale.value))
     <!-- KPI rows (overview-dependent; both rows fail or succeed together) -->
     <div v-if="ovAsync.loading.value" class="card dash-loading"><LoadingState :lines="2" /></div>
     <div v-else-if="ovAsync.error.value" class="card dash-loading">
-      <ErrorState :error="ovAsync.error.value" :on-retry="() => ovAsync.run(Number(validRange))" />
+      <ErrorState :error="ovAsync.error.value" @retry="() => ovAsync.run(Number(validRange))" />
     </div>
     <!-- No companies at all: every counter would be 0 — say so instead of drawing 9 zero cards (prototype). -->
     <div v-else-if="ovAsync.data.value && !ovAsync.data.value.totalCompanies" class="card dash-loading">
-      <EmptyState :title="t('dashboard.kpiEmpty')" :description="t('dashboard.trendEmptyDesc')" :action-text="t('dashboard.trendEmptyAction')" :on-action="() => nav('/lead-generation/search')" />
+      <EmptyState :title="t('dashboard.kpiEmpty')" :description="t('dashboard.trendEmptyDesc')" :action-text="t('dashboard.trendEmptyAction')" @action="() => nav('/lead-generation/search')" />
     </div>
     <DashboardKpiRows v-else-if="ovAsync.data.value" :data="ovAsync.data.value" @navigate="nav" />
 
@@ -160,8 +160,8 @@ const todayDate = computed(() => fmtLongDate(new Date(), locale.value))
         <div class="card-head"><h3 class="card-title">{{ t('dashboard.trendTitle') }}</h3><p class="card-sub">{{ t('dashboard.trendSub') }}</p></div>
         <div class="card-body">
           <LoadingState v-if="trendAsync.loading.value" :lines="4" />
-          <ErrorState v-else-if="trendAsync.error.value" :error="trendAsync.error.value" :on-retry="() => trendAsync.run(Number(validRange))" />
-          <EmptyState v-else-if="!trendAsync.data.value?.total" :title="t('dashboard.trendEmpty', { days: trendAsync.data.value?.days ?? validRange })" :description="t('dashboard.trendEmptyDesc')" :action-text="t('dashboard.trendEmptyAction')" :on-action="() => nav('/lead-generation/search')" />
+          <ErrorState v-else-if="trendAsync.error.value" :error="trendAsync.error.value" @retry="() => trendAsync.run(Number(validRange))" />
+          <EmptyState v-else-if="!trendAsync.data.value?.total" :title="t('dashboard.trendEmpty', { days: trendAsync.data.value?.days ?? validRange })" :description="t('dashboard.trendEmptyDesc')" :action-text="t('dashboard.trendEmptyAction')" @action="() => nav('/lead-generation/search')" />
           <template v-else>
             <p class="chart-summary">{{ trendSummary }}</p>
             <LineChart :points="trendAsync.data.value!.points" :label="t('dashboard.trendTitle')" />
@@ -172,7 +172,7 @@ const todayDate = computed(() => fmtLongDate(new Date(), locale.value))
         <div class="card-head"><h3 class="card-title">{{ t('dashboard.countryTitle') }}</h3><p class="card-sub">{{ t('dashboard.countrySub') }}</p></div>
         <div class="card-body">
           <LoadingState v-if="cntAsync.loading.value" :lines="4" />
-          <ErrorState v-else-if="cntAsync.error.value" :error="cntAsync.error.value" :on-retry="cntAsync.run" />
+          <ErrorState v-else-if="cntAsync.error.value" :error="cntAsync.error.value" @retry="cntAsync.run" />
           <EmptyState v-else-if="!cntAsync.data.value?.total" :title="t('dashboard.countryEmpty')" />
           <BarList v-else :items="countryItems" :total="cntAsync.data.value!.total" :label="t('dashboard.countryTitle')" @select="onCountrySelect" />
         </div>
@@ -185,7 +185,7 @@ const todayDate = computed(() => fmtLongDate(new Date(), locale.value))
         <div class="card-head"><h3 class="card-title">{{ t('dashboard.sourceTitle') }}</h3><p class="card-sub">{{ t('dashboard.sourceSub') }}</p></div>
         <div class="card-body">
           <LoadingState v-if="srcAsync.loading.value" :lines="4" />
-          <ErrorState v-else-if="srcAsync.error.value" :error="srcAsync.error.value" :on-retry="srcAsync.run" />
+          <ErrorState v-else-if="srcAsync.error.value" :error="srcAsync.error.value" @retry="srcAsync.run" />
           <EmptyState v-else-if="!srcAsync.data.value?.total" :title="t('dashboard.sourceEmpty')" />
           <template v-else>
             <BarList :items="sourceItems" :total="srcAsync.data.value!.total" :label="t('dashboard.sourceTitle')" :is-row-clickable="(r) => r.key !== 'OTHER'" @select="onSourceSelect" />
@@ -197,7 +197,7 @@ const todayDate = computed(() => fmtLongDate(new Date(), locale.value))
         <div class="card-head"><h3 class="card-title">{{ t('dashboard.gradeTitle') }}</h3><p class="card-sub">{{ t('dashboard.gradeSub') }}</p></div>
         <div class="card-body">
           <LoadingState v-if="gradeAsync.loading.value" :lines="4" />
-          <ErrorState v-else-if="gradeAsync.error.value" :error="gradeAsync.error.value" :on-retry="gradeAsync.run" />
+          <ErrorState v-else-if="gradeAsync.error.value" :error="gradeAsync.error.value" @retry="gradeAsync.run" />
           <EmptyState v-else-if="!gradeAsync.data.value?.total" :title="t('dashboard.gradeEmpty')" />
           <template v-else>
             <DonutChart :items="gradeItems" :total="gradeAsync.data.value!.total" :label="t('dashboard.gradeTitle')" @select="onGradeSelect" />
@@ -218,7 +218,7 @@ const todayDate = computed(() => fmtLongDate(new Date(), locale.value))
         </div>
         <div class="card-body">
           <LoadingState v-if="actAsync.loading.value" :lines="4" />
-          <ErrorState v-else-if="actAsync.error.value" :error="actAsync.error.value" :on-retry="actAsync.run" />
+          <ErrorState v-else-if="actAsync.error.value" :error="actAsync.error.value" @retry="actAsync.run" />
           <EmptyState v-else-if="!actAsync.data.value?.length" :title="t('dashboard.activitiesEmpty')" />
           <ActivityFeed v-else :items="actAsync.data.value!" @click="onActivityClick" />
         </div>
@@ -232,7 +232,7 @@ const todayDate = computed(() => fmtLongDate(new Date(), locale.value))
         </div>
         <div class="card-body">
           <LoadingState v-if="fuAsync.loading.value" :lines="3" />
-          <ErrorState v-else-if="fuAsync.error.value" :error="fuAsync.error.value" :on-retry="fuAsync.run" />
+          <ErrorState v-else-if="fuAsync.error.value" :error="fuAsync.error.value" @retry="fuAsync.run" />
           <FollowupPanel v-else-if="fuAsync.data.value" :data="fuAsync.data.value" @navigate="nav" />
         </div>
       </section>
@@ -243,7 +243,7 @@ const todayDate = computed(() => fmtLongDate(new Date(), locale.value))
       <div class="card-head"><h3 class="card-title">{{ t('dashboard.funnelTitle') }}</h3><p class="card-sub">{{ t('dashboard.funnelSub') }}</p></div>
       <div class="card-body">
         <LoadingState v-if="convAsync.loading.value" :lines="2" />
-        <ErrorState v-else-if="convAsync.error.value" :error="convAsync.error.value" :on-retry="convAsync.run" />
+        <ErrorState v-else-if="convAsync.error.value" :error="convAsync.error.value" @retry="convAsync.run" />
         <EmptyState v-else-if="!convAsync.data.value?.stages[0]?.count" :title="t('dashboard.funnelEmpty')" />
         <template v-else>
           <FunnelChart :stages="funnelStages" :label="t('dashboard.funnelTitle')" @select="onFunnelSelect" />

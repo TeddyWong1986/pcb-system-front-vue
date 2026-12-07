@@ -12,6 +12,7 @@ export const PAGES = [
   '/data-center/duplicates',
   '/data-center/imports',
   '/crm/companies',
+  '/crm/companies/1042',
   '/crm/contacts',
   '/crm/pipeline',
   '/crm/trade-records',

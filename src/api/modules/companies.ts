@@ -69,7 +69,7 @@ export function createCompaniesApi(client: ApiClient): CompaniesApi {
     listTimeline: (companyId, category, options = {}) =>
       client.get<CompanyTimeline>(`/companies/${companyId}/timeline`, category ? { category } : undefined, { signal: options.signal }),
     listFollowups: (companyId, options = {}) =>
-      client.get<CompanyFollowupList>('/followups', { companyId }, { signal: options.signal }),
+      client.get<CompanyFollowupList>('/followups', { companyId, view: 'all' }, { signal: options.signal }),
     listAnalyses: (companyId, options = {}) =>
       client.get<PageResult<CompanyAnalysis>>(`/ai/companies/${companyId}/history`, undefined, { signal: options.signal })
   }

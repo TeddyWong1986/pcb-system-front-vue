@@ -45,6 +45,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { followupApi } from '@/api/modules/followup'
 import { toApiError } from '@/api/errors'
+import { fmtDate } from '@/utils/format'
 import type { FollowupTask } from '@/types'
 
 const props = defineProps<{
@@ -94,11 +95,10 @@ async function submit(): Promise<void> {
     ElMessage.error(t('followup.reschedule.errDue'))
     return
   }
-  day.setHours(10, 0, 0, 0)
   const noteText = reason.value.trim()
   busy.value = true
   try {
-    await followupApi.rescheduleTask(props.task.id, { dueAt: day.toISOString(), reason: noteText || undefined })
+    await followupApi.rescheduleTask(props.task.id, { dueAt: fmtDate(day), reason: noteText || undefined })
     ElMessage.success(t('followup.reschedule.doneMsg', { id: props.task.id }))
     emit('done')
     emit('update:modelValue', false)

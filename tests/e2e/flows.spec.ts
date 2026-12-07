@@ -16,10 +16,9 @@ import {
 
 test.describe('T20 E2E — 10 main flows', () => {
   test.beforeEach(async ({ page }) => {
-    const console = attachConsole(page)
     await login(page)
-    await setLatency(page, 150)
     await resetDemoData(page)
+    await setLatency(page, 150)
   })
 
   test('F1 login -> dashboard KPI card -> click navigates with query filter', async ({ page }) => {
@@ -111,11 +110,12 @@ test.describe('T20 E2E — 10 main flows', () => {
     await page.locator('.cmp__field:has-text("Body") textarea').fill('Dear team, we would like to request a prototype quote.')
     await page.locator('.cmp__approve .el-checkbox__input').click()
     await page.locator('.cmp__actions button').last().click()
-    await page.waitForTimeout(1200)
-    // Sent list shows the email ACCEPTED
+    // The composer closes only after the send POST resolved — navigating earlier aborts the
+    // in-flight request, so the job would never be created.
+    await expect(page.locator('.el-dialog:visible:has-text("Compose email")')).toBeHidden({ timeout: 30_000 })
+    // Sent list shows the email ACCEPTED (worker: QUEUED → SENDING → ACCEPTED, table polls while queued)
     await goto(page, '/email/sent')
-    const sentText = await page.locator('main').innerText()
-    expect(sentText).toMatch(/ACCEPTED/)
+    await expect(page.getByRole('row').filter({ hasText: 'PCB prototype inquiry' })).toContainText('ACCEPTED', { timeout: 30_000 })
     // Company lead status becomes CONTACTED
     await goto(page, '/crm/companies')
     await page
@@ -259,55 +259,91 @@ test.describe('T20 E2E — 10 main flows', () => {
     await page.locator('.el-dialog:visible .el-dialog__footer button:has-text("Next")').click()
     // Step 4: name the campaign, tick the approval checkbox, then approve & start
     await page.locator('#wizard-name').fill('E2E Campaign')
-    // Step 4: tick the approval checkbox, then approve & start
+    const start = new Date(Date.now() + 60 * 60 * 1000)
+    const localStart = await page.evaluate((timestamp) => {
+      const date = new Date(timestamp)
+      return `${date.toLocaleDateString('sv-SE')} ${date.toLocaleTimeString('en-GB')}`
+    }, start.getTime())
+    await page.locator('.el-dialog:visible .el-radio:has(input[value="at"])').click()
+    const schedule = page.locator('.el-dialog:visible .el-date-editor input')
+    await schedule.fill(localStart)
+    await schedule.press('Enter')
     await page
       .locator('.el-dialog:visible .el-checkbox:has-text("I reviewed the template")')
       .click()
     await page.locator('.el-dialog .el-dialog__footer button:has-text("Approve & start")').click()
-    await page.waitForTimeout(1200)
-    await goto(page, '/email/campaigns')
     const campaignRow = page.locator('.dt tbody tr', { hasText: /e2e campaign/i })
-    await campaignRow.waitFor({ state: 'visible', timeout: 15_000 })
-    // The simulated worker may complete the 1-recipient campaign almost immediately —
-    // pause within the RUNNING window if there is one, otherwise completion is what we assert
-    if (/running/i.test(await campaignRow.innerText())) {
-      await campaignRow.getByRole('button', { name: /pause/i }).click()
-      await confirmElMessageBox(page)
-      await expect(campaignRow).toContainText(/paused/i)
-      await campaignRow.getByRole('button', { name: /resume/i }).click()
-      await confirmElMessageBox(page)
-      await expect(campaignRow).toContainText(/running|completed/i, { timeout: 30_000 })
-    }
-    // The worker drains the queue; the campaign completes
-    await expect(campaignRow).toContainText(/completed/i, { timeout: 60_000 })
+    await expect(campaignRow).toContainText(/scheduled/i)
+    await campaignRow.getByRole('button', { name: /pause/i }).click()
+    await confirmElMessageBox(page)
+    await expect(campaignRow).toContainText(/paused/i)
+    await campaignRow.getByRole('button', { name: /resume/i }).click()
+    await confirmElMessageBox(page)
+    await expect(campaignRow).toContainText(/running/i)
+    // Jump past the scheduled start: the worker then drains the single target. The list has no
+    // polling, so reload to read the campaign status the worker persisted.
+    await page.clock.setFixedTime(new Date(start.getTime() + 60_000))
+    await page.waitForTimeout(3000)
+    await page.reload()
+    await expect(page.locator('.dt tbody tr', { hasText: /e2e campaign/i })).toContainText(/completed/i, { timeout: 20_000 })
   })
 
-  test('F7 followup task complete -> history records it -> next step scheduled', async ({ page }) => {
+  test('F7 followup email -> SMTP acceptance -> automatic completion and next task', async ({ page }) => {
+    const companyName = '[DEMO] Follow-up E2E'
+    const subject = 'Follow-up E2E subject'
+    const companyId = await page.evaluate(async (companyName) => {
+      const companiesPath = '/src/api/modules/companies.ts'
+      const contactsPath = '/src/api/modules/contacts.ts'
+      const { companiesApi }: typeof import('../../src/api/modules/companies') = await import(companiesPath)
+      const { contactsApi }: typeof import('../../src/api/modules/contacts') = await import(contactsPath)
+      const company = await companiesApi.create({
+        companyName,
+        website: 'https://followup-e2e.example',
+        countryCode: 'DE',
+        sourceNote: 'T20 demo fixture'
+      })
+      await contactsApi.create({
+        companyId: company.id,
+        fullName: '[DEMO] Follow-up Contact',
+        email: 'contact@followup-e2e.example',
+        source: 'MANUAL',
+        emailStatus: 'VALID'
+      })
+      return company.id
+    }, companyName)
+
     await goto(page, '/followup/today')
-    const before = await page.locator('.dt tbody tr').count()
-    expect(before).toBeGreaterThan(0)
-    // The Send button guards tasks without a contact email (seed data: none sendable today)
-    const sendBtn = page.locator('.dt tbody tr button:has-text("Send")').first()
-    if ((await sendBtn.count()) > 0 && (await sendBtn.isDisabled())) {
-      expect(await sendBtn.getAttribute('title')).toMatch(/email/i)
-    }
-    // Complete the first task with an outcome + note
-    const taskText = await page.locator('.dt tbody tr').first().innerText()
-    await page.locator('.dt tbody tr').first().locator('button:has-text("Done")').click()
-    await page.locator('.el-dialog:visible .complete__outcomes input[value="OTHER"]').check({ force: true })
-    await page.locator('.el-dialog:visible textarea').fill('E2E completed by phone call')
-    await page.locator('.el-dialog:visible button:has-text("Save")').click()
-    await page.waitForTimeout(1000)
-    const toast = await lastToast(page)
-    expect(toast).toMatch(/completed|done/i)
-    // The completed task left the today list
-    const after = await page.locator('.dt tbody tr').count()
-    expect(after).toBeLessThan(before)
-    // Activity history records the completion
-    await goto(page, '/followup/history')
-    const hist = await page.locator('main').innerText()
-    expect(hist).toMatch(/Completed/i)
-    expect(await page.locator('.dt tbody tr').count()).toBeGreaterThan(0)
+    await page.getByRole('button', { name: /new follow-up task/i }).click()
+    const taskDialog = page.getByRole('dialog', { name: /new follow-up task/i })
+    await taskDialog.locator('.company-selector input').fill(companyName)
+    await page.getByRole('option', { name: /Follow-up E2E/ }).click()
+    await taskDialog.locator('.el-form-item').filter({ hasText: /^Plan step/ }).locator('.el-select').click()
+    await page.getByRole('option', { name: /Day 0/ }).click()
+    await taskDialog.locator('.contact-selector').click()
+    await page.getByRole('option', { name: /follow-up contact/i }).click()
+    const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'))
+    const due = taskDialog.locator('.el-date-editor input')
+    await due.fill(today)
+    await due.press('Enter')
+    await taskDialog.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(taskDialog).toBeHidden()
+
+    const row = page.locator('.dt tbody tr').filter({ hasText: companyName })
+    await row.getByRole('button', { name: /send/i }).click()
+    const composer = page.getByRole('dialog', { name: /compose email/i })
+    await composer.locator('.cmp__field:has-text("Subject") input').fill(subject)
+    await composer.locator('.cmp__field:has-text("Body") textarea').fill('Follow-up after our PCB discussion.')
+    await composer.locator('.cmp__approve .el-checkbox__input').click()
+    await composer.locator('.cmp__actions button').last().click()
+    await expect(composer).toBeHidden()
+
+    await goto(page, '/email/sent')
+    const sentRow = page.getByRole('row').filter({ hasText: subject })
+    await expect(sentRow).toContainText('ACCEPTED', { timeout: 20_000 })
+
+    await goto(page, `/crm/companies/${companyId}?tab=follow-up`)
+    await expect(page.getByRole('row').filter({ hasText: 'Day 0 · first outreach' })).toContainText(/completed/i)
+    await expect(page.getByRole('row').filter({ hasText: 'Day 3 · short follow-up' })).toContainText('[DEMO] Follow-up Contact')
   })
 
   test('F8 AI scoring -> apply grade confirmed -> company history records it', async ({ page }) => {

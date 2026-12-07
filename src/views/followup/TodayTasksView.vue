@@ -191,7 +191,7 @@ import { useTable, type RowKey } from '@/composables/useTable'
 import { useEmailComposer } from '@/composables/useEmailComposer'
 import { followupApi } from '@/api/modules/followup'
 import { toApiError } from '@/api/errors'
-import { DASH, fmtDateTime, fmtTimeOnly } from '@/utils/format'
+import { DASH, fmtDate, fmtDateTime, fmtTimeOnly } from '@/utils/format'
 import { FOLLOWUP_DISPLAY_OPTIONS, FOLLOWUP_KIND_OPTIONS } from '@/utils/constants'
 import type { FollowupCalendar, FollowupRule, FollowupStats, FollowupTask } from '@/types'
 import type { StatusBarItem, TableColumn } from '@/components/common/types'
@@ -487,7 +487,7 @@ async function bulkReschedule(keys: RowKey[], clear: () => void): Promise<void> 
   tomorrow.setHours(10, 0, 0, 0)
   busy.value = true
   try {
-    const r = await followupApi.bulkAction({ ids: keys as number[], action: 'reschedule', dueAt: tomorrow.toISOString() })
+    const r = await followupApi.bulkAction({ ids: keys as number[], action: 'reschedule', dueAt: fmtDate(tomorrow) })
     ElMessage.success(t('followup.bulk.doneMsg', { done: r.done, failed: r.failed.length }))
     r.failed.forEach((f) => ElMessage.warning(t('followup.bulk.failedDetail', { id: f.id, message: f.message })))
     clear()

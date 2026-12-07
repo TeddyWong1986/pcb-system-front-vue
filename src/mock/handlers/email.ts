@@ -1158,8 +1158,9 @@ function launchCampaign(
     throw fail(409, `${a.email}: SMTP not connected - test SMTP in Email Accounts`)
   }
   if (q.approved !== true) throw fail(422, 'Human approval of the template, preview and recipient list is required')
-  const sched = q.scheduleAt ? Number(q.scheduleAt) : 0
-  if (sched && sched < now - 60_000) throw fail(400, 'Schedule time must be in the future')
+  const timestamp = Number(q.scheduleAt)
+  const sched = q.scheduleAt && Number.isNaN(timestamp) ? Date.parse(String(q.scheduleAt)) : timestamp
+  if (q.scheduleAt && (!Number.isFinite(sched) || sched < now - 60_000)) throw fail(400, 'Schedule time must be in the future')
   const rows = campCheck(db, q)
   const targets = cp.targets.map((t, i) => {
     const row = rows[i]
@@ -2271,4 +2272,12 @@ export function registerEmailHandlers(router: MockRouter): void {
     bump()
     return ok({ id: s.id, removed: true })
   })
+
+  // Refresh recovery (prototype mock-email.js last line): resume the sending worker when a restored
+  // snapshot still has queued / sending jobs, so they reach ACCEPTED without another send.
+  const restored = db()
+  const outstanding =
+    restored.email.jobs.some((j) => (j.status === 'QUEUED' && j.scheduleAt <= Date.now() + 60_000) || j.status === 'SENDING') ||
+    restored.email.syncs.some((s) => s.status === 'RUNNING')
+  if (outstanding) ensureTicker()
 }

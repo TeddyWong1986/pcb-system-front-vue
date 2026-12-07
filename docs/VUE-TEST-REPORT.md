@@ -1,4 +1,70 @@
 
+## T20 复核测试报告（2026-12-07）：全量回归 + Chrome 自检
+
+### 1. 执行命令
+
+| 命令 | 结果 |
+|---|---|
+| `npx playwright test`（自动起 5197 端口 dev server + `VITE_USE_MOCK=true`，真 Chrome） | ✅ **35/35 全绿，14.9m，exit 0** |
+| `npx playwright test tests/e2e/flows.spec.ts` ×2（稳定性复跑） | ✅ 10/10（4.6m）、10/10（4.5m）；加上全量运行内的 1 次，连续 3 次无偶发 |
+| `npm run typecheck` | ✅ EXIT=0，无输出 |
+| `npm run test`（vitest） | ✅ 43 文件 / 435 用例全过（113s） |
+| `npm run build` | ✅ `✓ built in 45.44s` |
+| `npm run check:no-mock` | ✅ 223 文件扫描，无 mock 代码或演示数据 |
+| `npm run check:bundle` | ✅ echarts chunk 仅注册 series：line / bar / pie |
+| `npm run i18n:check` | ✅ 0 缺失 / 0 多余 / 0 裸英文（150 个 `.vue` × 每语言 12 模块） |
+
+### 2. 十条主流程（`flows.spec.ts`）
+
+| # | 主流程 | 结果 | 用时 |
+|---|---|---|---|
+| F1 | 登录 → Dashboard 指标卡 → 带筛选跳转 | ✅ | 21.4s |
+| F2 | Global Search → 任务完成 → 导入 → 去重审核 → 合并 | ✅ | 24.0s |
+| F3 | 新建公司 → 加联系人 → 写信批准 → Sent ACCEPTED → 公司 CONTACTED | ✅ | 31.9s |
+| F4 | Inbox 同步 → 回复匹配 → 跟进暂停 → 标记已处理 → 恢复 | ✅ | 27.0s |
+| F5 | 确认退订 → 抑制名单 → 再写信被拦截 | ✅ | 28.0s |
+| F6 | Campaign 向导 → 暂停 → 恢复 → 完成 | ✅ | 24.8s |
+| F7 | 跟进任务发信 → SMTP 接受 → 自动完成 → 生成下一步 | ✅ | 28.8s |
+| F8 | AI 评分 → 确认应用等级 → 公司历史 | ✅ | 28.0s |
+| F9 | 询价邮件 → RFQ 预填 → 报价 → 发送 → 接受 → 商机赢单 | ✅ | 40.5s |
+| F10 | 设置关闭 AI → AI 页提示 → 恢复 | ✅ | 21.2s |
+
+### 3. 冒烟 / 状态 / XSS / 持久化
+
+| 套件 | 结果 |
+|---|---|
+| `routes-smoke.spec.ts`（41 路由 × 1440/1024/768/390） | ✅ 4 用例全过（5.7m）：主区非空、0 页面级横向溢出、0 控制台错误与 Vue warning |
+| `states.spec.ts`（空数据 / 全部失败 / Retry 恢复 / 关键页空态） | ✅ 4 用例全过 |
+| `xss.spec.ts`（6 payload × 公司搜索 / 全局搜索 + 公司联系人名 + 报价备注） | ✅ 14 用例全过，0 执行 0 dialog |
+| `persistence.spec.ts` | ✅ 3 用例全过：公司刷新保留、已发邮件刷新仍 ACCEPTED、Dashboard↔Companies / Inbox / Follow-up / Analytics / Opportunities 五组数字一致 |
+
+### 4. 本轮新增 / 修正的用例
+
+| 编号 | 用例 | 结果 |
+|---|---|---|
+| V-T20-201 | F3：发送后等 composer 关闭再导航，Sent 行在 30s 内变 ACCEPTED（防「POST 被导航打断」） | ✅ |
+| V-T20-202 | F6：时钟跳到排期后 reload，活动行显示 Completed（列表无轮询，靠持久化状态判定） | ✅ |
+| V-T20-203 | F7：`Plan step` 下拉按 `.el-select` 容器点击后可选 Day 0，任务保存成功 | ✅ |
+| V-T20-204 | F7：发信 → Sent ACCEPTED → 公司 Follow-up 页 Day 0 完成、Day 3 已排 | ✅ |
+| V-T20-205 | persistence：StatCard 按标签前缀定位（`.stat__label` 含 sr-only hint） | ✅ |
+| V-T20-206 | persistence：刷新后表格用自动重试断言（不再读 `Loading…`） | ✅ |
+| V-T20-207 | routes-smoke：新增 `/crm/companies/1042` 详情页与 768 宽度档 | ✅ |
+| V-T20-208 | 全站控制台：不再豁免 `net::ERR` / favicon / `[Vue warn]`，0 error 且 0 Vue warning | ✅ |
+
+### 5. 本轮修复的缺陷
+
+| 缺陷 | 影响 | 修复 |
+|---|---|---|
+| Campaign 向导保存成功后仍弹「Close the wizard?」 | 挡住列表操作，用户以为没保存成功 | `savedAndClosed` 标记，成功保存后跳过脏表单守卫 |
+| 刷新后 QUEUED 作业永不推进 | 演示数据卡在 Queued，Sent Emails 永远不到 ACCEPTED | 注册时按原型条件恢复发信 worker |
+| Dashboard / 待办页 `ErrorState`、`EmptyState` 传 `on-retry` / `on-action` prop | 错误态 Retry 按钮点了没反应（真实缺陷） | 改为 `@retry` / `@action` 事件 |
+| 新建/改期跟进任务用 `toISOString()` 传到期日 | 时区偏移导致落到前一天或当天错位 | 改传 `YYYY-MM-DD`，由 mock `parseDue` 统一到 10:00 |
+| 详情页跟进列表未带 `view=all` | 只返回今日/逾期，历史步骤缺失 | 请求带 `view=all` |
+
+### 6. 结论
+
+T20 完成标准本轮全部满足：10 条主流程连续 3 次全绿；全路由冒烟 41×4 档、空数据/全部失败、XSS、持久化与跨页一致性全过；生产构建不含 mock；`ui/TEST-REPORT.md` T-01~T-120 对照结论不变。遗留项见 `VUE-PROGRESS.md` 的「遗留问题（本轮）」。
+
 ## T20 E2E 测试：10 条主流程 + 全路由冒烟 + 状态 + XSS + 持久化 — 最终测试报告（2026-12-04）
 
 ### 1. 执行命令

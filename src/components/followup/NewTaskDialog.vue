@@ -61,6 +61,7 @@ import CompanySelector from '@/components/common/CompanySelector.vue'
 import ContactSelector from '@/components/common/ContactSelector.vue'
 import { followupApi } from '@/api/modules/followup'
 import { toApiError } from '@/api/errors'
+import { fmtDate } from '@/utils/format'
 import type { FollowupRule } from '@/types'
 
 const props = defineProps<{
@@ -141,8 +142,6 @@ async function submit(): Promise<void> {
     ElMessage.error(t('followup.complete.errNote'))
     return
   }
-  // The mock stores the due at 10:00 local for date-only input.
-  day.setHours(10, 0, 0, 0)
   busy.value = true
   try {
     const r = await followupApi.createTask({
@@ -150,7 +149,7 @@ async function submit(): Promise<void> {
       kind: manual ? 'TASK' : 'EMAIL',
       ruleId: manual ? null : ruleChoice.value,
       contactId: contactId.value,
-      dueAt: day.toISOString(),
+      dueAt: fmtDate(day),
       note: manual ? noteText : undefined
     })
     ElMessage.success(t('followup.newTask.created', { id: r.id }))

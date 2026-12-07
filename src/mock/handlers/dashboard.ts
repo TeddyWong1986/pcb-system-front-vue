@@ -5,8 +5,7 @@
  * All 8 dashboard endpoints + activities + activities count.
  *
  * Key business rules carried over:
- * - activeOpportunities: when sales data exists (T16) use real opp count; until then
- *   fall back to companies with STAGE_OF >=4 and <=6 (TBD-18, same comment as prototype).
+ * - activeOpportunities counts open sales opportunities (T16).
  * - emailsDelivered is always null and deliveryEventsReliable is always false (SMTP ACCEPTED ≠
  *   DELIVERED — EMAIL-FLOW §7).
  * - pendingReplies: only inbound with kind=REPLY (or absent kind) that are not handled.
@@ -68,13 +67,7 @@ export function registerDashboardHandlers(router: MockRouter): void {
     const repCur = inbound.filter((e) => inR(e.at, from)).length
     const repPrev = inbound.filter((e) => inR(e.at, prevFrom, from)).length
 
-    // T16: count real open opportunities; keep the lead-status fallback when no sales data exists.
-    const activeOpportunities =
-      db.data.sales.opps.filter((o) => o.stage !== 'WON' && o.stage !== 'LOST').length ||
-      cs.filter((c) => {
-        const s = STAGE_OF[c.leadStatus]
-        return s !== undefined && s >= 4 && s <= 6
-      }).length
+    const activeOpportunities = visible(db.data.sales.opps).filter((o) => o.stage !== 'WON' && o.stage !== 'LOST').length
 
     return ok({
       days,
@@ -185,7 +178,9 @@ export function registerDashboardHandlers(router: MockRouter): void {
     const now = Date.now()
     const today0 = sod(now)
     const end = today0 + DAY
-    const ts = [...visible(db.data.tasks)].sort((a, b) => a.dueAt - b.dueAt)
+    const ts = visible(db.data.tasks)
+      .filter((t) => t.state === 'PENDING' || t.state === undefined)
+      .sort((a, b) => a.dueAt - b.dueAt)
     const todayTasks = ts.filter((t) => inR(t.dueAt, today0, end))
     const overdueTasks = ts.filter((t) => t.dueAt < today0)
     const next7Tasks = ts.filter((t) => inR(t.dueAt, end, end + 7 * DAY))
