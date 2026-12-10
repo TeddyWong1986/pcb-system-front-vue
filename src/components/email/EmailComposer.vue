@@ -196,9 +196,9 @@ let refreshSeq = 0
 let timer: ReturnType<typeof setTimeout> | null = null
 
 const form = reactive({
-  accountId: null as number | null,
-  templateId: null as number | null,
-  companyId: null as number | null,
+  accountId: null as number | string | null,
+  templateId: null as number | string | null,
+  companyId: null as number | string | null,
   contactId: null as string | null,
   subject: '',
   body: '',
@@ -224,7 +224,7 @@ const templateGroups = computed(() =>
 )
 
 /** Non-contactable recipients stay visible but disabled, with the reason (T12 requirement). */
-async function loadContacts(companyId: number): Promise<ContactOption[]> {
+async function loadContacts(companyId: number | string): Promise<ContactOption[]> {
   const page = await companiesApi.listContacts(companyId)
   return page.records.map((c: ContactRow) => {
     const state = c.contactability.state
@@ -337,7 +337,7 @@ function insertVar(name: string): void {
   })
 }
 
-async function onTemplate(id: number | null): Promise<void> {
+async function onTemplate(id: number | string | null): Promise<void> {
   const tp = templates.value.find((x) => x.id === id)
   if (!tp) return
   if (form.subject.trim() || form.body.trim()) {

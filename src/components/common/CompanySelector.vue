@@ -43,7 +43,8 @@ import { toApiError } from '@/api/errors'
 import type { CompanyListItem } from '@/types'
 
 const props = defineProps<{
-  modelValue: number | null | undefined
+  /** Company ids are snowflake longs returned as strings by the API (contract V4). */
+  modelValue: number | string | null | undefined
   placeholder?: string
   label?: string
   disabled?: boolean
@@ -51,7 +52,7 @@ const props = defineProps<{
   initial?: CompanyListItem | null
 }>()
 const emit = defineEmits<{
-  'update:modelValue': [value: number | null]
+  'update:modelValue': [value: number | string | null]
   select: [company: CompanyListItem | null]
 }>()
 
@@ -100,9 +101,12 @@ function onQuery(query: string): void {
 }
 
 function onChange(value: unknown): void {
-  const id = typeof value === 'number' ? value : null
+  // Company ids are snowflake longs: the API returns them as strings so JavaScript cannot lose
+  // precision. Keep whatever the option carried instead of coercing to number (that truncated the
+  // id and left the picker empty).
+  const id = typeof value === 'number' || typeof value === 'string' ? value : null
   emit('update:modelValue', id)
-  emit('select', id === null ? null : (options.value.find((c) => c.id === id) ?? null))
+  emit('select', id === null ? null : (options.value.find((c) => String(c.id) === String(id)) ?? null))
 }
 
 onBeforeUnmount(cancel)

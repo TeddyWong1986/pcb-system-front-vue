@@ -115,7 +115,7 @@ import type {
   EmailTemplateView,
 } from '@/types'
 
-const props = defineProps<{ open: boolean; draftId?: number | null }>()
+const props = defineProps<{ open: boolean; draftId?: string | null }>()
 const emit = defineEmits<{ 'update:open': [value: boolean]; done: [] }>()
 const { t } = useI18n()
 
@@ -126,11 +126,11 @@ const step = ref(0)
 const companies = ref<CompanyRow[]>([])
 const accounts = ref<EmailAccountView[]>([])
 const templates = ref<EmailTemplateView[]>([])
-const selected = ref<number[]>([])
-const recipient = ref<Record<number, string | null>>({})
-const contactsByCompany = ref<Record<number, ContactRow[]>>({})
-const accountId = ref<number | null>(null)
-const templateId = ref<number | null>(null)
+const selected = ref<string[]>([])
+const recipient = ref<Record<string, string | null>>({})
+const contactsByCompany = ref<Record<string, ContactRow[]>>({})
+const accountId = ref<number | string | null>(null)
+const templateId = ref<number | string | null>(null)
 const preview = ref<EmailPreviewResult | null>(null)
 const previewIndex = ref(0)
 const previewing = ref(false)
@@ -144,7 +144,7 @@ const saving = ref(false)
 /** Set when the wizard closes itself after a successful save — the dirty-form guard must not fire. */
 const savedAndClosed = ref(false)
 
-const selectedCompanies = computed(() => companies.value.filter((c) => selected.value.includes(c.id)))
+const selectedCompanies = computed(() => companies.value.filter((c) => selected.value.includes(String(c.id))))
 const recipientList = computed(() =>
   selected.value.map((id) => ({ companyId: id, contactId: recipient.value[id] ?? null })).filter((x) => x.contactId),
 )
@@ -200,12 +200,19 @@ async function init(): Promise<void> {
   check.value = null
   preview.value = null
   try {
-    const [cl, al, tl] = await Promise.all([
-      companiesApi.list({ size: 1000, sort: 'leadScore,desc' }),
+    const [al, tl] = await Promise.all([
       emailApi.listAccounts(),
       emailApi.listTemplates({ size: 100 }),
     ])
-    companies.value = cl.records.filter(
+    // Companies are paged (backend caps page size at 100): walk pages until
+    // we have enough rows or hit the page ceiling.
+    const all: CompanyRow[] = []
+    for (let page = 1; page <= 5; page++) {
+      const cl = await companiesApi.list({ size: 100, sort: 'leadScore,desc', page })
+      all.push(...cl.records)
+      if (cl.records.length < 100 || all.length >= cl.total) break
+    }
+    companies.value = all.filter(
       (c) => !c.archived && !['DO_NOT_CONTACT', 'WON', 'LOST'].includes(c.leadStatus),
     )
     accounts.value = al
@@ -220,13 +227,13 @@ async function init(): Promise<void> {
   }
 }
 
-async function loadDraft(id: number): Promise<void> {
+async function loadDraft(id: string): Promise<void> {
   const cp = await emailApi.getCampaign(id)
   name.value = cp.name
   templateId.value = cp.templateId
   accountId.value = cp.accountId
-  selected.value = cp.targets.map((x) => x.companyId)
-  recipient.value = Object.fromEntries(cp.targets.map((x) => [x.companyId, x.contactId]))
+  selected.value = cp.targets.map((x) => String(x.companyId))
+  recipient.value = Object.fromEntries(cp.targets.map((x) => [String(x.companyId), x.contactId]))
   await loadContacts()
 }
 
@@ -235,10 +242,17 @@ async function loadContacts(): Promise<void> {
   await Promise.all(
     missing.map(async (id) => {
       try {
-        const p = await companiesApi.listContacts(id, { size: 200 })
+        const p = await companiesApi.listContacts(id, { size: 100 })
         contactsByCompany.value[id] = p.records
         if (!(id in recipient.value)) {
-          const best = p.records.find((c) => c.contactability.state === 'OK' && c.email)
+          // Auto-pick the first selectable contact: prefer OK, then any contact the
+          // picker would not disable (UNVERIFIED is still sendable — only BLOCKED /
+          // NO_EMAIL / ARCHIVED are off the table). Picking only OK left campaigns
+          // with a single UNVERIFIED contact without a recipient, and the backend
+          // rejects a target without contactId.
+          const disabled = new Set(['BLOCKED', 'NO_EMAIL', 'ARCHIVED'])
+          const best = p.records.find((c) => c.contactability?.state === 'OK')
+            ?? p.records.find((c) => !disabled.has(c.contactability?.state))
           recipient.value[id] = best?.id ?? null
         }
       } catch {

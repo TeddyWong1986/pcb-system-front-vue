@@ -70,8 +70,8 @@ import { toApiError, type ApiError } from '@/api/errors'
 import { fmtDate } from '@/utils/format'
 import type { CampaignDetail } from '@/types'
 
-const props = defineProps<{ open: boolean; campaignId?: number | null }>()
-const emit = defineEmits<{ 'update:open': [value: boolean]; edit: [id: number]; sent: [id: number] }>()
+const props = defineProps<{ open: boolean; campaignId?: string | null }>()
+const emit = defineEmits<{ 'update:open': [value: boolean]; edit: [id: string]; sent: [id: string] }>()
 const { t } = useI18n()
 
 const campaign = ref<CampaignDetail | null>(null)

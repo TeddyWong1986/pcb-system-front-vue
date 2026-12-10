@@ -86,7 +86,7 @@ const router = useRouter()
 const stats = ref<InboxStats | null>(null)
 const filter = ref('ALL')
 const keyword = ref('')
-const selectedId = ref<number | null>(null)
+const selectedId = ref<string | null>(null)
 const syncing = ref(false)
 
 const table = useTable<InboxMessage>(
@@ -121,7 +121,7 @@ function onPage(page: number, size: number): void {
   if (size !== table.size) void table.setSize(size)
   else void table.setPage(page)
 }
-function select(id: number): void {
+function select(id: string): void {
   selectedId.value = id
   void router.replace({ query: { ...route.query, message: String(id) } })
   void table.reload({ silent: true })
@@ -162,7 +162,7 @@ async function sync(): Promise<void> {
 
 onMounted(async () => {
   await table.load()
-  const q = Number(route.query.message)
+  const q = String(route.query.message ?? '')
   if (q) selectedId.value = q
   else if (table.rows.length) selectedId.value = table.rows[0].id
 })

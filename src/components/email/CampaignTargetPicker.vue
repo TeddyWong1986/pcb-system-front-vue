@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="picker">
     <p class="picker__note">{{ t('email.wizard.excludeNote', { n: 0 }) }}</p>
     <div class="picker__filters">
@@ -63,8 +63,8 @@ import { fmtDate } from '@/utils/format'
 import type { CompanyRow } from '@/types'
 
 const MAX = 200
-const props = defineProps<{ companies: CompanyRow[]; modelValue: number[]; loading?: boolean }>()
-const emit = defineEmits<{ 'update:modelValue': [value: number[]] }>()
+const props = defineProps<{ companies: CompanyRow[]; modelValue: string[]; loading?: boolean }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 const { t } = useI18n()
 
 const keyword = ref('')
@@ -86,16 +86,16 @@ const shown = computed(() =>
     })
     .slice(0, 300),
 )
-const allShown = computed(() => shown.value.length > 0 && shown.value.every((c) => props.modelValue.includes(c.id)))
+const allShown = computed(() => shown.value.length > 0 && shown.value.every((c) => props.modelValue.includes(String(c.id))))
 
-function toggle(id: number): void {
+function toggle(id: string): void {
   emit(
     'update:modelValue',
     props.modelValue.includes(id) ? props.modelValue.filter((x) => x !== id) : [...props.modelValue, id].slice(0, MAX),
   )
 }
 function toggleAll(value: boolean | string | number): void {
-  const ids = shown.value.map((c) => c.id)
+  const ids = shown.value.map((c) => String(c.id))
   if (value) emit('update:modelValue', [...new Set([...props.modelValue, ...ids])].slice(0, MAX))
   else emit('update:modelValue', props.modelValue.filter((id) => !ids.includes(id)))
 }

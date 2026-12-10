@@ -24,7 +24,7 @@ import { ElMessage } from 'element-plus'
 import { emailApi } from '@/api/modules/email'
 import { toApiError } from '@/api/errors'
 
-const props = defineProps<{ open: boolean; mailId: number; fromEmail: string; domain: string }>()
+const props = defineProps<{ open: boolean; mailId: string; fromEmail: string; domain: string }>()
 const emit = defineEmits<{ 'update:open': [value: boolean]; done: [] }>()
 const { t } = useI18n()
 const busy = ref(false)

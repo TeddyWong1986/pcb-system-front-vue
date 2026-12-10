@@ -37,7 +37,7 @@ import LoadingState from '@/components/common/LoadingState.vue'
 import type { EmailPreviewResult, EmailTemplateView } from '@/types'
 
 defineProps<{
-  templateId: number | null
+  templateId: number | string | null
   templates: EmailTemplateView[]
   preview: EmailPreviewResult | null
   index: number
@@ -45,7 +45,7 @@ defineProps<{
   loading: boolean
 }>()
 const emit = defineEmits<{
-  'update:templateId': [value: number]
+  'update:templateId': [value: number | string]
   prev: []
   next: []
 }>()

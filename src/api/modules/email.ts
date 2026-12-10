@@ -59,7 +59,7 @@ export interface TemplateHistoryEntry {
 }
 
 export interface TemplateSaveResult {
-  id: number
+  id: string
   version?: number
   changed?: string[]
   contentChanged?: boolean
@@ -134,18 +134,18 @@ export interface EmailApi {
   /** Prototype returns the full array (two accounts, no paging). */
   listAccounts(query?: EmailAccountQuery): Promise<EmailAccountView[]>
   createAccount(payload: Record<string, unknown>): Promise<AccountSaveResult>
-  updateAccount(id: number, payload: Record<string, unknown>): Promise<AccountSaveResult>
-  testAccount(id: number, protocol: 'SMTP' | 'IMAP'): Promise<AccountTestResult>
-  setAccountEnabled(id: number, enabled: boolean): Promise<AccountEnabledResult>
-  deleteAccount(id: number): Promise<{ deleted: boolean; disabled: boolean }>
+  updateAccount(id: number | string, payload: Record<string, unknown>): Promise<AccountSaveResult>
+  testAccount(id: number | string, protocol: 'SMTP' | 'IMAP'): Promise<AccountTestResult>
+  setAccountEnabled(id: number | string, enabled: boolean): Promise<AccountEnabledResult>
+  deleteAccount(id: number | string): Promise<{ deleted: boolean; disabled: boolean }>
   /** candidate endpoint (API-SPEC §11) — preview renders variables against company/contact context */
   previewEmail(payload: {
-    templateId?: number | null
+    templateId?: number | string | null
     subject: string
     body: string
-    companyId?: number | null
+    companyId?: number | string | null
     contactId?: string | null
-    accountId?: number | null
+    accountId?: number | string | null
     productName?: string
   }): Promise<EmailPreviewResult>
   /** candidate endpoint (API-SPEC §11) — 9 pre-send checks; blocking/warnings returned */
@@ -153,48 +153,48 @@ export interface EmailApi {
   /** Human approval of the exact recipient/subject/body is mandatory (EMAIL-FLOW §3). */
   sendEmail(payload: EmailSendPayload): Promise<EmailSendResult>
   /** candidate endpoint (API-SPEC §11) — sync INBOX; returns the sync tasks started */
-  syncInbox(accountId?: number): Promise<EmailSyncTask[]>
+  syncInbox(accountId?: number | string): Promise<EmailSyncTask[]>
   /** candidate endpoint (API-SPEC §11) — poll a sync task until status !== 'RUNNING' */
-  getSyncTask(id: number): Promise<EmailSyncTask>
+  getSyncTask(id: number | string): Promise<EmailSyncTask>
   listTemplates(query?: EmailTemplateQuery): Promise<EmailTemplatesPage>
-  getTemplate(id: number): Promise<EmailTemplateView & { history?: TemplateHistoryEntry[] }>
+  getTemplate(id: number | string): Promise<EmailTemplateView & { history?: TemplateHistoryEntry[] }>
   createTemplate(payload: Record<string, unknown>): Promise<TemplateSaveResult>
-  updateTemplate(id: number, payload: Record<string, unknown>): Promise<TemplateSaveResult>
+  updateTemplate(id: number | string, payload: Record<string, unknown>): Promise<TemplateSaveResult>
   /** Duplicate a template with a new id and version 1. */
-  duplicateTemplate(id: number): Promise<TemplateSaveResult>
+  duplicateTemplate(id: number | string): Promise<TemplateSaveResult>
   /** API-SPEC has no DELETE /email-templates: used templates 409; templates with send history are disabled instead. */
-  deleteTemplate(id: number): Promise<{ deleted: boolean; disabled: boolean }>
+  deleteTemplate(id: number | string): Promise<{ deleted: boolean; disabled: boolean }>
 
   // ---------- T13 ----------
   listCampaigns(query?: Record<string, unknown>): Promise<CampaignListPage>
-  getCampaign(id: number): Promise<CampaignDetail>
+  getCampaign(id: number | string): Promise<CampaignDetail>
   createCampaign(payload: Record<string, unknown>): Promise<Campaign>
-  updateCampaign(id: number, payload: Record<string, unknown>): Promise<Campaign>
+  updateCampaign(id: number | string, payload: Record<string, unknown>): Promise<Campaign>
   /** candidate endpoint (API-SPEC §11) — pre-flight check of every recipient */
   checkCampaign(payload: Record<string, unknown>): Promise<CampaignCheckResult>
-  pauseCampaign(id: number): Promise<CampaignActionResult>
-  resumeCampaign(id: number): Promise<CampaignActionResult>
-  cancelCampaign(id: number): Promise<CampaignActionResult>
+  pauseCampaign(id: number | string): Promise<CampaignActionResult>
+  resumeCampaign(id: number | string): Promise<CampaignActionResult>
+  cancelCampaign(id: number | string): Promise<CampaignActionResult>
 
   listSendJobs(query?: Record<string, unknown>): Promise<SendJobListPage>
-  getSendJob(id: number): Promise<SendJobDetail>
-  cancelSendJob(id: number): Promise<SendJob>
-  reconcileSendJob(id: number, payload: { result: 'SENT' | 'NOT_SENT'; note: string }): Promise<SendJob>
-  retrySendJob(id: number, approved: boolean): Promise<SendJob>
+  getSendJob(id: number | string): Promise<SendJobDetail>
+  cancelSendJob(id: number | string): Promise<SendJob>
+  reconcileSendJob(id: number | string, payload: { result: 'SENT' | 'NOT_SENT'; note: string }): Promise<SendJob>
+  retrySendJob(id: number | string, approved: boolean): Promise<SendJob>
 
   listInbox(query?: Record<string, unknown>): Promise<InboxListPage>
-  getInboxMail(id: number): Promise<InboxMailDetail>
-  markInboxRead(id: number): Promise<{ id: number; read: boolean }>
-  markInboxHandled(id: number, payload: { handled?: boolean; note?: string }): Promise<InboxMessage>
+  getInboxMail(id: number | string): Promise<InboxMailDetail>
+  markInboxRead(id: number | string): Promise<{ id: number; read: boolean }>
+  markInboxHandled(id: number | string, payload: { handled?: boolean; note?: string }): Promise<InboxMessage>
   resolveInboxAssociation(
-    id: number,
-    payload: { companyId: number; contactId?: string | null; note: string }
+    id: number | string,
+    payload: { companyId: number | string; contactId?: string | null; note: string }
   ): Promise<InboxMessage>
-  analyzeInboxEmail(payload: { emailId?: number; text?: string }): Promise<InboxAnalysis>
+  analyzeInboxEmail(payload: { emailId?: number | string; text?: string }): Promise<InboxAnalysis>
 
   listSuppressions(query?: Record<string, unknown>): Promise<SuppressionListPage>
   createSuppression(payload: Record<string, unknown>): Promise<SuppressionItem & { affectedContacts: number }>
-  removeSuppression(id: number, payload: { evidence: string; consentConfirmed?: boolean }): Promise<{ id: number; removed: boolean }>
+  removeSuppression(id: number | string, payload: { evidence: string; consentConfirmed?: boolean }): Promise<{ id: number | string; removed: boolean }>
 }
 
 export function createEmailApi(client: ApiClient): EmailApi {

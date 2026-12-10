@@ -248,7 +248,7 @@ const { t } = useI18n()
 const confirm = useConfirm()
 
 const testing = ref<string | null>(null)
-const syncing = ref<number | null>(null)
+const syncing = ref<string | null>(null)
 
 const table = useTable<EmailAccountView>(async () => {
   const rows = await emailApi.listAccounts()
@@ -362,7 +362,7 @@ interface AccountForm {
 }
 
 const formRef = ref<FormInstance | null>(null)
-const dialog = reactive({ open: false, id: null as number | null, hint: '', saving: false, error: '' })
+const dialog = reactive({ open: false, id: null as string | null, hint: '', saving: false, error: '' })
 
 function blank(): AccountForm {
   return {

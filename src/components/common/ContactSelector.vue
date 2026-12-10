@@ -47,11 +47,11 @@ import { toApiError } from '@/api/errors'
 import type { ContactOption } from './types'
 
 const props = defineProps<{
-  companyId: number | null | undefined
+  companyId: number | string | null | undefined
   modelValue: string | number | null | undefined
   label?: string
   disabled?: boolean
-  loader?: (companyId: number) => Promise<ContactOption[]>
+  loader?: (companyId: number | string) => Promise<ContactOption[]>
 }>()
 const emit = defineEmits<{
   'update:modelValue': [value: string | number | null]
@@ -64,7 +64,7 @@ const state = ref<'idle' | 'loading' | 'done' | 'error'>('idle')
 const errorMessage = ref('')
 let seq = 0
 
-async function defaultLoader(companyId: number): Promise<ContactOption[]> {
+async function defaultLoader(companyId: number | string): Promise<ContactOption[]> {
   const page = await companiesApi.listContacts(companyId)
   return page.records.map((c) => ({ id: c.id, name: c.fullName, email: c.email }))
 }

@@ -29,7 +29,7 @@
       <template #cell-subject="{ row }">
         <button type="button" class="link" @click="openDetail(row.id)">{{ row.subject }}</button>
       </template>
-      <template #cell-status="{ row }"><StatusTag :value="row.status" /></template>
+      <template #cell-status="{ row }"><StatusTag :value="row.status" :label="statusLabel(row.status)" /></template>
       <template #cell-replied="{ row }">{{ row.replied ? t('email.sent.replied') : '—' }}</template>
       <template #cell-bounced="{ row }">{{ row.bounced ? t('email.sent.bounced') : '—' }}</template>
       <template #cell-sentAt="{ row }">
@@ -73,7 +73,21 @@ const stats = ref<SendJobStats | null>(null)
 const accounts = ref<EmailAccountView[]>([])
 const filters = ref<FilterValues>({ keyword: '', status: '', accountId: '', reply: '', bounce: '' })
 const drawerOpen = ref(false)
-const jobId = ref<number | null>(null)
+const jobId = ref<string | null>(null)
+
+/** SMTP result enum → user-facing term (accepted ≠ delivered). */
+function statusLabel(status: string | null | undefined): string {
+  switch (status) {
+    case 'QUEUED': return t('email.sent.statQueued')
+    case 'ACCEPTED': return t('email.sent.statAccepted')
+    case 'FAILED': return t('email.sent.statFailed')
+    case 'UNKNOWN': return t('email.sent.statUnknown')
+    case 'BLOCKED': return t('email.sent.statBlocked')
+    case 'PAUSED': return t('email.sent.statusPaused')
+    case 'CANCELLED': return t('email.sent.statusCancelled')
+    default: return status ? String(status) : '—'
+  }
+}
 
 const table = useTable<SendJob>(async (q) => {
   const page = await emailApi.listSendJobs(q)
@@ -87,7 +101,7 @@ const filterFields = computed<FilterField[]>(() => [
     key: 'status',
     type: 'select',
     label: t('email.sent.filterStatus'),
-    options: ['QUEUED', 'ACCEPTED', 'FAILED', 'UNKNOWN', 'BLOCKED', 'PAUSED', 'CANCELLED'].map((s) => ({ value: s, label: s })),
+    options: ['QUEUED', 'ACCEPTED', 'FAILED', 'UNKNOWN', 'BLOCKED', 'PAUSED', 'CANCELLED'].map((s) => ({ value: s, label: statusLabel(s) })),
   },
   {
     key: 'accountId',
@@ -118,7 +132,7 @@ function setStatus(status: string): void {
   filters.value = { ...filters.value, status }
   void table.query({ ...filters.value, status })
 }
-function openDetail(id: number): void {
+function openDetail(id: string): void {
   jobId.value = id
   drawerOpen.value = true
 }

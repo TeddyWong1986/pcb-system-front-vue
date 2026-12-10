@@ -186,16 +186,16 @@ const saving = ref(false)
 const error = ref('')
 const conflict = ref('')
 const bodyRef = ref<{ textarea?: HTMLTextAreaElement } | null>(null)
-const previewCompanyId = ref<number | null>(null)
+const previewCompanyId = ref<number | string | null>(null)
 const previewContactId = ref<string | null>(null)
 const preview = ref<EmailPreviewResult | null>(null)
-const currentId = ref<number | null>(null)
+const currentId = ref<string | null>(null)
 const creating = ref(false)
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 let previewSeq = 0
 
 interface Draft {
-  id: number | null
+  id: string | null
   name: string
   category: TemplateCategory
   language: string
@@ -381,7 +381,7 @@ async function save(): Promise<void> {
   }
 }
 
-async function refreshOne(id: number): Promise<void> {
+async function refreshOne(id: string): Promise<void> {
   const full = await emailApi.getTemplate(id)
   currentId.value = id
   fill(full)

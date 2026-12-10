@@ -17,7 +17,7 @@ export interface ComposerOptions {
   /** Lock the company selector (opened from a company page). */
   lockCompany?: boolean
   /** Inbound email being replied to (marks it handled when the reply is queued). */
-  replyToEmailId?: number | null
+  replyToEmailId?: string | null
   replyFrom?: string | null
   /** AI-generated draft: the composer shows the mandatory review notice. */
   aiGenerated?: boolean

@@ -92,9 +92,9 @@ const router = useRouter()
 const stats = ref<CampaignStats | null>(null)
 const filters = ref<FilterValues>({ keyword: '', status: '' })
 const wizardOpen = ref(false)
-const wizardDraft = ref<number | null>(null)
+const wizardDraft = ref<string | null>(null)
 const detailOpen = ref(false)
-const detailId = ref<number | null>(null)
+const detailId = ref<string | null>(null)
 
 const table = useTable<Campaign>(async (q) => {
   const page = await emailApi.listCampaigns(q)
@@ -141,16 +141,16 @@ function setStatus(status: string): void {
   filters.value = { ...filters.value, status }
   void table.query({ ...filters.value, status })
 }
-function openWizard(id: number | null): void {
+function openWizard(id: string | null): void {
   wizardDraft.value = id
   wizardOpen.value = true
   detailOpen.value = false
 }
-function openDetail(id: number): void {
+function openDetail(id: string): void {
   detailId.value = id
   detailOpen.value = true
 }
-function goSent(campaignId: number): void {
+function goSent(campaignId: string): void {
   void router.push({ path: '/email/sent', query: { campaignId: String(campaignId) } })
 }
 

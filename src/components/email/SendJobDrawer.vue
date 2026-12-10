@@ -28,6 +28,7 @@
         <div><dt>{{ t('email.sent.scheduledLabel') }}</dt><dd>{{ fmtDate(job.scheduleAt) }}</dd></div>
         <div><dt>{{ t('email.sent.delivered') }}</dt><dd class="jd__muted">{{ t('email.sent.deliveredNa') }}</dd></div>
       </dl>
+      <p v-if="job.blockedReason" class="jd__error">{{ t('email.sent.blockedReason') }}: {{ job.blockedReason }}</p>
       <p v-if="job.error" class="jd__error">{{ job.error }}</p>
       <p v-if="job.reconcile" class="jd__hint">
         {{ job.reconcile.result }} · {{ fmtDate(job.reconcile.at) }} — {{ job.reconcile.note }}
@@ -119,7 +120,7 @@ import { fmtDate } from '@/utils/format'
 import type { SendJob } from '@/types'
 import type { SendJobDetail } from '@/api/modules/email'
 
-const props = defineProps<{ open: boolean; jobId?: number | null }>()
+const props = defineProps<{ open: boolean; jobId?: string | null }>()
 const emit = defineEmits<{ 'update:open': [value: boolean]; changed: [] }>()
 const { t } = useI18n()
 const router = useRouter()

@@ -123,7 +123,7 @@ import { useEmailComposer } from '@/composables/useEmailComposer'
 import { fmtDate } from '@/utils/format'
 import type { CompanyRow, ContactRow, InboxMailDetail } from '@/types'
 
-const props = defineProps<{ mailId?: number | null }>()
+const props = defineProps<{ mailId?: string | null }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
 const router = useRouter()
