@@ -120,10 +120,12 @@ const tab = computed<string>({
   }
 })
 
-const id = computed(() => Number(route.params.id))
-const badId = computed(() => !Number.isInteger(id.value) || id.value <= 0)
+// 路由参数必须保持字符串：Snowflake ID（如 2131448903029665794）超出 JS 安全整数范围，
+// 转 Number 会静默改写末位（Q-11 深链接测出来的真实缺陷），导致详情 404。
+const id = computed(() => String(route.params.id))
+const badId = computed(() => !/^\d+$/.test(id.value) || id.value === '0')
 
-const { data: company, error, loading, run } = useAsync((companyId: number) => companiesApi.get(companyId))
+const { data: company, error, loading, run } = useAsync((companyId: string) => companiesApi.get(companyId))
 const notFound = computed(() => badId.value || error.value?.code === 404)
 
 /** Bumped after every write so the open tab remounts with fresh data. */
@@ -149,7 +151,7 @@ function setTab(key: string): void {
 function backToList(): void {
   void router.push('/crm/companies')
 }
-function openCompany(companyId: number): void {
+function openCompany(companyId: number | string): void {
   void router.push(`/crm/companies/${companyId}`)
 }
 
@@ -180,7 +182,7 @@ function onTabChanged(): void {
 function afterSave(saved: CompanyDetail): void {
   formOpen.value = false
   rev.value++
-  void run(saved.id)
+  void run(String(saved.id))
 }
 function afterStale(): void {
   formOpen.value = false

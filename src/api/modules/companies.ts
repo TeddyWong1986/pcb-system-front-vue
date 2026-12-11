@@ -33,13 +33,13 @@ export interface CompanyContactItem {
 
 export interface CompaniesApi {
   list(query?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<CompanyListPage>
-  get(companyId: number, options?: { signal?: AbortSignal }): Promise<CompanyDetail>
+  get(companyId: number | string, options?: { signal?: AbortSignal }): Promise<CompanyDetail>
   create(payload: CompanyCreatePayload): Promise<CompanyDetail>
   update(companyId: number, payload: CompanyUpdatePayload): Promise<CompanyUpdateResult>
   /** Soft delete: history, emails, sources and trade records are kept. */
   archive(companyId: number, reason?: string): Promise<CompanyArchiveResult>
   restore(companyId: number): Promise<CompanyDetail>
-  listContacts(companyId: number, query?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<ContactPage>
+  listContacts(companyId: number | string, query?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<ContactPage>
   listTradeRecords(companyId: number, query?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<CompanyTradePage>
   listEmails(companyId: number, options?: { signal?: AbortSignal }): Promise<CompanyEmailHistory>
   listSources(companyId: number, options?: { signal?: AbortSignal }): Promise<CompanySources>
@@ -53,7 +53,7 @@ export interface CompaniesApi {
 export function createCompaniesApi(client: ApiClient): CompaniesApi {
   return {
     list: (query = {}, options = {}) => client.get<CompanyListPage>('/companies', query, { signal: options.signal }),
-    get: (companyId, options = {}) => client.get<CompanyDetail>(`/companies/${companyId}`, undefined, { signal: options.signal }),
+    get: (companyId: number | string, options = {}) => client.get<CompanyDetail>(`/companies/${companyId}`, undefined, { signal: options.signal }),
     create: (payload) => client.post<CompanyDetail>('/companies', payload),
     update: (companyId, payload) => client.put<CompanyUpdateResult>(`/companies/${companyId}`, payload),
     archive: (companyId, reason) => client.delete<CompanyArchiveResult>(`/companies/${companyId}`, { reason }),

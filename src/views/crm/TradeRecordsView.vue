@@ -332,9 +332,25 @@ const exportColumns = computed(() => [
   { key: 'companyId', label: t('crm.tradeRecords.colCompany') }
 ])
 
+/**
+ * Export the CURRENT FILTERED result in pages of 100.
+ *
+ * The old code asked for `size=100000` in one request; the API rejects any page above 100
+ * (`422 PAGE_SIZE_EXCEEDED`) precisely so a client never silently believes a truncated page is the
+ * whole dataset. Looping keeps list / company tab / export on the same filter + sort口径 and never
+ * truncates silently.
+ */
 async function exportRows(): Promise<TradeRecordRow[]> {
-  const query = { ...table.params, page: 1, size: 100000, ...(table.sort ? { sort: table.sort } : {}) }
-  return (await tradeApi.list(query)).records
+  const base = { ...table.params, ...(table.sort ? { sort: table.sort } : {}) }
+  const rows: TradeRecordRow[] = []
+  let page = 1
+  for (;;) {
+    const result = await tradeApi.list({ ...base, page, size: 100 })
+    rows.push(...result.records)
+    if (result.records.length < 100 || rows.length >= result.total) break
+    page += 1
+  }
+  return rows
 }
 
 function onExported(count: number): void {
