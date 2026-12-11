@@ -24,7 +24,8 @@ export interface SettingsHistoryEntry {
 /** Result of the AI connection test (prototype `POST /settings/ai/test`). */
 export interface AiTestResult {
   at: number
-  status: 'CONNECTED' | 'CONFIGURED' | 'NOT_CONFIGURED'
+  /** CONFIGURED 是 J10 的旧状态（只回答配置就绪度），仅历史记录里可能出现。 */
+  status: 'CONNECTED' | 'CONFIGURED' | 'NOT_CONFIGURED' | 'AUTH_FAILED' | 'TIMEOUT' | 'UNREACHABLE'
   message: string
 }
 
@@ -82,6 +83,8 @@ export interface FollowupSettingsPayload {
 }
 
 export interface AiSettingsPayload {
+  /** 乐观锁：必须回传 GET /settings 的 version，否则 409 STALE_VERSION。 */
+  version: number
   provider: AiProvider
   baseUrl?: string
   /** Write-only; blank keeps the stored key. */

@@ -99,7 +99,10 @@ export default {
       testStatus: {
         connected: '已连接',
         configured: '配置已保存',
-        notConfigured: '未配置'
+        notConfigured: '未配置',
+        authFailed: '密钥被拒',
+        timeout: '超时',
+        unreachable: '无法连接'
       },
       switchOffTitle: '关闭 AI？',
       switchOffMessage: '在重新选择服务商之前，所有 AI 工具都会返回“AI 未配置”。',

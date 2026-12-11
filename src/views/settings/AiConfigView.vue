@@ -106,8 +106,8 @@
 /**
  * T18 AI Configuration (prototype pages-settings.js `aiConfig`).
  * The key is write-only (only `••••1234` is ever returned); the base URL must be https and a
- * public host (SSRF guard). The prototype never calls an external API, so a "test" reports the
- * saved configuration only (TBD-23).
+ * public host (SSRF guard). "Test" performs a real probe in the Java backend: CONNECTED /
+ * AUTH_FAILED / TIMEOUT / UNREACHABLE / NOT_CONFIGURED are distinct states (J21, Q-27).
  */
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -137,7 +137,10 @@ const PROVIDERS: AiProvider[] = ['NONE', 'DEMO_FIXTURE', 'OPENAI_COMPATIBLE', 'A
 const AI_TEST_OPTIONS: EnumOption<AiTestResult['status']>[] = [
   { value: 'CONNECTED', labelKey: 'settings.ai.testStatus.connected', tagType: 'success' as TagTone },
   { value: 'CONFIGURED', labelKey: 'settings.ai.testStatus.configured', tagType: 'warning' as TagTone },
-  { value: 'NOT_CONFIGURED', labelKey: 'settings.ai.testStatus.notConfigured', tagType: 'info' as TagTone }
+  { value: 'NOT_CONFIGURED', labelKey: 'settings.ai.testStatus.notConfigured', tagType: 'info' as TagTone },
+  { value: 'AUTH_FAILED', labelKey: 'settings.ai.testStatus.authFailed', tagType: 'danger' as TagTone },
+  { value: 'TIMEOUT', labelKey: 'settings.ai.testStatus.timeout', tagType: 'warning' as TagTone },
+  { value: 'UNREACHABLE', labelKey: 'settings.ai.testStatus.unreachable', tagType: 'danger' as TagTone }
 ]
 
 interface AiForm {
@@ -167,6 +170,7 @@ const saved = ref('')
 
 const { data, error, loading, retry } = useAsync(() => settingsApi.get(), { immediate: true })
 const ai = computed(() => data.value?.ai ?? null)
+const version = computed(() => data.value?.version ?? 1)
 const isExternal = computed(() => form.provider !== 'NONE' && form.provider !== 'DEMO_FIXTURE')
 
 function snapshot(): string {
@@ -244,6 +248,8 @@ async function save(): Promise<void> {
   actionError.value = ''
   try {
     const result = await settingsApi.saveAi({
+      // 乐观锁：真实 API 缺 version 会 409（J21 前后端联调发现，Mock 不校验）。
+      version: version.value,
       provider: form.provider,
       baseUrl: isExternal.value ? form.baseUrl : undefined,
       apiKey: form.apiKey ? form.apiKey : undefined,
@@ -272,8 +278,11 @@ async function test(): Promise<void> {
   testing.value = true
   try {
     const result = await settingsApi.testAi()
-    if (result.status === 'NOT_CONFIGURED') ElMessage.error(result.message)
-    else ElMessage.success(result.message)
+    if (result.status === 'CONNECTED' || result.status === 'CONFIGURED') {
+      ElMessage.success(result.message)
+    } else {
+      ElMessage.error(result.message)
+    }
     await retry()
   } catch (e: unknown) {
     ElMessage.error(toApiError(e).message)

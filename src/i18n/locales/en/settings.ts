@@ -101,7 +101,10 @@ export default {
       testStatus: {
         connected: 'Connected',
         configured: 'Configuration saved',
-        notConfigured: 'Not configured'
+        notConfigured: 'Not configured',
+        authFailed: 'Key rejected',
+        timeout: 'Timed out',
+        unreachable: 'Unreachable'
       },
       switchOffTitle: 'Switch AI off?',
       switchOffMessage:
