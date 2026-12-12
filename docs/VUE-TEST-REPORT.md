@@ -27,7 +27,7 @@
 | 双语 + 键盘 | `lang="zh-CN"`、出现中文且无 `menu.page.*`/`common.state.*` 裸 key；Tab 焦点有名称 | ✅ |
 | 真实库对账 | 列表 `total` 与 `dashboard.totalCompanies` 均等于 psql `COUNT(*)`（`archived_at IS NULL`） | ✅ |
 
-已知范围缺口：Inbox 页依赖 `GET /api/v1/emails`、`POST /api/v1/emails/sync`（Java 侧 J14 未执行），该页 404 在用例里显式豁免并只作失败态证据。
+已知范围缺口：**已清零**。Inbox 页依赖的 `GET /api/v1/emails`、`POST /api/v1/emails/sync` 与 `email-sync-tasks` 在 Java 侧 J14 已交付（2026-12-12），`/email/inbox` 自本轮起纳入真实后端巡检（零控制台错误 + request-id + axe + 四档宽度），`KNOWN_UNWIRED` 豁免表已置空。
 
 ### 3. 本轮夹具变更
 

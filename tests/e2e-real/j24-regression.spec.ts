@@ -13,8 +13,8 @@ import { expect, test } from '@playwright/test'
  *  - 双语：切到 zh-CN 后界面出现中文且不出现裸 key；键盘 Tab 可达、Esc 关闭浮层；
  *  - 真实库对账：列表 total / Dashboard 计数与 psql COUNT 一致。
  *
- * 已知范围缺口（J14 未执行）：Inbox 页面依赖 `GET /api/v1/emails`、`POST /api/v1/emails/sync`，
- * 后端尚未提供，故该页按「未接入能力」记录为失败态证据并从「零控制台错误」断言中排除。
+ * Inbox（`GET /api/v1/emails`、`POST /api/v1/emails/sync`）自 J14 起已有真实实现，
+ * 因此本巡检把 `/email/inbox` 纳入「零控制台错误 + request-id」覆盖，不再豁免任何端点。
  *
  * Owner 凭据与数据库连接只从环境变量读取（仓库不内置任何默认密码）：
  *   E2E_EMAIL / E2E_PASSWORD
@@ -46,6 +46,7 @@ const PAGES: { path: string; label: string; api: string; axe?: boolean }[] = [
   { path: '/crm/pipeline', label: 'F1 看板', api: '/api/v1/companies' },
   { path: '/crm/trade-records', label: 'Q-15/J20 交易', api: '/api/v1/customs/records' },
   { path: '/email/accounts', label: 'F3 邮箱账号', api: '/api/v1/email-accounts' },
+  { path: '/email/inbox', label: 'F4 Inbox', api: '/api/v1/emails', axe: true },
   { path: '/email/sent', label: 'F3 Sent', api: '/api/v1/email-send-jobs', axe: true },
   { path: '/email/campaigns', label: 'F6 Campaign', api: '/api/v1/email-campaigns' },
   { path: '/email/suppressions', label: 'F5 抑制名单', api: '/api/v1/suppressions' },
@@ -55,8 +56,11 @@ const PAGES: { path: string; label: string; api: string; axe?: boolean }[] = [
   { path: '/settings/ai', label: 'F10 AI 设置', api: '/api/v1/settings', axe: true }
 ]
 
-/** J14 未执行导致的已知未接入端点：其 404 属已登记范围缺口，不算未预期错误。 */
-const KNOWN_UNWIRED = ['/api/v1/emails', '/api/v1/email-sync-tasks']
+/**
+ * 已知未接入端点：J14 交付后为空。保留常量是为让「新增未实现端点」必须显式登记，
+ * 而不是靠注释悄悄豁免（J24 遗留清单里的做法）。
+ */
+const KNOWN_UNWIRED: string[] = []
 
 async function signIn(page: import('@playwright/test').Page, target = '/dashboard') {
   await page.goto(`/login?redirect=${encodeURIComponent(target)}`)
