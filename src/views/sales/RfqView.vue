@@ -81,8 +81,8 @@ const status = ref<RfqStatus | ''>('')
 const stats = ref<Record<string, number>>({})
 const formOpen = ref(false)
 const editing = ref<Rfq | null>(null)
-const fromEmail = ref<number | null>(null)
-const presetCompanyId = ref<number | null>(null)
+const fromEmail = ref<string | null>(null)
+const presetCompanyId = ref<string | null>(null)
 const presetOpportunityId = ref<string | null>(null)
 const drawerOpen = ref(false)
 const detailId = ref<string | null>(null)
@@ -161,7 +161,7 @@ onMounted(() => {
     void router.replace({ query: { ...q, id: undefined } })
   }
   if (q.fromEmail) {
-    fromEmail.value = Number(q.fromEmail)
+    fromEmail.value = String(q.fromEmail)
     presetCompanyId.value = null
     editing.value = null
     formOpen.value = true
@@ -169,7 +169,7 @@ onMounted(() => {
   }
   if (q.opportunityId) {
     presetOpportunityId.value = String(q.opportunityId)
-    presetCompanyId.value = q.companyId ? Number(q.companyId) : null
+    presetCompanyId.value = q.companyId ? String(q.companyId) : null
     editing.value = null
     formOpen.value = true
     void router.replace({ query: { ...q, opportunityId: undefined, companyId: undefined } })

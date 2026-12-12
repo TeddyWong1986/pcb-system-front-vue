@@ -35,7 +35,7 @@ export interface CompaniesApi {
   list(query?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<CompanyListPage>
   get(companyId: number | string, options?: { signal?: AbortSignal }): Promise<CompanyDetail>
   create(payload: CompanyCreatePayload): Promise<CompanyDetail>
-  update(companyId: number, payload: CompanyUpdatePayload): Promise<CompanyUpdateResult>
+  update(companyId: number | string, payload: CompanyUpdatePayload): Promise<CompanyUpdateResult>
   /** Soft delete: history, emails, sources and trade records are kept. */
   archive(companyId: number, reason?: string): Promise<CompanyArchiveResult>
   restore(companyId: number): Promise<CompanyDetail>

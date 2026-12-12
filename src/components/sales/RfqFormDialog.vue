@@ -116,8 +116,8 @@ const props = defineProps<{
   /** Edit an existing RFQ. */
   editing?: Rfq | RfqDetail | null
   /** Create from an inbox email (rule-based prefill). */
-  fromEmail?: number | null
-  presetCompanyId?: number | null
+  fromEmail?: number | string | null
+  presetCompanyId?: number | string | null
   presetContactId?: string | null
   presetOpportunityId?: string | null
 }>()
@@ -129,7 +129,7 @@ const prefill = ref<RfqPrefill | null>(null)
 const lockCompany = ref(false)
 const createOpportunity = ref(true)
 const form = reactive({
-  companyId: null as number | null,
+  companyId: null as number | string | null,
   product: 'PCB' as (typeof PRODUCTS)[number],
   quantity: '',
   deliveryDate: '',
@@ -166,7 +166,7 @@ watch(
   }
 )
 
-async function loadPrefill(emailId: number): Promise<void> {
+async function loadPrefill(emailId: number | string): Promise<void> {
   try {
     const pf = await salesApi.prefillRfq(emailId)
     if (pf.existing) {

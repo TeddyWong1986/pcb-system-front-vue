@@ -93,7 +93,7 @@ const { t } = useI18n()
 const saving = ref(false)
 const lockCompany = ref(false)
 const form = reactive({
-  companyId: null as number | null,
+  companyId: null as number | string | null,
   product: '',
   quantity: '',
   unitPrice: '',

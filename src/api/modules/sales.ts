@@ -26,7 +26,7 @@ export interface SalesApi {
   listRfqs(query?: Record<string, unknown>): Promise<RfqsPage>
   getRfq(id: string): Promise<RfqDetail>
   /** candidate endpoint (API-SPEC §11) — rule-based prefill from an inbound email */
-  prefillRfq(fromEmail: number): Promise<RfqPrefill>
+  prefillRfq(fromEmail: number | string): Promise<RfqPrefill>
   createRfq(payload: Record<string, unknown>): Promise<Rfq>
   updateRfq(id: string, payload: Record<string, unknown>): Promise<Rfq & { changed: string[] }>
 
@@ -34,7 +34,7 @@ export interface SalesApi {
   getQuotation(id: string): Promise<QuotationDetail>
   createQuotation(payload: Record<string, unknown>): Promise<Quotation>
   updateQuotation(id: string, payload: Record<string, unknown>): Promise<Quotation>
-  changeQuotationStatus(id: string, payload: { status: string; note?: string; jobId?: number | null }): Promise<QuotationActionResult>
+  changeQuotationStatus(id: string, payload: { status: string; note?: string; jobId?: string | number | null }): Promise<QuotationActionResult>
 }
 
 export function createSalesApi(client: ApiClient): SalesApi {

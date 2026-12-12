@@ -169,13 +169,13 @@ describe('T13 send jobs and worker', () => {
         approved: true,
       },
     })
-    const job = data().email.jobs.find((j) => j.id === sent.id)
+    const job = data().email.jobs.find((j) => String(j.id) === String(sent.id))
     expect(job?.status).toBe('QUEUED')
     call(router, 'POST', '/suppressions', {
       body: { type: 'EMAIL', value: t.email, reason: 'MANUAL', note: 'added after queueing' },
     })
     vi.advanceTimersByTime(900)
-    const after = data().email.jobs.find((j) => j.id === sent.id)
+    const after = data().email.jobs.find((j) => String(j.id) === String(sent.id))
     expect(after?.status).toBe('BLOCKED')
     expect(after?.workerChecks?.some((c) => c.state === 'block')).toBe(true)
   })

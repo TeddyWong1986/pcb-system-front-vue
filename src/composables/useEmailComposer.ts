@@ -8,7 +8,7 @@
 import { reactive } from 'vue'
 
 export interface ComposerOptions {
-  companyId?: number | null
+  companyId?: number | string | null
   contactId?: string | null
   accountId?: number | null
   templateId?: number | null

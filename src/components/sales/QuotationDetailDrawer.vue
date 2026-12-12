@@ -190,7 +190,7 @@ async function submitStatus(): Promise<void> {
   statusOpen.value = false
 }
 
-async function applyStatus(to: QuotationStatus, note?: string, jobId?: number | null): Promise<void> {
+async function applyStatus(to: QuotationStatus, note?: string, jobId?: string | null): Promise<void> {
   if (!detail.value) return
   busy.value = true
   try {

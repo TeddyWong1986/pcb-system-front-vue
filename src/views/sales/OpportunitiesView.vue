@@ -143,10 +143,22 @@ const filterFields = computed<FilterField[]>(() => [
 ])
 
 const table = useTable<Opportunity>(async (q) => {
-  // The kanban wants every row; the mock caps size at 100000.
-  const res = await salesApi.listOpportunities({ ...q, size: 100000, sort: 'lastActivityAt,desc' })
-  page.value = res
-  return { records: res.records, total: res.total, page: res.page, size: res.size }
+  // 看板要一次拿到全部行，而契约分页上限是 100（size=100000 会被 422 拒绝）：
+  // 先取第一页拿到 total，再并行补齐其余页；最多 50 页（5000 张卡片）作为兜底。
+  const query = { ...q, size: 100, sort: 'lastActivityAt,desc' }
+  const first = await salesApi.listOpportunities({ ...query, page: 1 })
+  page.value = first
+  const records = [...first.records]
+  const totalPages = Math.min(Math.ceil(first.total / 100), 50)
+  if (totalPages > 1) {
+    const rest = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, index) =>
+        salesApi.listOpportunities({ ...query, page: index + 2 })
+      )
+    )
+    for (const res of rest) records.push(...res.records)
+  }
+  return { records, total: first.total, page: 1, size: records.length || 100 }
 })
 
 interface Column {
@@ -220,7 +232,7 @@ function openQuotation(id: string): void {
   void router.push({ path: '/sales/quotation', query: { id } })
 }
 
-function newRfqFromOpp(o: { id: string; companyId: number }): void {
+function newRfqFromOpp(o: { id: string; companyId: number | string }): void {
   void router.push({ path: '/sales/rfq', query: { opportunityId: o.id, companyId: String(o.companyId) } })
 }
 

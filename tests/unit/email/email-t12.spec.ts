@@ -118,8 +118,8 @@ describe('T12 email accounts', () => {
   it('seeds AC-1 connected and AC-2 with a failed SMTP authentication', () => {
     const rows = call<EmailAccountView[]>(makeRouter(), 'GET', '/email-accounts')
     expect(rows).toHaveLength(2)
-    expect(rows[0]).toMatchObject({ id: AC1, smtpStatus: 'CONNECTED', imapStatus: 'CONNECTED', enabled: true })
-    expect(rows[1]).toMatchObject({ id: AC2, smtpStatus: 'AUTH_FAILED', imapStatus: 'NOT_TESTED' })
+    expect(rows[0]).toMatchObject({ id: String(AC1), smtpStatus: 'CONNECTED', imapStatus: 'CONNECTED', enabled: true })
+    expect(rows[1]).toMatchObject({ id: String(AC2), smtpStatus: 'AUTH_FAILED', imapStatus: 'NOT_TESTED' })
   })
 
   it('never returns the password, only the last four characters', () => {
@@ -172,7 +172,7 @@ describe('T12 email accounts', () => {
     })
     expect(res.enabled).toBe(false)
     expect(res.pausedJobs).toBeGreaterThan(0)
-    expect(data().email.jobs.find((j) => j.id === queued.id)?.status).toBe('PAUSED')
+    expect(data().email.jobs.find((j) => String(j.id) === String(queued.id))?.status).toBe('PAUSED')
     expect(data().email.jobs.every((j) => j.accountId !== AC1 || j.status !== 'QUEUED')).toBe(true)
   })
 
@@ -385,7 +385,7 @@ describe('T12 templates', () => {
     const res = call<{ deleted: boolean; disabled: boolean }>(router, 'DELETE', `/email-templates/${created.id}`)
     expect(res.deleted).toBe(false)
     expect(res.disabled).toBe(true)
-    expect(data().email.templates.find((t) => t.id === created.id)?.enabled).toBe(false)
+    expect(data().email.templates.find((t) => String(t.id) === String(created.id))?.enabled).toBe(false)
   })
 
   it('duplicates a template as version 1 with a copy suffix', () => {

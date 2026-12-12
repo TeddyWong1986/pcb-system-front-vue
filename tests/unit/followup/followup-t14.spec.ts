@@ -303,7 +303,7 @@ describe('T14 activity history + auto-complete hook', () => {
         followupTaskId: created.id,
       },
     })
-    const job = data().email.jobs.find((j) => j.id === sent.id)
+    const job = data().email.jobs.find((j) => String(j.id) === String(sent.id))
     if (!job) throw new Error('job not created')
     for (let i = 0; i < 6 && job.status !== 'ACCEPTED'; i++) {
       vi.advanceTimersByTime(900)

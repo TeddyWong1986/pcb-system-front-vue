@@ -77,13 +77,13 @@ const props = defineProps<{
   open: boolean
   /** Edit an existing opportunity (company locked); null = create. */
   editing: Opportunity | null
-  presetCompanyId?: number | null
+  presetCompanyId?: number | string | null
 }>()
 const emit = defineEmits<{ 'update:open': [value: boolean]; saved: [opportunity: Opportunity] }>()
 
 const { t, locale } = useI18n()
 const saving = ref(false)
-const form = reactive({ companyId: null as number | null, name: '', value: '', currency: 'USD', expectedCloseDate: '', contactId: null as string | null, stage: 'NEW_LEAD' as OpportunityStage })
+const form = reactive({ companyId: null as number | string | null, name: '', value: '', currency: 'USD', expectedCloseDate: '', contactId: null as string | null, stage: 'NEW_LEAD' as OpportunityStage })
 const openStages = OPPORTUNITY_STAGES.filter((s) => s !== 'WON' && s !== 'LOST')
 
 const stageLabel = (s: OpportunityStage): string => t(`common.enums.opportunityStage.${s}`)

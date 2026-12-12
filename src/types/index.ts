@@ -648,7 +648,8 @@ export interface TradeRecord {
 // ---------- Email Marketing ----------
 
 export interface EmailAccount {
-  id: number
+  /** Snowflake ids exceed JS safe integers; backend serializes them as strings. */
+  id: string
   accountName: string
   emailAddress: string
   smtpHost: string
@@ -726,7 +727,8 @@ export interface EmailAccountForm {
 }
 
 export interface EmailTemplate {
-  id: number
+  /** Snowflake ids exceed JS safe integers; backend serializes them as strings. */
+  id: string
   templateName: string
   category: TemplateCategory
   language: string
@@ -756,7 +758,8 @@ export interface EmailTemplateView extends EmailTemplate {
 }
 
 export interface Campaign {
-  id: number
+  /** Snowflake ids exceed JS safe integers; backend serializes them as strings. */
+  id: string
   name: string
   targetLeads: number
   templateId: number | null
@@ -790,13 +793,14 @@ export interface Campaign {
 
 /** One campaign target (prototype `cp.targets`). */
 export interface CampaignTarget {
-  companyId: number
+  companyId: string
   companyName?: string | null
   contactId: string | null
   contactName?: string | null
   email: string | null
   status: string
-  jobId: number | null
+  /** Snowflake job id as string (backend precision contract). */
+  jobId: string | null
   reason?: string | null
 }
 
@@ -871,8 +875,9 @@ export interface CampaignCheckResult {
 // ---------- Send Job (T12; prototype mock-email.js `E.jobs`) ----------
 
 export interface SendJob {
-  id: number
-  campaignId: number | null
+  /** Snowflake ids exceed JS safe integers; backend serializes them as strings. */
+  id: string
+  campaignId: string | null
   accountId: number
   companyId: number
   /** Contact ids are strings in the CRM (`CT-00001`). */
@@ -890,7 +895,7 @@ export interface SendJob {
   createdAt: number
   status: SendJobStatus
   messageId: string
-  replyToEmailId: number | null
+  replyToEmailId: string | null
   replyToMessageId: string | null
   followupTaskId: number | null
   checks: PrecheckResult | null
@@ -899,6 +904,8 @@ export interface SendJob {
   /** T13: worker re-check right before SMTP (prototype `j.workerChecks`). */
   workerChecks?: PrecheckCheck[] | null
   error?: string | null
+  /** 发信前重校验拦截原因（BLOCKED 作业的可审计原因）。 */
+  blockedReason?: string | null
   permanent?: boolean
   reconcile?: { at: number; result: string; note: string } | null
   emailId?: number | null
@@ -942,20 +949,20 @@ export interface EmailPreviewResult {
   to: string | null
 }
 
-/** Send payload (prototype `POST /emails/send`). */
+/** Send payload (prototype `POST /emails/send`). Ids may be strings (snowflake precision). */
 export interface EmailSendPayload {
-  accountId: number
-  companyId: number
+  accountId: number | string
+  companyId: number | string
   contactId: string | null
   to?: string
   subject: string
   body: string
-  templateId?: number | null
+  templateId?: number | string | null
   approved: boolean
   aiGenerated?: boolean
   approvalNote?: string | null
   scheduleAt?: string | null
-  replyToEmailId?: number | null
+  replyToEmailId?: string | null
   followupTaskId?: number | null
   idempotencyKey?: string | null
 }
@@ -988,7 +995,7 @@ export interface EmailEventItem {
 }
 
 export interface InboxMessage {
-  id: number
+  id: string
   accountId?: number | null
   accountName?: string | null
   fromName?: string | null
@@ -1070,7 +1077,8 @@ export interface InboxMailDetail extends InboxMessage {
 }
 
 export interface SuppressionItem {
-  id: number
+  /** Snowflake ids exceed JS safe integers; backend serializes them as strings. */
+  id: string
   type: SuppressionType
   /** Lower-cased email address (type EMAIL) or domain (type DOMAIN). */
   value: string
@@ -1410,7 +1418,8 @@ export interface SalesEvent {
 
 export interface Opportunity {
   id: string
-  companyId: number
+  /** Snowflake BIGINT — sent as a string so >2^53 ids keep precision. */
+  companyId: number | string
   contactId?: string | null
   name: string
   /** Estimated value; null = not estimated — shown as "Not estimated", never 0. */
@@ -1443,7 +1452,7 @@ export interface OpportunityDetail extends Opportunity {
 
 export interface Rfq {
   id: string
-  companyId: number
+  companyId: number | string
   contactId: string | null
   opportunityId: string | null
   product: 'PCB' | 'PCBA' | 'PCB + PCBA'
@@ -1453,7 +1462,7 @@ export interface Rfq {
   deliveryDate: string | null
   status: RfqStatus
   receivedAt: number
-  sourceEmailId: number | null
+  sourceEmailId: number | string | null
   note: string | null
   companyName: string
   contactName: string | null
@@ -1469,10 +1478,10 @@ export interface RfqDetail extends Rfq {
 
 /** Rule-based prefill from an inbox email (GET /rfqs/prefill). */
 export interface RfqPrefill {
-  companyId: number
+  companyId: number | string
   companyName: string | null
   contactId: string | null
-  sourceEmailId: number
+  sourceEmailId: number | string
   subject: string
   /** Id of the RFQ this email already produced, if any (one RFQ per email). */
   existing: string | null
@@ -1489,7 +1498,7 @@ export interface RfqPrefill {
 export interface Quotation {
   id: string
   rfqId: string | null
-  companyId: number
+  companyId: number | string
   opportunityId: string | null
   product: string
   quantity: number
@@ -1501,7 +1510,7 @@ export interface Quotation {
   status: QuotationStatus
   storedStatus: QuotationStatus
   sentAt: number | null
-  jobId: number | null
+  jobId: number | string | null
   createdAt: number
   note: string | null
   version: number
