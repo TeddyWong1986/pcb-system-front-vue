@@ -228,7 +228,7 @@ const IMPORTABLE = ['NEW', 'SUSPECTED', 'IN_CRM']
 async function saveOne(row: SearchResultRecord): Promise<void> {
   try {
     const batch = await leadgenApi.createImportBatch({
-      type: 'SEARCH_RESULTS',
+      type: 'RAW',
       label: t('leadgen.results.singleImportLabel', { id: props.search.id, name: row.companyName }),
       total: 1
     })

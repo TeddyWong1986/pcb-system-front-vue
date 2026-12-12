@@ -94,7 +94,7 @@ export async function importRecords(rows: ImportableRecord[], label: string): Pr
 
   try {
     const batch = await dataCenterApi.createImportBatch({
-      type: 'DATA_CENTER',
+      type: 'RAW',
       label: `${label} · ${todo.length} record(s)`,
       total: todo.length,
       idempotencyKey: idem()

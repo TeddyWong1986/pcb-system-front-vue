@@ -84,9 +84,9 @@ export const ISSUE_LEVEL_OPTIONS = mk<'error' | 'warning'>('issueLevel', [
 ])
 
 export const IMPORT_TYPE_OPTIONS = mk<ImportBatchType>('importType', [
-  ['FILE_CSV', 'neutral'],
-  ['SEARCH_RESULTS', 'neutral'],
-  ['DATA_CENTER', 'neutral']
+  ['RAW', 'neutral'],
+  ['CSV', 'neutral'],
+  ['EXCEL', 'neutral']
 ])
 
 export const CASE_TYPE_OPTIONS = mk<DuplicateCaseType>('caseType', [

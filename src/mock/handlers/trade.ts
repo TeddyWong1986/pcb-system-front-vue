@@ -185,7 +185,7 @@ export function registerTradeHandlers(router: MockRouter): void {
     const batch = newBatch(
       data,
       {
-        type: 'FILE_CSV',
+        type: 'CSV',
         label: clean(q.fileName) || 'customs.csv',
         fileName: clean(q.fileName) || 'customs.csv',
         source: clean(q.source),

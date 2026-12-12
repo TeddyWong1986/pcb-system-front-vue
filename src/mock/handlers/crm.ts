@@ -456,7 +456,7 @@ export function registerCrmHandlers(router: MockRouter): void {
     const batch = newBatch(
       data,
       {
-        type: 'FILE_CSV',
+        type: 'CSV',
         label: clean(q.fileName) || 'contacts.csv',
         fileName: clean(q.fileName) || 'contacts.csv',
         source: clean(q.source),

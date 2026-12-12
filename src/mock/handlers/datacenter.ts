@@ -101,7 +101,9 @@ export function registerDatacenterHandlers(router: MockRouter): void {
     const data = dataOf()
     const raw = rawOf(data, req.params[0])
     const body = bodyOf(req)
-    const batch = clean(body.importId) ? batchOf(data, clean(body.importId)) : undefined
+    // 与后端一致：批次号走 query `?batchId=`（body.importId 仅为旧调用方兜底）。
+    const batchId = clean(req.query.batchId) || clean(body.importId)
+    const batch = batchId ? batchOf(data, batchId) : undefined
     const out = importRaw(data, raw, { batch, via: batch ? batch.label : 'Single import' })
     bump()
     return ok(out)
@@ -210,7 +212,7 @@ export function registerDatacenterHandlers(router: MockRouter): void {
     const data = dataOf()
     const body = bodyOf(req)
     const type = clean(body.type)
-    if (!['FILE_CSV', 'SEARCH_RESULTS', 'DATA_CENTER'].includes(type)) throw fail(400, 'Unknown import type')
+    if (!['RAW', 'CSV', 'EXCEL'].includes(type)) throw fail(400, 'Unknown import type')
     const total = toInt(body.total, -1)
     if (total < 1 || total > 1000) throw fail(400, 'total must be 1–1000')
     const b = newBatch(data, { type: type as never, label: clean(body.label) || type, total, key: clean(body.idempotencyKey) || null }, Date.now())

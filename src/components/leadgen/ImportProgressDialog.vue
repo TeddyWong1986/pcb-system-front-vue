@@ -125,7 +125,7 @@ async function run(): Promise<void> {
   const rows = props.rows
   let importId: string | null = null
   try {
-    const batch = await leadgenApi.createImportBatch({ type: 'SEARCH_RESULTS', label: props.label, total: rows.length })
+    const batch = await leadgenApi.createImportBatch({ type: 'RAW', label: props.label, total: rows.length })
     importId = String(batch.id)
     o.importId = importId
   } catch (e) {

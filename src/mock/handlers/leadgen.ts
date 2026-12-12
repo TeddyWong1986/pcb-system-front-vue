@@ -367,7 +367,7 @@ export function registerLeadgenHandlers(router: MockRouter): void {
     ctx.seq.IMP = (ctx.seq.IMP || 0) + 1
     const batch = {
       id: `IMP-${String(ctx.seq.IMP).padStart(4, '0')}`,
-      type: clean(body.type) || 'SEARCH_RESULTS',
+      type: clean(body.type) || 'RAW',
       label,
       total: toInt(body.total, 0),
       createdAt: Date.now()

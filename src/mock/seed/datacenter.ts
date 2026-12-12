@@ -93,7 +93,7 @@ export function seedDatacenter(data: MockData, now: number = Date.now()): void {
       pick.push(bad)
     }
   }
-  const b2 = newBatch(data, { type: 'SEARCH_RESULTS', label: `Global Search S-0001 · ${pick.length} selected rows`, total: pick.length }, t2)
+  const b2 = newBatch(data, { type: 'RAW', label: `Global Search S-0001 · ${pick.length} selected rows`, total: pick.length }, t2)
   pick.forEach((r) => {
     const raw = rawById(data, r.rawId)
     if (!raw) return
@@ -121,7 +121,7 @@ export function seedDatacenter(data: MockData, now: number = Date.now()): void {
   newBatch(
     data,
     {
-      type: 'FILE_CSV',
+      type: 'CSV',
       fileName: 'exhibitors-gbk.csv',
       label: 'exhibitors-gbk.csv',
       source: 'Exhibitor list (demo)',

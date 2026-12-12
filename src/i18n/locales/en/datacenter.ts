@@ -21,7 +21,7 @@ export default {
         AUTO_CLOSED: 'Closed automatically'
       },
       evidence: { strong: 'Strong', medium: 'Medium', differs: 'Differs' },
-      importType: { FILE_CSV: 'CSV / Excel file', SEARCH_RESULTS: 'Search results', DATA_CENTER: 'Data Center records' },
+      importType: { RAW: 'Collected records', CSV: 'CSV file', EXCEL: 'Excel file' },
       caseType: { INCOMING: 'Incoming record vs CRM', CRM_PAIR: 'CRM vs CRM' },
       caseTypeShort: { INCOMING: 'Incoming', CRM_PAIR: 'CRM pair' },
       caseStatus: { OPEN: 'Open', RESOLVED: 'Resolved', CLOSED: 'Closed' },

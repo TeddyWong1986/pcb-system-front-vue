@@ -20,7 +20,7 @@ export default {
         AUTO_CLOSED: '自动关闭'
       },
       evidence: { strong: '强', medium: '中', differs: '不一致' },
-      importType: { FILE_CSV: 'CSV / Excel 文件', SEARCH_RESULTS: '搜索结果', DATA_CENTER: '数据中心记录' },
+      importType: { RAW: '采集记录', CSV: 'CSV 文件', EXCEL: 'Excel 文件' },
       caseType: { INCOMING: '新记录 vs CRM', CRM_PAIR: 'CRM 内部对比' },
       caseTypeShort: { INCOMING: '新记录', CRM_PAIR: 'CRM 内部' },
       caseStatus: { OPEN: '待处理', RESOLVED: '已处理', CLOSED: '已关闭' },

@@ -327,7 +327,9 @@ export interface DedupeScanResult {
 
 // ---------- Import History ----------
 
-export type ImportBatchType = 'FILE_CSV' | 'SEARCH_RESULTS' | 'DATA_CENTER'
+/** Batch type on the wire: the backend CHECK only accepts RAW / CSV / EXCEL.
+ *  Search results and Data Center records both report as RAW (the label says which entry produced them). */
+export type ImportBatchType = 'RAW' | 'CSV' | 'EXCEL'
 export type ImportBatchStatus = 'PROCESSING' | 'COMPLETED' | 'PARTIAL_SUCCESS' | 'FAILED'
 export type ImportRowOutcome = 'CREATED' | 'LINKED' | 'REVIEW' | 'SKIPPED' | 'FAILED'
 
@@ -365,7 +367,8 @@ export interface ImportRowView {
   label: string
   outcome: ImportRowOutcome
   message: string
-  companyId?: number | null
+  /** Snowflake ids arrive as strings from the API (precision-safe); render/link them verbatim. */
+  companyId?: string | null
   caseId?: string | null
   caseStatus?: DuplicateCaseStatus | null
   caseDecision?: DuplicateAction | null

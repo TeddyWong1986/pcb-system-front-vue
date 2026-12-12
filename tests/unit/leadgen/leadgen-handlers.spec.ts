@@ -319,11 +319,11 @@ describe('Lead Generation import (T08)', () => {
   })
 
   it('V-T08-019: POST /imports creates an auditable IMP- batch', async () => {
-    const batch = await api.createImportBatch({ type: 'SEARCH_RESULTS', label: 'Global Search S-0001 · 3 selected rows', total: 3 })
+    const batch = await api.createImportBatch({ type: 'RAW', label: 'Global Search S-0001 · 3 selected rows', total: 3 })
     expect(batch.id).toBe('IMP-0001')
     expect(batch.total).toBe(3)
     expect(getMockDb().data.leadgen.imports).toHaveLength(1)
-    const second = await api.createImportBatch({ type: 'SEARCH_RESULTS', label: 'x', total: 1 })
+    const second = await api.createImportBatch({ type: 'RAW', label: 'x', total: 1 })
     expect(second.id).toBe('IMP-0002')
   })
 

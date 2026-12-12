@@ -173,7 +173,9 @@ watch(
     if (!open || !props.batchId) return
     filter.value = ''
     void load()
-  }
+  },
+  // 深链接 `/data-center/imports?batch=` 首次挂载时 modelValue 已经是 true：必须立即加载。
+  { immediate: true }
 )
 
 function downloadErrors(): void {

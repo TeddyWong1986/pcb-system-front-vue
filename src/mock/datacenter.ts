@@ -772,9 +772,9 @@ export function caseOfRaw(data: MockData, raw: MockRawRecord): DupCase | undefin
 // ---------------------------------------------------------------- import batches
 
 const BATCH_TYPE: Record<ImportBatchType, string> = {
-  FILE_CSV: 'CSV / Excel file',
-  SEARCH_RESULTS: 'Search results',
-  DATA_CENTER: 'Data Center records'
+  RAW: 'Collected records',
+  CSV: 'CSV file',
+  EXCEL: 'Excel file'
 }
 
 export function newBatch(data: MockData, meta: Partial<ImportBatch> & { type: ImportBatchType }, at: number): ImportBatch {
@@ -788,7 +788,7 @@ export function newBatch(data: MockData, meta: Partial<ImportBatch> & { type: Im
     source: meta.source ?? null,
     license: meta.license ?? null,
     delimiter: meta.delimiter ?? null,
-    encoding: meta.type === 'FILE_CSV' ? 'UTF-8' : null,
+    encoding: meta.type === 'CSV' ? 'UTF-8' : null,
     total: meta.total ?? 0,
     processed: 0,
     created: 0,
@@ -1002,7 +1002,7 @@ export function importFile(
   rows: Record<string, string>[],
   at: number
 ): ImportBatch {
-  const b = newBatch(data, { type: 'FILE_CSV', total: rows.length, fileName: meta.fileName, label: meta.fileName, source: meta.source, license: meta.license, delimiter: meta.delimiter, key: meta.key }, at)
+  const b = newBatch(data, { type: 'CSV', total: rows.length, fileName: meta.fileName, label: meta.fileName, source: meta.source, license: meta.license, delimiter: meta.delimiter, key: meta.key }, at)
   rows.forEach((r, i) => {
     const no = i + 2
     const raw: MockRawRecord = {
@@ -1305,6 +1305,7 @@ export function batchDetail(data: MockData, b: ImportBatch): ImportBatchDetail {
     const c = r.caseId ? data.datacenter.cases.find((x) => x.id === r.caseId) : null
     return {
       ...r,
+      companyId: r.companyId == null ? null : String(r.companyId),
       caseStatus: c ? c.status : null,
       caseDecision: c?.decision ? c.decision.action : null
     }
