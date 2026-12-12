@@ -135,7 +135,7 @@ function suppressionFor(db: Db, email: string | null | undefined) {
 /** Prototype `acView` - mock record to view type. */
 function acView(a: MockEmailAccount, db: Db): EmailAccountView {
   return {
-    id: a.id,
+    id: String(a.id),
     accountName: a.name,
     emailAddress: a.email,
     senderName: a.senderName,
@@ -171,7 +171,7 @@ function tplView(t: MockEmailTemplate, db: Db): EmailTemplateView {
     .filter((c) => c.templateId === t.id && c.status !== 'COMPLETED' && c.status !== 'CANCELLED')
     .map((c) => c.id)
   return {
-    id: t.id,
+    id: String(t.id),
     templateName: t.name,
     category: t.category as EmailTemplateView['category'],
     language: t.language,
@@ -207,8 +207,8 @@ export function jobView(j: MockSendJob, db: Db): SendJob {
   )
   const campaign = j.campaignId ? db.email.campaigns.find((c) => c.id === j.campaignId) : undefined
   return {
-    id: j.id,
-    campaignId: j.campaignId,
+    id: String(j.id),
+    campaignId: j.campaignId == null ? null : String(j.campaignId),
     accountId: j.accountId,
     companyId: j.companyId,
     contactId: j.contactId,
@@ -274,7 +274,7 @@ export function campView(cp: MockEmailCampaign, db: Db): Campaign {
     )
   }).length
   return {
-    id: cp.id,
+    id: String(cp.id),
     name: cp.name,
     targetLeads: targets.length,
     templateId: cp.templateId,
@@ -314,7 +314,7 @@ export function inView(e: MockInboundEmail, db: Db): InboxMessage {
   const kind = (e.kind ?? 'REPLY') as InboundKind
   const preview = (one(e.body || '')).replace(/^\[DEMO\] /, '').slice(0, 110)
   return {
-    id: e.id,
+    id: String(e.id),
     accountId: e.accountId ?? null,
     accountName: a?.name ?? null,
     fromName: null,
@@ -384,7 +384,7 @@ export function precheck(db: Db, q: PrecheckInput): PrecheckResult {
   const c = q.companyId ? anyCompany(db, q.companyId as number) : undefined
   const x = contactOf(db, q.contactId)
   const rcpt = String(q.to || x?.email || '').toLowerCase()
-  const replyTo = q.replyToEmailId ? Number(q.replyToEmailId) : null
+  const replyTo = q.replyToEmailId ? String(q.replyToEmailId) : null
 
   // 1. sending account
   if (!a) add('account', 'Sending account', 'block', 'Select a sending account')
@@ -448,7 +448,7 @@ export function precheck(db: Db, q: PrecheckInput): PrecheckResult {
         !e.handled &&
         e.companyId === c.id &&
         (!x || !e.contactId || e.contactId === x.id) &&
-        e.id !== replyTo,
+        String(e.id) !== replyTo,
     )
     if (pending) {
       add(
@@ -1363,7 +1363,7 @@ export function registerEmailHandlers(router: MockRouter): void {
       const kw = String(q.keyword).toLowerCase()
       rows = rows.filter((t) => [t.templateName, t.subject, String(t.id)].some((v) => v.toLowerCase().includes(kw)))
     }
-    rows.sort((x, y) => (x.category === y.category ? x.id - y.id : x.category.localeCompare(y.category)))
+    rows.sort((x, y) => (x.category === y.category ? x.templateName.localeCompare(y.templateName) : x.category.localeCompare(y.category)))
     return ok({
       ...paginate(rows, q.page, q.size),
       categories: CATEGORIES.map((key) => ({
@@ -1401,10 +1401,13 @@ export function registerEmailHandlers(router: MockRouter): void {
   router.register('PUT', /^\/email-templates\/(\d+)$/, (req) => {
     const data = db()
     const t = data.email.templates.find((x) => x.id === toInt(req.params[0], -1))
-    if (!t) throw fail(404, `Template ${req.params[0]} not found`)
+    if (!t) throw fail(404, `Template ${req.params[0]} not found`, { errorKey: 'NOT_FOUND' })
     const q = payload(req)
     if (q.version !== undefined && q.version !== null && toInt(q.version, -1) !== t.version) {
-      throw fail(409, `Version conflict - template is now v${t.version}. Reload and try again.`)
+      throw fail(409, `Version conflict - template is now v${t.version}. Reload and try again.`, {
+        errorKey: 'STALE_VERSION',
+        currentVersion: t.version
+      })
     }
     const f = tplFields(q)
     const changed = (['name', 'category', 'language', 'subject', 'body', 'enabled'] as const).filter(
@@ -1452,7 +1455,12 @@ export function registerEmailHandlers(router: MockRouter): void {
     if (!t) throw fail(404, `Template ${req.params[0]} not found`)
     const view = tplView(t, data)
     const usedBy = [...view.usedByCampaigns, ...view.usedByRules]
-    if (usedBy.length) throw fail(409, `Template is used by ${usedBy.join(', ')} - disable it instead`, usedBy)
+    if (usedBy.length) {
+      throw fail(409, `Template is used by ${usedBy.join(', ')} - disable it instead`, {
+        errorKey: 'STATE_CONFLICT',
+        usedBy
+      })
+    }
     if (data.email.jobs.some((j) => j.templateId === t.id)) {
       t.enabled = false
       t.history.push({ at: Date.now(), event: 'Disabled (has send history - kept for audit)' })
@@ -1519,8 +1527,8 @@ export function registerEmailHandlers(router: MockRouter): void {
     if (q.scheduleAt && (!Number.isFinite(sched) || sched < at - 60_000)) throw fail(400, 'Schedule time must be in the future')
     const x = contactOf(data, q.contactId)
     const a = acct(data, q.accountId)
-    const tp = q.templateId ? data.email.templates.find((t) => t.id === toInt(q.templateId, -1)) : undefined
-    const reply = q.replyToEmailId ? data.emails.find((e) => e.id === toInt(q.replyToEmailId, -1)) : undefined
+    const tp = q.templateId ? data.email.templates.find((t) => t.id === Number(q.templateId)) : undefined
+    const reply = q.replyToEmailId ? data.emails.find((e) => e.id === Number(q.replyToEmailId)) : undefined
     const domain = (a?.email ?? 'demo-seller.example').split('@')[1]
     const id = data.seq.JOB++ + 100001
     const job: MockSendJob = {
@@ -1542,7 +1550,7 @@ export function registerEmailHandlers(router: MockRouter): void {
       createdAt: at,
       status: 'QUEUED',
       messageId: `<demo-job-${id}.${Math.abs(id * 7919).toString(16)}@${domain}>`,
-      replyToEmailId: reply?.id ?? null,
+      replyToEmailId: reply ? String(reply.id) : null,
       replyToMessageId: null,
       followupTaskId: q.followupTaskId ? toInt(q.followupTaskId, 0) || null : null,
       checks: pc,
@@ -1672,7 +1680,7 @@ export function registerEmailHandlers(router: MockRouter): void {
     if (q.accountId) rows = rows.filter((j) => j.accountId === toInt(q.accountId, -1))
     if (q.reply) rows = rows.filter((j) => (q.reply === 'YES' ? !!j.replied : !j.replied))
     if (q.bounce) rows = rows.filter((j) => (q.bounce === 'YES' ? !!j.bounced : !j.bounced))
-    if (q.campaignId) rows = rows.filter((j) => j.campaignId === toInt(q.campaignId, -1))
+    if (q.campaignId) rows = rows.filter((j) => String(j.campaignId) === String(q.campaignId))
     if (q.companyId) rows = rows.filter((j) => j.companyId === toInt(q.companyId, -1))
     rows = rows.map((r) => ({ ...r, sortTime: r.sentAt ?? r.scheduleAt }))
     return ok({ ...paginate(sortRows(rows, q.sort, 'sortTime,desc'), q.page, q.size), stats })

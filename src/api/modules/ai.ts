@@ -35,7 +35,7 @@ export interface GenerateEmailPayload {
 }
 
 export interface ReplyAnalyzePayload {
-  emailId?: number
+  emailId?: string
   text?: string
 }
 

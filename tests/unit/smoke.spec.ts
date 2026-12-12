@@ -11,6 +11,20 @@ import zhCommon from '@/i18n/locales/zh-CN/common'
 import enMenu from '@/i18n/locales/en/menu'
 import zhMenu from '@/i18n/locales/zh-CN/menu'
 
+/**
+ * J05: the router guard now confirms the session on a cold load (`POST /auth/refresh`), so mounting
+ * the app would otherwise open a real socket to `/api/v1`. Stub the auth API: this test is about
+ * "mounts without console noise", not about the network.
+ */
+vi.mock('@/api/modules/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/api/modules/auth')>()
+  const offline = (): Promise<never> => Promise.reject(new Error('offline'))
+  return {
+    ...actual,
+    authApi: { csrf: offline, login: offline, me: offline, refresh: offline, logout: offline }
+  }
+})
+
 function collectKeys(obj: unknown, prefix = ''): string[] {
   if (obj === null || typeof obj !== 'object') return [prefix]
   return Object.entries(obj as Record<string, unknown>).flatMap(([k, v]) =>

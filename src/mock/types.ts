@@ -213,7 +213,7 @@ export interface MockSendJob {
   createdAt: number
   status: string
   messageId: string
-  replyToEmailId: number | null
+  replyToEmailId: string | null
   replyToMessageId: string | null
   followupTaskId: number | null
   checks: unknown | null

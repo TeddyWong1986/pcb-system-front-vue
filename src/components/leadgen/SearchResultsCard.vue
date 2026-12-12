@@ -227,12 +227,12 @@ const IMPORTABLE = ['NEW', 'SUSPECTED', 'IN_CRM']
 
 async function saveOne(row: SearchResultRecord): Promise<void> {
   try {
-    await leadgenApi.createImportBatch({
+    const batch = await leadgenApi.createImportBatch({
       type: 'SEARCH_RESULTS',
       label: t('leadgen.results.singleImportLabel', { id: props.search.id, name: row.companyName }),
       total: 1
     })
-    const res = await leadgenApi.importRawRecord(row.rawId)
+    const res = await leadgenApi.importRawRecord(row.rawId, batch.id)
     void ElMessage({
       type: res.outcome === 'SENT_TO_REVIEW' ? 'warning' : 'success',
       message: `${t(`leadgen.outcome.${res.outcome}`)} · ${row.companyName}`

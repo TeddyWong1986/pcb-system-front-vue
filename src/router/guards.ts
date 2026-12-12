@@ -1,8 +1,14 @@
 /**
- * Navigation guards (VUE-IMPLEMENTATION-TASKS T04, TBD-02):
+ * Navigation guards (VUE-IMPLEMENTATION-TASKS T04, J05 authentication wiring):
+ * - Session is confirmed against the API before the first protected page renders: the access token
+ *   lives in memory, so after a reload the guard must call `POST /auth/refresh` once. Only when that
+ *   fails does the user land on `/login?redirect=<full path>`.
  * - not signed in → /login?redirect=<full path>
  * - signed in and opening /login → Dashboard
  * - document.title = "<page> · PCB Lead Intelligence" (follows the UI language)
+ *
+ * The decision itself stays a pure function (`resolveGuard`) so it can be unit-tested without a
+ * router, a network or a store.
  */
 import { watch } from 'vue'
 import type { RouteLocationNormalized, RouteLocationRaw, Router } from 'vue-router'
@@ -40,8 +46,29 @@ export function documentTitle(route: Pick<RouteLocationNormalized, 'meta'>, tran
   return key ? `${translate(key)} · ${APP_TITLE}` : APP_TITLE
 }
 
+/**
+ * Confirm the session before the first navigation that needs it.
+ *
+ * Runs at most once per page load (`restore()` memoises itself): navigating between protected pages
+ * must not refresh the token again.
+ */
+async function ensureSession(): Promise<boolean> {
+  const auth = useAuthStore()
+  if (auth.restored) return auth.isAuthenticated
+  return auth.restore()
+}
+
 export function installGuards(router: Router): void {
-  router.beforeEach((to) => resolveGuard(to, useAuthStore().isAuthenticated))
+  router.beforeEach(async (to) => {
+    const auth = useAuthStore()
+    if (to.meta.public) {
+      // Only pay for a session check when the display cache claims a session: without it /login
+      // would bounce to the Dashboard on a stale cache and come straight back.
+      const signedIn = auth.isAuthenticated && !auth.restored ? await ensureSession() : auth.isAuthenticated
+      return resolveGuard(to, signedIn)
+    }
+    return resolveGuard(to, await ensureSession())
+  })
 
   const applyTitle = (): void => {
     document.title = documentTitle(router.currentRoute.value, (k) => i18n.global.t(k))

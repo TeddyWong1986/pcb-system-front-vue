@@ -123,9 +123,11 @@ async function run(): Promise<void> {
   outcome.value = emptyOutcome()
   const o = outcome.value
   const rows = props.rows
+  let importId: string | null = null
   try {
     const batch = await leadgenApi.createImportBatch({ type: 'SEARCH_RESULTS', label: props.label, total: rows.length })
-    o.importId = batch.id
+    importId = String(batch.id)
+    o.importId = importId
   } catch (e) {
     o.failed.push(...rows.map((r) => `${r.companyName}: ${t('leadgen.importDialog.notStarted')}`))
     void ElMessage({ type: 'error', message: `${t('leadgen.importDialog.batchFailed')} ${errMsg(e)}` })
@@ -133,12 +135,13 @@ async function run(): Promise<void> {
     emit('done')
     return
   }
+  const batchId = importId
   let next = 0
   const worker = async (): Promise<void> => {
     while (next < rows.length) {
       const row = rows[next++]
       try {
-        const res = await leadgenApi.importRawRecord(row.rawId)
+        const res = await leadgenApi.importRawRecord(row.rawId, batchId)
         o[res.outcome] = (o[res.outcome] ?? 0) + 1
       } catch (e) {
         o.failed.push(`${row.companyName}: ${errMsg(e)}`)

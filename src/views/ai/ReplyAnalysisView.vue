@@ -31,7 +31,7 @@ const mode = ref<'inbox' | 'paste'>('inbox')
 const inbox = ref<InboxMessage[]>([])
 const inboxState = ref<'loading' | 'ok' | 'error'>('loading')
 const inboxError = ref('')
-const emailId = ref<number | null>(null)
+const emailId = ref<string | null>(null)
 const pastedText = ref('')
 
 const preview = ref<InboxMailDetail | null>(null)
@@ -75,7 +75,7 @@ function inboxLabel(e: InboxMessage): string {
   return parts.join(' · ')
 }
 
-async function onPickEmail(id: number | null): Promise<void> {
+async function onPickEmail(id: string | null): Promise<void> {
   emailId.value = id
   preview.value = null
   analysis.value = null
@@ -182,8 +182,8 @@ async function confirmUnsubscribe(): Promise<void> {
 }
 
 const initEmail = computed(() => {
-  const id = Number(route.query.email)
-  return Number.isFinite(id) && id > 0 ? id : null
+  const id = String(route.query.email ?? '')
+  return id ? id : null
 })
 if (initEmail.value) {
   mode.value = 'inbox'
@@ -242,7 +242,7 @@ void loadMeta()
             :aria-label="t('ai.reply.pickPh')"
             class="w-full"
             clearable
-            @update:model-value="(v: number | null) => onPickEmail(v)"
+            @update:model-value="(v: string | null) => onPickEmail(v)"
           >
             <el-option v-for="e in inbox" :key="e.id" :value="e.id" :label="inboxLabel(e)" />
           </el-select>

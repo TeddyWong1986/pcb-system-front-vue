@@ -1,0 +1,22 @@
+# 构建上下文里排除本地依赖与产物，避免把 node_modules 送进 daemon。
+node_modules/
+dist/
+test-results/
+playwright-report/
+coverage/
+
+# 本地环境与日志
+.env.development.local
+.env.local
+*.log
+e2e-*.log
+
+# 与镜像无关的内容
+.git/
+.gitignore
+.archify*/
+.workbuddy-ai/
+docs/
+scripts/
+tests/
+playwright.config.ts

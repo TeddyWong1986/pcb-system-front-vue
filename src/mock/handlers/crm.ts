@@ -139,7 +139,13 @@ export function registerCrmHandlers(router: MockRouter): void {
     const site = normSite(q.website)
     if (!site.domain) throw fail(400, 'Website is required')
     const dup = data.companies.find((c) => c.domain === site.domain) ?? data.archived.find((c) => c.domain === site.domain)
-    if (dup) throw fail(409, `Duplicate domain: ${site.domain} already belongs to #${dup.id} ${dup.companyName}`)
+    if (dup) {
+      throw fail(409, `Duplicate domain: ${site.domain} already belongs to #${dup.id} ${dup.companyName}`, {
+        errorKey: 'DUPLICATE_DOMAIN',
+        companyId: String(dup.id),
+        domain: site.domain
+      })
+    }
 
     const id = nextCompanyId(data)
     const nowIso = new Date().toISOString()
@@ -202,12 +208,17 @@ export function registerCrmHandlers(router: MockRouter): void {
     const id = req.params[0]
     const c = data.companies.find((x) => x.id === Number(id))
     if (!c) {
-      if (data.archived.some((x) => x.id === Number(id))) throw fail(409, 'Company is archived — restore it before editing')
-      throw fail(404, `Company #${id} not found`)
+      if (data.archived.some((x) => x.id === Number(id))) {
+        throw fail(409, 'Company is archived — restore it before editing', { errorKey: 'COMPANY_ARCHIVED' })
+      }
+      throw fail(404, `Company #${id} not found`, { errorKey: 'NOT_FOUND' })
     }
     decorateCrm(c)
     if (q.version != null && Number(q.version) !== (c.version ?? 1)) {
-      throw fail(409, `Version conflict — company #${id} was changed (now v${c.version}). Reload and try again.`)
+      throw fail(409, `Version conflict — company #${id} was changed (now v${c.version}). Reload and try again.`, {
+        errorKey: 'STALE_VERSION',
+        currentVersion: c.version ?? 1
+      })
     }
     const changes: { field: string; before: unknown; after: unknown }[] = []
     const set = (k: keyof MockCompany, v: unknown): void => {

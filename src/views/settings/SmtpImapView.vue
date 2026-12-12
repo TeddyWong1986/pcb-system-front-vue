@@ -164,7 +164,7 @@ type AccountForm = MailAccountForm
 
 const formRef = ref<FormInstance>()
 const form = reactive<AccountForm>(blank())
-const selectedId = ref<number | null>(null)
+const selectedId = ref<string | null>(null)
 const saving = ref(false)
 const testing = ref<'SMTP' | 'IMAP' | null>(null)
 const actionError = ref('')
@@ -240,7 +240,7 @@ watch(
   { immediate: true }
 )
 
-async function onAccountChange(next: number): Promise<void> {
+async function onAccountChange(next: string): Promise<void> {
   if (next === selectedId.value) return
   if (dirty.value) {
     const go = await confirm({

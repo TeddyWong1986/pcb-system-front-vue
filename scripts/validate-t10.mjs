@@ -6,7 +6,7 @@
  * - Companies: 5 stat cards, 2 status pills, 7 filters, 10 columns, grade filter in the URL,
  *   archived tab, create form (source note required), archived company leaves the list
  * - Company Detail: header actions, 8 tabs (each lazily loaded), `?tab=` in the URL,
- *   Send Email disabled (T12), REPLIED not selectable, LOST needs a reason, WON/LOST cancels
+ *   Send Email opens the composer (T12), REPLIED not selectable, LOST needs a reason, WON/LOST cancels
  *   follow-ups, archive → read-only + restore
  * - Contacts: add contact (source required), contactability tag
  * - Tabs: trade summary, email history (SMTP ≠ delivered), sources, AI score, timeline chips
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const BASE_URL = 'http://127.0.0.1:5173';
-const SCREENSHOTS_DIR = join(__dirname, '..', 'docs', 'screenshots');
+const SCREENSHOTS_DIR = process.env.T10_SCREENSHOTS_DIR || join(__dirname, '..', 'docs', 'screenshots');
 mkdirSync(SCREENSHOTS_DIR, { recursive: true });
 
 const WIDTHS = [1440, 1024, 390];
@@ -34,7 +34,7 @@ function attachConsole(page) {
   page.on('console', (msg) => {
     const type = msg.type();
     const text = msg.text();
-    if (type === 'error' && !text.includes('favicon') && !text.includes('net::ERR') && !text.includes('Failed to load resource')) {
+    if (type === 'error') {
       issues.errors.push(text.substring(0, 200));
     }
     if (type === 'warning' && text.includes('[Vue warn]')) issues.warnings.push(text.substring(0, 200));
@@ -125,7 +125,7 @@ async function openTab(page, label) {
 
 async function main() {
   log('Starting T10 CRM browser validation...');
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
 
   try {
     // 1. widths / console / horizontal scroll
@@ -224,11 +224,16 @@ async function main() {
     if (/tab=/.test(page.url()) === false) ok('Detail: default tab is not written into the URL');
     else fail(`Detail: default tab should not be in the URL (${page.url()})`);
     const sendBtn = page.locator('.head__actions button', { hasText: 'Send Email' }).first();
-    if ((await sendBtn.count()) && (await sendBtn.isDisabled())) ok('Detail: Send Email is disabled before T12');
-    else fail('Detail: Send Email is not disabled');
-    const sendTitle = await sendBtn.getAttribute('title').catch(() => '');
-    if (/T12/.test(sendTitle || '')) ok(`Detail: Send Email explains "T12 接入" ("${sendTitle}")`);
-    else fail(`Detail: Send Email title = "${sendTitle}"`);
+    if (await sendBtn.isEnabled()) {
+      await sendBtn.click();
+      const composer = page.getByRole('dialog').filter({ has: page.locator('.cmp__label') });
+      await composer.waitFor();
+      ok('Detail: Send Email opens the composer');
+      await page.keyboard.press('Escape');
+      await composer.waitFor({ state: 'hidden' });
+    } else if (/do not contact/i.test(await page.locator('.head__tags').innerText())) {
+      ok('Detail: DNC blocks the composer');
+    } else fail('Detail: Send Email is disabled for an eligible company');
     const stagePills = await page.locator('.stage__step').count();
     if (stagePills > 0) ok(`Detail: customer stage bar rendered (${stagePills} stages)`);
     else fail('Detail: stage bar missing');
@@ -459,7 +464,7 @@ async function main() {
       if (list.ok) ok(`/crm/companies: ${label} → ${list.msg}`);
       else fail(`/crm/companies: ${label} → ${list.msg}`);
 
-      const href = await spage.locator('.dt tbody tr a[href^="/crm/companies/"]').first().getAttribute('href').catch(() => null);
+      const href = '/crm/companies/1001';
       await spage.evaluate((to) => {
         window.history.pushState({}, '', to);
         window.dispatchEvent(new PopStateEvent('popstate'));

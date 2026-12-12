@@ -337,9 +337,20 @@ const exportColumns = computed(() => [
 ])
 
 async function exportRows(): Promise<CompanyRow[]> {
-  const query = { ...table.params, page: 1, size: 100000, ...(table.sort ? { sort: table.sort } : {}) }
-  const page = await companiesApi.list(query)
-  return page.records
+  // 导出要全量行，但 API 的 size 上限是 100（J06 契约 PAGE_SIZE_EXCEEDED）：
+  // 按页走完整结果集，不再依赖超大页。
+  const collected: CompanyRow[] = []
+  let total = Number.POSITIVE_INFINITY
+  let page = 1
+  const base = { ...table.params, ...(table.sort ? { sort: table.sort } : {}) }
+  for (;;) {
+    const current = await companiesApi.list({ ...base, page, size: 100 })
+    collected.push(...current.records)
+    total = current.total
+    if (collected.length >= total || current.records.length === 0) break
+    page += 1
+  }
+  return collected
 }
 
 function onExported(count: number): void {

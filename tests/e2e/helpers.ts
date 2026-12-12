@@ -42,11 +42,27 @@ export async function login(page: Page): Promise<void> {
   await page.waitForURL('**/dashboard')
 }
 
-/** Navigate and let the mock settle (networkidle + short settle). */
+/** Navigate and let the mock settle (networkidle + short settle).
+ *  J05: a reload now confirms the session first (`POST /auth/refresh` + `GET /auth/me`) before the
+ *  page fetches its data, so a fixed 600 ms is no longer enough on the first navigation of a page
+ *  load. Wait for the loading placeholders to disappear instead, with a bounded fallback. */
 export async function goto(page: Page, path: string): Promise<void> {
   await page.goto(path)
   await page.waitForLoadState('networkidle')
-  await page.waitForTimeout(600)
+  await page
+    .waitForFunction(
+      () => {
+        // `main` is null until the app has mounted — an empty query would otherwise read as
+        // "no loading placeholders" and resolve the moment navigation commits.
+        const main = document.querySelector('main')
+        // Placeholder copy varies per page ("Loading…", "Loading AI settings…"), so match the stem.
+        return main !== null && !(main.textContent ?? '').includes('Loading')
+      },
+      undefined,
+      { timeout: 8000 }
+    )
+    .catch(() => {})
+  await page.waitForTimeout(300)
 }
 
 /** SPA navigation (keeps in-memory mock flags such as forceEmpty / failAll alive).

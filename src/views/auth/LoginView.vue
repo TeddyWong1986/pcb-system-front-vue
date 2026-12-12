@@ -67,7 +67,7 @@
  * valid email + a password of 8+ characters opens a demo session (POST /auth/login, candidate).
  * The password is held only in this form while typing and cleared after the attempt.
  */
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { FormInstance, FormRules } from 'element-plus'
@@ -75,6 +75,7 @@ import { Workflow } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { safeRedirect } from '@/router/guards'
 import { isApiError } from '@/api/errors'
+import { apiErrorText } from '@/api/errorText'
 import { isValidEmail } from '@/utils/validators'
 
 const MIN_PASSWORD = 8
@@ -103,9 +104,14 @@ const passwordRule: Validator = (_rule, value, callback) => {
   else callback()
 }
 
+// `required: true` sits inside the rule (not only as the `<el-form-item required>` attribute) on
+// purpose: with the attribute alone Element Plus appends an extra trigger-less `{ required: true }`
+// rule, which then fires on every trigger — including the `change` validation that el-input runs
+// when `submit()` clears the password after a failed attempt — and paints its own untranslated
+// "password is required" fallback under an input the user never touched.
 const rules = computed<FormRules>(() => ({
-  email: [{ validator: emailRule, trigger: 'blur' }],
-  password: [{ validator: passwordRule, trigger: 'blur' }]
+  email: [{ required: true, validator: emailRule, trigger: 'blur' }],
+  password: [{ required: true, validator: passwordRule, trigger: 'blur' }]
 }))
 
 async function submit(): Promise<void> {
@@ -120,7 +126,14 @@ async function submit(): Promise<void> {
     await router.replace(safeRedirect(route.query.redirect))
   } catch (e: unknown) {
     form.password = ''
-    errorMessage.value = isApiError(e) ? e.message : t('common.errors.unexpected')
+    // Clearing the field re-runs the validator and would leave a stale "password is required"
+    // message under an input the user has not touched since submitting.
+    await nextTick()
+    formRef.value?.clearValidate('password')
+    // J02: the server names the offending field in `details.fieldErrors[]`; surface it on the input
+    // so the user sees where the problem is, and keep the banner for the overall reason.
+    const blamed = isApiError(e) ? (e.fieldMessage('email') ?? e.fieldMessage('password')) : undefined
+    errorMessage.value = blamed ?? apiErrorText(e)
   } finally {
     submitting.value = false
   }

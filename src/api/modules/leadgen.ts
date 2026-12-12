@@ -41,7 +41,7 @@ export interface LeadgenApi {
   getRawRecord(id: string): Promise<RawRecordView>
   /** candidate endpoint (API-SPEC §11) — one auditable import batch; T09 extends Import History */
   createImportBatch(payload: ImportBatchPayload): Promise<ImportBatch>
-  importRawRecord(rawId: string): Promise<RawImportResult>
+  importRawRecord(rawId: string, batchId?: string): Promise<RawImportResult>
 }
 
 export function createLeadgenApi(client: ApiClient): LeadgenApi {
@@ -63,7 +63,8 @@ export function createLeadgenApi(client: ApiClient): LeadgenApi {
     getCrawlTaskLogs: (id, query = {}) => client.get<CrawlLogsResponse>(`/crawl-tasks/${id}/logs`, query),
     getRawRecord: (id) => client.get<RawRecordView>(`/raw-data/${id}`),
     createImportBatch: (payload) => client.post<ImportBatch>('/imports', payload),
-    importRawRecord: (rawId) => client.post<RawImportResult>(`/raw-data/${rawId}/import`)
+    importRawRecord: (rawId, batchId) =>
+      client.post<RawImportResult>(`/raw-data/${rawId}/import${batchId ? `?batchId=${encodeURIComponent(batchId)}` : ''}`)
   }
 }
 

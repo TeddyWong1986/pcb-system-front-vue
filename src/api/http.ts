@@ -1,10 +1,15 @@
 /**
- * HTTP client (VUE-IMPLEMENTATION-TASKS T02, §1.5).
+ * HTTP client (VUE-IMPLEMENTATION-TASKS T02, §1.5; J05 authentication wiring).
  *
  * - Axios instance: baseURL = VITE_API_BASE_URL (`/api/v1`), 20 s timeout, `X-Request-Id` on every request.
  * - Response envelope `{ code, message, data, timestamp }` is unwrapped: callers receive `data`.
  * - Non-2xx responses and `code ≠ 200` become `ApiError` (see ./errors).
- * - 401 → the registered unauthorized handler (redirect to /login keeping `redirect`).
+ * - Bearer: the in-memory access token (./session) is attached to every request. It is never read
+ *   from or written to browser storage.
+ * - 401 on a normal request → one shared refresh, then the request is replayed **once** with the same
+ *   body and the same `Idempotency-Key`; if the refresh fails the unauthorized handler runs.
+ *   Login / refresh / csrf / logout never trigger this: refreshing while refreshing would loop.
+ * - Cookie-authenticated writes (`login`, `refresh`, `logout`) also send `X-CSRF-Token`.
  * - Write requests may carry an `Idempotency-Key` header (TBD-07/21: header name not frozen).
  * - VITE_USE_MOCK=true → requests are answered by `src/mock` through a custom Axios adapter.
  *   The mock module is imported lazily inside a build-time constant branch, so a production build
@@ -29,11 +34,25 @@ import {
   isErrorEnvelope,
   toApiError
 } from './errors'
+import { getAccessToken, getCsrfToken, refreshAccessToken } from './session'
 
 export const REQUEST_TIMEOUT_MS = 20_000
 export const REQUEST_ID_HEADER = 'X-Request-Id'
 export const IDEMPOTENCY_HEADER = 'Idempotency-Key'
+export const CSRF_HEADER = 'X-CSRF-Token'
 export const SUCCESS_CODE = 200
+
+/**
+ * Endpoints that authenticate with the refresh cookie instead of a Bearer token.
+ * A 401 from one of them means "the credentials you sent are wrong", never "refresh and retry".
+ */
+const COOKIE_AUTH_PATHS = ['/auth/login', '/auth/refresh', '/auth/logout', '/auth/csrf']
+
+function isCookieAuthPath(url: string | undefined): boolean {
+  if (!url) return false
+  const path = url.replace(/^[a-z]+:\/\/[^/]+/i, '').split('?')[0]
+  return COOKIE_AUTH_PATHS.some((suffix) => path.endsWith(suffix))
+}
 
 function t(key: string, named?: Record<string, unknown>): string {
   return named ? i18n.global.t(key, named) : i18n.global.t(key)
@@ -85,7 +104,6 @@ export function normalizeError(error: unknown): ApiError {
     const requestId = readRequestId(error.config)
     const res = error.response
     if (res) {
-      if (res.status === 401) notifyUnauthorized()
       const body: unknown = res.data
       if (isEnvelope(body)) {
         return new ApiError({ code: body.code, message: body.message, details: body.details, status: res.status, requestId })
@@ -125,6 +143,11 @@ export interface CreateHttpOptions {
   timeout?: number
 }
 
+/** Marks a request that already went through one refresh-and-replay, so it can never loop. */
+const REPLAY_FLAG = '__pcbReplayed'
+
+type RetriableConfig = InternalAxiosRequestConfig & { [REPLAY_FLAG]?: boolean }
+
 export function createHttp(options: CreateHttpOptions = {}): AxiosInstance {
   const adapter = options.adapter ?? defaultAdapter()
   const instance = axios.create({
@@ -136,6 +159,16 @@ export function createHttp(options: CreateHttpOptions = {}): AxiosInstance {
 
   instance.interceptors.request.use((config) => {
     if (!config.headers.get(REQUEST_ID_HEADER)) config.headers.set(REQUEST_ID_HEADER, createRequestId())
+
+    const token = getAccessToken()
+    if (token && !isCookieAuthPath(config.url)) config.headers.set('Authorization', `Bearer ${token}`)
+
+    // Cookie-authenticated writes need the double-submit header. It is read from memory, so a
+    // cross-site page cannot supply it even though the browser sends the cookie for us.
+    if (isCookieAuthPath(config.url) && (config.method ?? 'get').toUpperCase() !== 'GET') {
+      const csrf = getCsrfToken()
+      if (csrf) config.headers.set(CSRF_HEADER, csrf)
+    }
     return config
   })
 
@@ -144,7 +177,7 @@ export function createHttp(options: CreateHttpOptions = {}): AxiosInstance {
       const body: unknown = response.data
       if (isEnvelope(body)) {
         if (body.code !== SUCCESS_CODE) {
-          if (body.code === 401) notifyUnauthorized()
+          if (body.code === 401 && !isCookieAuthPath(response.config.url)) notifyUnauthorized()
           throw new ApiError({
             code: body.code,
             message: body.message,
@@ -157,7 +190,30 @@ export function createHttp(options: CreateHttpOptions = {}): AxiosInstance {
       }
       return response
     },
-    (error: unknown) => Promise.reject(normalizeError(error))
+    async (error: unknown) => {
+      const config = axios.isAxiosError(error) ? (error.config as RetriableConfig | undefined) : undefined
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined
+      if (
+        status === 401 &&
+        config &&
+        !config[REPLAY_FLAG] &&
+        !isCookieAuthPath(config.url) &&
+        !String(config.url ?? '').endsWith('/auth/me')
+      ) {
+        config[REPLAY_FLAG] = true
+        const token = await refreshAccessToken()
+        if (token) {
+          // Replay exactly once with the same body and the same Idempotency-Key: a retried write must
+          // not create a second record.
+          config.headers.set('Authorization', `Bearer ${token}`)
+          return instance.request(config)
+        }
+        notifyUnauthorized()
+        return Promise.reject(normalizeError(error))
+      }
+      if (status === 401 && !isCookieAuthPath(config?.url)) notifyUnauthorized()
+      return Promise.reject(normalizeError(error))
+    }
   )
 
   return instance

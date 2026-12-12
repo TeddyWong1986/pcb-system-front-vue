@@ -100,14 +100,14 @@ const company = ref<number | null>(null)
 const contact = ref<number | null>(null)
 const contact2 = ref<number | null>(null)
 
-function demoContacts(id: number): Promise<ContactOption[]> {
+function demoContacts(id: number | string): Promise<ContactOption[]> {
   return new Promise((resolve) =>
     setTimeout(
       () =>
         resolve([
-          { id: id * 10 + 1, name: '[DEMO] Anna Buyer', email: 'anna@demo.example' },
-          { id: id * 10 + 2, name: '[DEMO] Ben Engineer', email: null },
-          { id: id * 10 + 3, name: '[DEMO] Carla Former', email: 'carla@demo.example', disabledReason: 'UNSUBSCRIBED' }
+          { id: Number(id) * 10 + 1, name: '[DEMO] Anna Buyer', email: 'anna@demo.example' },
+          { id: Number(id) * 10 + 2, name: '[DEMO] Ben Engineer', email: null },
+          { id: Number(id) * 10 + 3, name: '[DEMO] Carla Former', email: 'carla@demo.example', disabledReason: 'UNSUBSCRIBED' }
         ]),
       300
     )

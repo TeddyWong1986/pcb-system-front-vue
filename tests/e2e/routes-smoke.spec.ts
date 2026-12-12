@@ -4,6 +4,11 @@ import { attachConsole, checkNoHorizontalScroll, goto, login, expectNoConsoleNoi
 
 const WIDTHS = [1440, 1024, 768, 390] as const
 
+// 41 routes per width, each a full reload that now waits for the real session handshake
+// (`POST /auth/refresh` + `GET /auth/me`) before the page fetches its data — the default 120 s
+// per-test budget is no longer enough for the whole loop.
+test.describe.configure({ timeout: 360_000 })
+
 test.describe('T20 E2E — all-route smoke (41 routes x widths)', () => {
   for (const width of WIDTHS) {
     test(`all routes render without console errors at ${width}px`, async ({ page }) => {

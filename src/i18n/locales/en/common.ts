@@ -17,7 +17,34 @@ export default {
       timeout: 'The request timed out — try again',
       cancelled: 'The request was cancelled',
       unexpected: 'Unexpected error',
-      http: 'Request failed (HTTP {status})'
+      http: 'Request failed (HTTP {status})',
+      // J02/J05: the 21 frozen contract error keys (`M1-CONTRACT-FREEZE.md` §3 + `CHG-01`, D-M1-24).
+      // `ApiError.errorKey` selects one of these; unknown keys fall back to the server message.
+      key: {
+        MALFORMED_REQUEST: 'The request could not be read — check the fields and try again',
+        INVALID_CREDENTIALS: 'Email or password is incorrect',
+        UNAUTHENTICATED: 'Your session has ended — sign in again',
+        CSRF_TOKEN_INVALID: 'This page is out of date — reload and try again',
+        FORBIDDEN: 'You do not have permission for this action',
+        NOT_FOUND: 'This record no longer exists',
+        STALE_VERSION: 'Someone changed this record first — reload and apply your edit again',
+        COMPANY_ARCHIVED: 'This company is archived — restore it before editing',
+        CONTACT_ARCHIVED: 'This contact is archived — restore it before editing',
+        DUPLICATE_DOMAIN: 'Another company already uses this website domain',
+        DUPLICATE_CONTACT_EMAIL: 'Another contact already uses this email address',
+        STATE_CONFLICT: 'This record is not in a state that allows the action',
+        IDEMPOTENCY_CONFLICT: 'This request was already sent with different content',
+        IDEMPOTENCY_IN_PROGRESS: 'An identical request is still running',
+        VALIDATION_FAILED: 'Some fields need attention',
+        PAGE_SIZE_EXCEEDED: 'The requested page size is too large',
+        UNSUPPORTED_SORT: 'Sorting by that field is not supported',
+        UNSUPPORTED_FILTER: 'That filter is not supported',
+        RATE_LIMITED: 'Too many requests — wait a moment and try again',
+        SERVICE_UNAVAILABLE: 'The service is temporarily unavailable — try again shortly',
+        INTERNAL_ERROR: 'The server could not complete the request'
+      },
+      /** Sentence built from one `details.fieldErrors[]` entry. */
+      field: 'Check “{field}”: {message}'
     },
     // T02: mock-mode persistence notice (shown by the DevBanner, T03).
     mock: {
@@ -118,7 +145,7 @@ export default {
       passwordMin: 'At least 8 characters',
       signIn: 'Sign in',
       demoNote:
-        'Authentication protocol is TBD-02. In demo mode any valid email and a password of 8+ characters opens a session (POST /auth/login, candidate). The password is never stored.'
+        'Signed in with the Owner account created by the deployment. The access token is held in memory only; the session is restored from an HttpOnly refresh cookie.'
     },
     notFound: {
       routePrefix: 'Route',

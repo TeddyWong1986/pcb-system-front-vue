@@ -159,7 +159,19 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = null
   try {
-    all.value = (await companiesApi.list({ size: 100000 })).records
+    // 看板需要全部行，但 API 的 size 上限是 100（J06 契约 PAGE_SIZE_EXCEEDED）：
+    // 按页走完整结果集，不再依赖超大页。
+    const collected: CompanyRow[] = []
+    let total = Number.POSITIVE_INFINITY
+    let page = 1
+    for (;;) {
+      const res = await companiesApi.list({ page, size: 100 })
+      collected.push(...res.records)
+      total = res.total
+      if (collected.length >= total || res.records.length === 0) break
+      page += 1
+    }
+    all.value = collected
   } catch (e: unknown) {
     error.value = toApiError(e)
     all.value = []

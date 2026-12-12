@@ -16,7 +16,34 @@ export default {
       timeout: '请求超时，请重试',
       cancelled: '请求已取消',
       unexpected: '发生意外错误',
-      http: '请求失败（HTTP {status}）'
+      http: '请求失败（HTTP {status}）',
+      // J02：契约冻结的 20 个错误键（M1-CONTRACT-FREEZE.md §3，D-M1-24）。
+      // ApiError.errorKey 命中时使用这里的文案；未收录的键退化为服务端 message。
+      key: {
+        MALFORMED_REQUEST: '请求无法解析，请检查各字段后重试',
+        INVALID_CREDENTIALS: '邮箱或密码不正确',
+        UNAUTHENTICATED: '登录状态已失效，请重新登录',
+        CSRF_TOKEN_INVALID: '页面已过期，请刷新后重试',
+        FORBIDDEN: '当前身份无权执行该操作',
+        NOT_FOUND: '该记录已不存在',
+        STALE_VERSION: '该记录已被他人修改，请刷新后重新提交',
+        COMPANY_ARCHIVED: '该公司已归档，需先恢复再编辑',
+        CONTACT_ARCHIVED: '该联系人已归档，需先恢复再编辑',
+        DUPLICATE_DOMAIN: '该域名已被另一家公司使用',
+        DUPLICATE_CONTACT_EMAIL: '该邮箱已被另一位联系人使用',
+        STATE_CONFLICT: '当前状态不允许该操作',
+        IDEMPOTENCY_CONFLICT: '同一请求此前已用不同内容提交过',
+        IDEMPOTENCY_IN_PROGRESS: '相同请求仍在处理中',
+        VALIDATION_FAILED: '有字段需要修正',
+        PAGE_SIZE_EXCEEDED: '请求的分页条数超过上限',
+        UNSUPPORTED_SORT: '不支持按该字段排序',
+        UNSUPPORTED_FILTER: '不支持该筛选条件',
+        RATE_LIMITED: '请求过于频繁，请稍后再试',
+        SERVICE_UNAVAILABLE: '服务暂时不可用，请稍后重试',
+        INTERNAL_ERROR: '服务端未能完成该请求'
+      },
+      /** 由 details.fieldErrors[] 单条拼出的句子。 */
+      field: '请检查“{field}”：{message}'
     },
     // T02：Mock 模式持久化提示（T03 的开发横幅显示）。
     mock: {
@@ -113,7 +140,7 @@ export default {
       passwordMin: '至少 8 个字符',
       signIn: '登录',
       demoNote:
-        '认证方式待定（TBD-02）。演示模式下任何有效邮箱 + 8 位以上密码即可登录（POST /auth/login，候选接口）。密码不会被保存。'
+        '使用部署时创建的 Owner 账号登录。访问令牌只保存在内存中，会话由 HttpOnly 刷新 Cookie 恢复。'
     },
     notFound: {
       routePrefix: '路由',

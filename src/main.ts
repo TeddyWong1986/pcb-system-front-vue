@@ -18,7 +18,9 @@ app.use(router)
 app.use(i18n)
 app.use(ElementPlus)
 
-// 401 from the API: the session is no longer valid → drop it and sign in again, keeping the page.
+// 401 from the API (J05): the refresh cookie is gone or the session was revoked → drop the in-memory
+// token and the display cache, then sign in again while keeping the page as the post-login target.
+// Session restoration on a cold load is the router guard's job (`stores/auth.restore`), not this hook.
 setUnauthorizedHandler(() => {
   useAuthStore(pinia).clear()
   const current = router.currentRoute.value

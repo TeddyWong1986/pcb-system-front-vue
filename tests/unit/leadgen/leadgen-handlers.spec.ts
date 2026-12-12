@@ -110,7 +110,7 @@ describe('Lead Generation sources (T08)', () => {
     expect(disabled.usable).toBe(false)
     const err = await api.createSearch({ keyword: 'PCB', country: 'DE', limit: 10, sources: ['GOOGLE'], filters: { websiteRequired: false, emailRequired: false } }).catch((e) => e)
     expect(err.code).toBe(409)
-    expect(String(err.details?.[0] ?? err.details)).toContain('DISABLED')
+    expect(String(err.details?.fieldErrors?.[0]?.message ?? err.details?.[0] ?? err.details)).toContain('DISABLED')
     // Re-enable
     const back = await api.setSourceEnabled('GOOGLE', { enabled: true })
     expect(back.usable).toBe(true)

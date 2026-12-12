@@ -342,9 +342,15 @@ async function submit(): Promise<void> {
     void ElMessage.success(t('leadgen.search.acceptedToast', { id: data.search.id, tasks: data.tasks.length }))
     state.search = data.search.id
   } catch (e) {
-    const details = toApiError(e).details
-    if (Array.isArray(details) && details.length) {
-      errors.sources = details.map(String).join(' · ')
+    // J02: the API reports rejected sources in `details.fieldErrors[]` (D-M1-24). The prototype shape
+    // was a bare array, which the mock still uses — accept both so neither breaks.
+    const err = toApiError(e)
+    const details: unknown = err.details
+    const legacy = Array.isArray(details) ? details.map(String) : []
+    const fieldErrors = err.fieldErrors.filter((item) => item.field === 'sources').map((item) => item.message)
+    const messages = fieldErrors.length ? fieldErrors : legacy
+    if (messages.length) {
+      errors.sources = messages.join(' · ')
       void sourcesAsync.run()
     }
     void ElMessage.error(errMsg(e))
