@@ -74,9 +74,10 @@ test.describe('T20 E2E — persistence & cross-page consistency', () => {
     await expect(page.locator('.el-dialog:visible:has-text("Compose email")')).toBeHidden({ timeout: 30_000 })
     await goto(page, '/email/sent')
     const sent = page.getByRole('row').filter({ hasText: 'Persistence send' })
-    await expect(sent).toContainText('ACCEPTED', { timeout: 30_000 })
+    // J18 起状态列按 SMTP 语义展示：ACCEPTED 显示为 "Accepted (SMTP)"
+    await expect(sent).toContainText(/Accepted \(SMTP\)/, { timeout: 30_000 })
     await page.reload()
-    await expect(sent).toContainText('ACCEPTED', { timeout: 30_000 })
+    await expect(sent).toContainText(/Accepted \(SMTP\)/, { timeout: 30_000 })
   })
 
   test('cross-page numbers agree: dashboard vs list pages', async ({ page }) => {

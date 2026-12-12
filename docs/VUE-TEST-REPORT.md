@@ -1,4 +1,40 @@
 
+## J24 全量回归（2026-12-12）：真实 API + Mock 双环境
+
+对应 Java 侧 J24（API-20.04）。测试报告正文的 Java 矩阵在 `backend-java/api-integration/JAVA-TEST-REPORT.md` 的 J24 段，本段只记 Vue 侧观测与夹具变更。
+
+### 1. 命令与结果
+
+| 命令 | 环境 | 结果 |
+|---|---|---|
+| `npm.cmd run test` | Mock（Vitest） | ✅ 43 文件 / **457 用例**，exit 0（84.9s） |
+| `npm.cmd run typecheck` | — | ✅ exit 0 |
+| `npm.cmd run build`（`VITE_USE_MOCK=false`） | 生产构建 | ✅ `✓ built in 34.86s` |
+| `npm.cmd run check:no-mock` | 生产产物 | ✅ 223 文件，无 mock/演示数据 |
+| `npm.cmd run check:bundle` | 生产产物 | ✅ echarts 仅 line/bar/pie |
+| `npm.cmd run i18n:check` | — | ✅ 0 缺失 / 0 多余 / 0 裸英文（150 模板 × 12 模块） |
+| `npm.cmd run test:e2e` | Mock + 真 Chrome 159 | ⚠️→✅ 首跑 **35/38**；3 例断言过期（见 §3），修正后定向 3/3、全量 **38/38 通过**（18.5m，exit 0） |
+| `npx playwright test -c playwright.real.config.ts --project=chrome` | 真实 Java API + PostgreSQL + 同源 HTTPS | ✅ **9/9 通过**（2.0m） |
+
+### 2. 真实入口新增用例（`tests/e2e-real/j24-regression.spec.ts`）
+
+| 用例 | 断言要点 | 结果 |
+|---|---|---|
+| 页面巡检 | 14 个代表页：主区可见、**每页主接口响应带 `X-Request-Id`**、无 Mock 横幅、无未预期控制台错误、无 `[Vue warn]` | ✅ 41.3s |
+| 四档宽度 + axe | 1440/1024/768/390 无页面级横向滚动；6 页 axe critical+serious = 0 | ✅ |
+| 失败态 | 注入 500 封套 → `Couldn't load data [500]` + `No cached or sample numbers` + Retry；解除后 Retry 取回真实行 | ✅ |
+| 鉴权与深链 | 未登录 `/crm/contacts` → `/login?redirect=…` → 登录回原页 | ✅ |
+| 双语 + 键盘 | `lang="zh-CN"`、出现中文且无 `menu.page.*`/`common.state.*` 裸 key；Tab 焦点有名称 | ✅ |
+| 真实库对账 | 列表 `total` 与 `dashboard.totalCompanies` 均等于 psql `COUNT(*)`（`archived_at IS NULL`） | ✅ |
+
+已知范围缺口：Inbox 页依赖 `GET /api/v1/emails`、`POST /api/v1/emails/sync`（Java 侧 J14 未执行），该页 404 在用例里显式豁免并只作失败态证据。
+
+### 3. 本轮夹具变更
+
+1. **状态断言跟随 SMTP 文案**：J18 起 Sent 列表把 `ACCEPTED` 展示为 `Accepted (SMTP)`，`flows.spec.ts`（F3、F7）与 `persistence.spec.ts`（sent email survives refresh）仍断言字面量 `ACCEPTED`，导致 Mock 全量自 J18 起 3/38 恒红。改为 `/Accepted \(SMTP\)/` 后定向复跑 3/3 通过（33.0s / 26.7s / 21.9s），随后全量复跑 **38/38 通过**（18.5m，exit 0）。
+2. **真实入口支持自签证书**：`playwright.real.config.ts` 的 `use` 增加 `ignoreHTTPSErrors: true`（`launchOptions` 的 `--ignore-certificate-errors` 不覆盖 `APIRequestContext`）；`j20-trade.spec.ts` 的 `Origin` 改为 `process.env.REAL_ORIGIN || 'https://127.0.0.1:5199'`。
+3. **真实 E2E 连接参数不再写死**：`restart-persistence.spec.ts`、`contract-sql-check.spec.ts` 的库地址改为 `E2E_DB_*` 环境变量，默认值对齐 J24 联调库（`127.0.0.1:55432/pcb_j24_e2e`），否则这套用例只能跑在旧的 `5433/pcb_e2e`。
+
 ## T20 复核测试报告（2026-12-07）：全量回归 + Chrome 自检
 
 ### 1. 执行命令

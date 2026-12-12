@@ -114,8 +114,9 @@ test.describe('T20 E2E — 10 main flows', () => {
     // in-flight request, so the job would never be created.
     await expect(page.locator('.el-dialog:visible:has-text("Compose email")')).toBeHidden({ timeout: 30_000 })
     // Sent list shows the email ACCEPTED (worker: QUEUED → SENDING → ACCEPTED, table polls while queued)
+    // J18 起状态列按 SMTP 语义展示（ACCEPTED → "Accepted (SMTP)"），断言跟随界面文案。
     await goto(page, '/email/sent')
-    await expect(page.getByRole('row').filter({ hasText: 'PCB prototype inquiry' })).toContainText('ACCEPTED', { timeout: 30_000 })
+    await expect(page.getByRole('row').filter({ hasText: 'PCB prototype inquiry' })).toContainText(/Accepted \(SMTP\)/, { timeout: 30_000 })
     // Company lead status becomes CONTACTED
     await goto(page, '/crm/companies')
     await page
@@ -339,7 +340,8 @@ test.describe('T20 E2E — 10 main flows', () => {
 
     await goto(page, '/email/sent')
     const sentRow = page.getByRole('row').filter({ hasText: subject })
-    await expect(sentRow).toContainText('ACCEPTED', { timeout: 20_000 })
+    // J18 起界面按 SMTP 语义展示接受态（ACCEPTED → "Accepted (SMTP)"）
+    await expect(sentRow).toContainText(/Accepted \(SMTP\)/, { timeout: 20_000 })
 
     await goto(page, `/crm/companies/${companyId}?tab=follow-up`)
     await expect(page.getByRole('row').filter({ hasText: 'Day 0 · first outreach' })).toContainText(/completed/i)

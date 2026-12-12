@@ -84,7 +84,7 @@ test('J20 trade records: import, paginate, export, link and company tab on the r
   const csrfResponse = await request.get('/api/v1/auth/csrf')
   const csrf = (await csrfResponse.json()).data.csrfToken as string
   const loginResponse = await request.post('/api/v1/auth/login', {
-    headers: { 'X-CSRF-Token': csrf, Origin: 'http://127.0.0.1:5199' },
+    headers: { 'X-CSRF-Token': csrf, Origin: process.env.REAL_ORIGIN || 'https://127.0.0.1:5199' },
     data: { email, password }
   })
   expect(loginResponse.status()).toBe(200)
